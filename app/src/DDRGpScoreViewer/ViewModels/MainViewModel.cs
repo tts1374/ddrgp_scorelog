@@ -89,6 +89,11 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private int bestProgressClearCount;
     private int bestProgressFullComboCount;
     private int bestProgressAaaCount;
+    private int bestProgressAaBandCount;
+    private string bestDifficultyFilter = "";
+    private string bestPlayStatusFilter = "";
+    private string bestRankFilter = "";
+    private string bestClearFilter = "";
     private int totalPlayCount;
     private string lastSavedAt = "";
     private bool suppressBestBrowseStatePersistence;
@@ -365,6 +370,22 @@ public sealed class MainViewModel : INotifyPropertyChanged
         Localization.Option("AA+", "AA+"),
         Localization.Option("AA", "AA"),
     ];
+
+    public IReadOnlyList<LocalizedOption> BestDifficultyOptions { get; } = BestFilterOptions(
+        ("BEGINNER", "BEGINNER"), ("BASIC", "BASIC"), ("DIFFICULT", "DIFFICULT"),
+        ("EXPERT", "EXPERT"), ("CHALLENGE", "CHALLENGE"));
+
+    public IReadOnlyList<LocalizedOption> BestPlayStatusOptions { get; } = BestFilterOptions(
+        ("played", "記録あり"), ("unplayed", "未記録"));
+
+    public IReadOnlyList<LocalizedOption> BestRankOptions { get; } = BestFilterOptions(
+        ("AAA", "AAA"), ("AA", "AA帯"), ("A", "A以下"), ("belowAAA", "AAA未達成"));
+
+    public IReadOnlyList<LocalizedOption> BestClearOptions { get; } = BestFilterOptions(
+        ("CLEAR", "CLEAR以上"), ("FC", "FC以上"), ("PFC", "PFC以上"), ("MFC", "MFC"), ("FAILED", "FAILED"));
+
+    private static IReadOnlyList<LocalizedOption> BestFilterOptions(params (string Code, string Label)[] options) =>
+        [Localization.Option("", "すべて"), .. options.Select(option => Localization.Option(option.Code, option.Label))];
 
     public IReadOnlyList<LocalizedOption> StartupPageOptions { get; } =
         [
@@ -826,6 +847,9 @@ public sealed class MainViewModel : INotifyPropertyChanged
     public string ChartDetailHistoryLoadMoreHintDisplay =>
         Localization.Format("{0} / {1}プレー", ChartDetailDisplayedCount, ChartDetailTotalCount);
 
+    public string ChartDetailHistoryRangeDisplay =>
+        Localization.Format("表示中のプレー {0} / {1}プレー", ChartDetailDisplayedCount, ChartDetailTotalCount);
+
     public string ChartDetailSongTitle => ChartDetailChart?.SongTitle ?? "—";
 
     public string ChartDetailPlayStyleDisplay => ChartDetailChart?.PlayStyleDisplay ?? "—";
@@ -833,6 +857,11 @@ public sealed class MainViewModel : INotifyPropertyChanged
     public string ChartDetailDifficultyDisplay => ChartDetailChart?.DifficultyDisplay ?? "—";
 
     public string ChartDetailLevelDisplay => ChartDetailChart?.LevelDisplay ?? "—";
+
+    public string ChartDetailChartMetadata =>
+        ChartDetailChart is { } chart
+            ? $"{chart.PlayStyleDisplay} · {chart.LevelDisplay} · {chart.VersionDisplay}"
+            : "—";
 
     public string ChartDetailBestScoreDisplay => ChartDetailChart?.BestScoreDisplay ?? "—";
 
@@ -901,6 +930,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
     public string ChartDetailHistoryCountDisplay =>
         Localization.Format("{0}件", ChartDetailTotalCount);
+
+    public int ChartDetailFullComboCount => chartDetailFullComboCount;
 
     public string ChartDetailFullComboCountDisplay =>
         Localization.Format("{0}回", chartDetailFullComboCount);
@@ -1076,6 +1107,117 @@ public sealed class MainViewModel : INotifyPropertyChanged
     public int BestProgressClearCount => bestProgressClearCount;
     public int BestProgressFullComboCount => bestProgressFullComboCount;
     public int BestProgressAaaCount => bestProgressAaaCount;
+    public int BestProgressAaBandCount => bestProgressAaBandCount;
+    public int BestProgressAOrLowerCount => BestProgressRecordedCount - BestProgressAaaCount - BestProgressAaBandCount;
+
+    public System.Windows.GridLength BestProgressAaaWidth => AttainmentWidth(BestProgressAaaCount);
+    public System.Windows.GridLength BestProgressAaBandWidth => AttainmentWidth(BestProgressAaBandCount);
+    public System.Windows.GridLength BestProgressAOrLowerWidth => AttainmentWidth(BestProgressAOrLowerCount);
+    public System.Windows.GridLength BestProgressUnrecordedWidth => AttainmentWidth(BestProgressUnrecordedCount);
+
+    public string BestProgressBreakdown => Localization.Format(
+        "対象 {0:N0} / AAA {1:N0} / AA帯 {2:N0} / A以下 {3:N0} / 未記録 {4:N0}",
+        BestProgressTargetCount, BestProgressAaaCount, BestProgressAaBandCount, BestProgressAOrLowerCount,
+        BestProgressUnrecordedCount);
+
+    private static System.Windows.GridLength AttainmentWidth(int count) =>
+        new(count, System.Windows.GridUnitType.Star);
+
+    public string BestDifficultyFilter
+    {
+        get => bestDifficultyFilter;
+        set => SetBestDetailFilter(ref bestDifficultyFilter, value);
+    }
+
+    public string BestPlayStatusFilter
+    {
+        get => bestPlayStatusFilter;
+        set => SetBestDetailFilter(ref bestPlayStatusFilter, value);
+    }
+
+    public string BestRankFilter
+    {
+        get => bestRankFilter;
+        set => SetBestDetailFilter(ref bestRankFilter, value);
+    }
+
+    public string BestClearFilter
+    {
+        get => bestClearFilter;
+        set => SetBestDetailFilter(ref bestClearFilter, value);
+    }
+
+    public IReadOnlyList<BestConditionChip> BestConditionChips =>
+        [
+            .. new[]
+            {
+                (nameof(BestDifficultyFilter), BestDifficultyFilter, BestDifficultyOptions),
+                (nameof(BestPlayStatusFilter), BestPlayStatusFilter, BestPlayStatusOptions),
+                (nameof(BestRankFilter), BestRankFilter, BestRankOptions),
+                (nameof(BestClearFilter), BestClearFilter, BestClearOptions),
+            }
+            .Where(filter => filter.Item2.Length != 0)
+            .Select(filter => new BestConditionChip(filter.Item1, FindOption(filter.Item3, filter.Item2)?.Display ?? filter.Item2)),
+        ];
+
+    public int BestDetailFilterCount => BestConditionChips.Count;
+
+    public string BestDetailFilterLabel => BestDetailFilterCount == 0
+        ? Localization.Get("詳細フィルター")
+        : Localization.Format("詳細フィルター ({0})", BestDetailFilterCount);
+
+    public void RemoveBestDetailFilter(string propertyName)
+    {
+        switch (propertyName)
+        {
+            case nameof(BestDifficultyFilter):
+                BestDifficultyFilter = "";
+                break;
+            case nameof(BestPlayStatusFilter):
+                BestPlayStatusFilter = "";
+                break;
+            case nameof(BestRankFilter):
+                BestRankFilter = "";
+                break;
+            case nameof(BestClearFilter):
+                BestClearFilter = "";
+                break;
+        }
+    }
+
+    public void ClearBestDetailFilters()
+    {
+        if (BestDetailFilterCount == 0)
+        {
+            return;
+        }
+
+        SetProperty(ref bestDifficultyFilter, "", nameof(BestDifficultyFilter));
+        SetProperty(ref bestPlayStatusFilter, "", nameof(BestPlayStatusFilter));
+        SetProperty(ref bestRankFilter, "", nameof(BestRankFilter));
+        SetProperty(ref bestClearFilter, "", nameof(BestClearFilter));
+        OnBestDetailFilterChanged();
+    }
+
+    private void SetBestDetailFilter(ref string field, string? value,
+        [System.Runtime.CompilerServices.CallerMemberName] string propertyName = "")
+    {
+        if (SetProperty(ref field, value ?? "", propertyName))
+        {
+            OnBestDetailFilterChanged();
+        }
+    }
+
+    private void OnBestDetailFilterChanged()
+    {
+        OnPropertyChanged(nameof(BestConditionChips));
+        OnPropertyChanged(nameof(BestDetailFilterCount));
+        OnPropertyChanged(nameof(BestDetailFilterLabel));
+        if (BestBrowseMode != UserSettings.GoalBrowseMode)
+        {
+            OnBestFilterChanged();
+        }
+    }
 
     public string BestSortFilter
     {
@@ -5247,6 +5389,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
                      nameof(ChartDetailPlayStyleDisplay),
                      nameof(ChartDetailDifficultyDisplay),
                      nameof(ChartDetailLevelDisplay),
+                     nameof(ChartDetailChartMetadata),
                      nameof(ChartDetailBestScoreDisplay),
                      nameof(ChartDetailBestExScoreDisplay),
                       nameof(ChartDetailRankDisplay),
@@ -5268,8 +5411,10 @@ public sealed class MainViewModel : INotifyPropertyChanged
                      nameof(CanLoadMoreChartDetailHistory),
                      nameof(ChartDetailLoadMoreVisibility),
                      nameof(ChartDetailHistoryLoadMoreHintDisplay),
+                     nameof(ChartDetailHistoryRangeDisplay),
                      nameof(ChartDetailPlayCountDisplay),
                      nameof(ChartDetailHistoryCountDisplay),
+                     nameof(ChartDetailFullComboCount),
                      nameof(ChartDetailFullComboCountDisplay),
                      nameof(ChartDetailPlayVisibility),
                      nameof(ChartDetailEmptyVisibility),
@@ -5349,6 +5494,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
                 _ => item.Level == ParseBestLevel(BestLevelFilter),
             });
 
+        filtered = filtered.Where(MatchesBestDetailFilters);
+
         return BestSortFilter switch
         {
             BestSortScoreAscending => filtered
@@ -5377,6 +5524,30 @@ public sealed class MainViewModel : INotifyPropertyChanged
                 .ThenBy(item => item.ChartId, StringComparer.Ordinal),
         };
     }
+
+    private bool MatchesBestDetailFilters(ChartBestItem item) =>
+        (BestDifficultyFilter.Length == 0 || string.Equals(item.Difficulty, BestDifficultyFilter, StringComparison.OrdinalIgnoreCase)) &&
+        (BestPlayStatusFilter switch
+        {
+            "played" => item.IsPlayed,
+            "unplayed" => !item.IsPlayed,
+            _ => true,
+        }) &&
+        (BestRankFilter switch
+        {
+            "AAA" or "AA" or "A" => GetBestRankBand(item) == BestRankFilter,
+            "belowAAA" => item.IsPlayed && GetBestRankBand(item) != "AAA",
+            _ => true,
+        }) &&
+        (BestClearFilter switch
+        {
+            "CLEAR" => item.IsPlayed && GetClearProgressRank(item) >= 2,
+            "FC" => item.IsPlayed && GetClearProgressRank(item) >= 3,
+            "PFC" => item.IsPlayed && GetClearProgressRank(item) >= 5,
+            "MFC" => item.IsPlayed && GetClearProgressRank(item) == 6,
+            "FAILED" => item.IsPlayed && string.Equals(GetHighestClear(item), "FAILED", StringComparison.OrdinalIgnoreCase),
+            _ => true,
+        });
 
     private bool MatchesTitleSearch(ChartBestItem item, string query)
     {
@@ -5449,8 +5620,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
             GetClearProgressRank(item) >= 2);
         bestProgressFullComboCount = targets.Count(item =>
             GetClearProgressRank(item) >= 3);
-        bestProgressAaaCount = targets.Count(item =>
-            string.Equals(GetHighestRank(item), "AAA", StringComparison.OrdinalIgnoreCase));
+        bestProgressAaaCount = targets.Count(item => GetBestRankBand(item) == "AAA");
+        bestProgressAaBandCount = targets.Count(item => GetBestRankBand(item) == "AA");
 
         foreach (var propertyName in new[]
                  {
@@ -5460,6 +5631,13 @@ public sealed class MainViewModel : INotifyPropertyChanged
                      nameof(BestProgressClearCount),
                      nameof(BestProgressFullComboCount),
                      nameof(BestProgressAaaCount),
+                     nameof(BestProgressAaBandCount),
+                     nameof(BestProgressAOrLowerCount),
+                     nameof(BestProgressAaaWidth),
+                     nameof(BestProgressAaBandWidth),
+                     nameof(BestProgressAOrLowerWidth),
+                     nameof(BestProgressUnrecordedWidth),
+                     nameof(BestProgressBreakdown),
                  })
         {
             OnPropertyChanged(propertyName);
@@ -5467,9 +5645,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
     }
 
     private static int GetClearProgressRank(ChartBestItem item) =>
-        (string.IsNullOrWhiteSpace(item.HighestClearType)
-            ? item.ClearType
-            : item.HighestClearType) switch
+        GetHighestClear(item).ToUpperInvariant() switch
         {
             "MFC" => 6,
             "PFC" => 5,
@@ -5477,6 +5653,17 @@ public sealed class MainViewModel : INotifyPropertyChanged
             "FC" or "FULL COMBO" => 3,
             "CLEAR" => 2,
             _ => 0,
+        };
+
+    private static string GetHighestClear(ChartBestItem item) =>
+        string.IsNullOrWhiteSpace(item.HighestClearType) ? item.ClearType : item.HighestClearType;
+
+    private static string GetBestRankBand(ChartBestItem item) =>
+        !item.IsPlayed ? "" : GetHighestRank(item).ToUpperInvariant() switch
+        {
+            "AAA" => "AAA",
+            "AA+" or "AA" or "AA-" => "AA",
+            _ => "A",
         };
 
     private static string GetHighestRank(ChartBestItem item) =>

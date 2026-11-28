@@ -785,7 +785,8 @@ public sealed class LocalizationViewTests(LocalizationApplicationFixture applica
             FindHomeRow(window.HomeUpdatesPanel, "home-target").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             DrainDispatcher(window.Dispatcher);
             Assert.Equal(2, window.ContentTabs.SelectedIndex);
-            Assert.Equal("Double chart", window.PageTitle.Text);
+            Assert.Equal(Localization.Get("楽曲・譜面詳細"), window.PageTitle.Text);
+            Assert.Equal("Double chart", window.ChartDetailTitleText.Text);
             Assert.Equal("double-chart", vm.ChartDetailChart?.ChartId);
             Assert.Equal("← ホームに戻る", window.PageBackButton.Content);
             Assert.Same(window.FindResource("SecondaryButtonStyle"), window.PageBackButton.Style);
@@ -1629,9 +1630,10 @@ public sealed class LocalizationViewTests(LocalizationApplicationFixture applica
                 window.BestNavigation.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 DrainDispatcher(window.Dispatcher);
                 var vm = window.ViewModel;
-                Assert.Equal(window.ActualWidth <= 1100 ? 1 : 0, Grid.GetColumn(window.BestConditionsPanel));
+                Assert.Equal(0, Grid.GetRow(window.BestRibbonCard));
                 Assert.True(window.BestChartGrid.ActualHeight > 180);
                 window.BestVersionModeButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Assert.Equal(UserSettings.SupportedBestVersions, vm.BestVersionOptions.Select(option => option.Code));
                 foreach (var option in vm.BestVersionOptions)
                 {
                     window.BestVersionOptionsGrid.SelectedValue = option.Code;
@@ -1665,16 +1667,15 @@ public sealed class LocalizationViewTests(LocalizationApplicationFixture applica
                 window.BestLevelModeButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 foreach (var option in vm.BestLevelOptions)
                 {
-                    window.BestLevelComboBox.SelectedValue = option.Code;
+                    window.BestLevelOptionsGrid.SelectedValue = option.Code;
                     DrainDispatcher(window.Dispatcher);
                     Assert.Equal(option.Code, window.BestLevelOptionsGrid.SelectedValue);
                     Assert.Equal(option.Code, vm.BestLevelFilter);
                 }
                 window.BestGoalModeButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 DrainDispatcher(window.Dispatcher);
-                Assert.True(window.BestGoalComboBox.IsVisible);
-                Assert.Equal(language switch { "en" => "Goal", "ko" => "목표", _ => "目標" },
-                    ((TextBlock)window.BestGoalOptionsPanel.Children[0]).Text);
+                Assert.True(window.BestGoalOptionsGrid.IsVisible);
+                Assert.Equal(Localization.Get("目標"), System.Windows.Automation.AutomationProperties.GetName(window.BestGoalOptionsGrid));
                 var goalChart = Assert.Single(vm.ChartBests);
                 var goalText = FindVisualChildren<TextBlock>(window.BestChartGrid)
                     .Single(text => text.Text == goalChart.GoalRemainingScoreDisplay);
@@ -1682,10 +1683,10 @@ public sealed class LocalizationViewTests(LocalizationApplicationFixture applica
                 var textTop = goalText.TranslatePoint(new Point(), goalRow).Y;
                 Assert.True(textTop >= 0 && textTop + goalText.ActualHeight <= goalRow.ActualHeight);
                 Assert.Equal(TextTrimming.None, goalText.TextTrimming);
-                Assert.Equal(Visibility.Collapsed, window.BestProgressCard.Visibility);
-                Assert.Equal(Visibility.Collapsed, window.BestResultActions.Visibility);
+                Assert.Equal(Visibility.Collapsed, window.BestAttainmentBar.Visibility);
+                Assert.False(window.BestSortComboBox.IsVisible);
                 Assert.Equal(Visibility.Visible, window.BestChartGrid.Columns[3].Visibility);
-                window.BestGoalComboBox.SelectedValue = "AA+";
+                window.BestGoalOptionsGrid.SelectedValue = "AA+";
                 Assert.Equal("AA+", vm.BestGoalFilter);
                 window.BestTitleModeButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 window.BestTitleSearchTextBox.Text = "not-a-song";
@@ -1693,8 +1694,8 @@ public sealed class LocalizationViewTests(LocalizationApplicationFixture applica
                 Assert.True(window.BestTitleSearchTextBox.IsVisible);
                 Assert.Empty(vm.ChartBests);
                 Assert.Equal(Visibility.Visible, window.BestEmptyStatePanel.Visibility);
-                Assert.Equal(Visibility.Collapsed, window.BestProgressCard.Visibility);
-                Assert.Equal(Visibility.Visible, window.BestResultActions.Visibility);
+                Assert.Equal(Visibility.Collapsed, window.BestAttainmentBar.Visibility);
+                Assert.True(window.BestSortComboBox.IsVisible);
             }
             finally
             {
@@ -1847,6 +1848,21 @@ public sealed class LocalizationViewTests(LocalizationApplicationFixture applica
                     new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
                 window.UpdateLayout();
                 DrainDispatcher(window.Dispatcher);
+                var chevron = Assert.IsType<System.Windows.Shapes.Path>(
+                    window.BestDetailFilterButton.Template.FindName("Chevron", window.BestDetailFilterButton));
+                var collapsedChevron = Geometry.Parse("M 0 0 L 4 4 L 8 0").ToString();
+                var expandedChevron = Geometry.Parse("M 0 4 L 4 0 L 8 4").ToString();
+                Assert.Equal(collapsedChevron, chevron.Data.ToString());
+                var filterPeer = new System.Windows.Automation.Peers.ToggleButtonAutomationPeer(window.BestDetailFilterButton);
+                var filterToggle = (System.Windows.Automation.Provider.IToggleProvider)filterPeer;
+                filterToggle.Toggle();
+                window.BestDifficultyComboBox.SelectedValue = "EXPERT";
+                window.BestPlayStatusComboBox.SelectedValue = "unplayed";
+                DrainDispatcher(window.Dispatcher);
+                Localization.ApplyToWindow(window);
+                Assert.True(window.BestDetailFilterPanel.IsVisible);
+                Assert.Equal(Localization.Format("詳細フィルター ({0})", 2), window.BestDetailFilterButton.Content);
+                Assert.Equal(expandedChevron, chevron.Data.ToString());
 
                 var scrollViewer = FindVisualChildren<ScrollViewer>(window.BestChartGrid).Single();
                 var firstBottomOffset = scrollViewer.ScrollableHeight;
@@ -1891,6 +1907,9 @@ public sealed class LocalizationViewTests(LocalizationApplicationFixture applica
                 Assert.Equal(offset, scrollViewer.VerticalOffset, precision: 3);
                 Assert.Equal(mode, window.ViewModel.BestBrowseMode);
                 Assert.Equal(sort, window.ViewModel.BestSortFilter);
+                Assert.Equal("EXPERT", window.ViewModel.BestDifficultyFilter);
+                Assert.Equal("unplayed", window.ViewModel.BestPlayStatusFilter);
+                Assert.True(window.BestDetailFilterPanel.IsVisible);
                 selectedRow = (DataGridRow)window.BestChartGrid.ItemContainerGenerator.ContainerFromItem(selected);
                 Assert.NotNull(selectedRow);
                 var rowTop = selectedRow.TranslatePoint(new Point(), window.BestChartGrid).Y;
@@ -1923,6 +1942,31 @@ public sealed class LocalizationViewTests(LocalizationApplicationFixture applica
                 DrainDispatcher(window.Dispatcher);
                 Assert.Equal(0, scrollViewer.VerticalOffset);
                 Assert.Equal(50, window.ViewModel.ChartBests.Count);
+                scrollViewer.ScrollToBottom();
+                DrainDispatcher(window.Dispatcher);
+                DrainDispatcher(window.Dispatcher);
+                Assert.Equal(100, window.ViewModel.ChartBests.Count);
+                var chip = FindVisualChildren<Button>(window.BestActiveFilters)
+                    .Single(button => button.DataContext is BestConditionChip { Display: "EXPERT" });
+                Assert.Equal(Localization.Format("{0}を解除", "EXPERT"), AutomationProperties.GetName(chip));
+                chip.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                DrainDispatcher(window.Dispatcher);
+                Assert.Equal("", window.ViewModel.BestDifficultyFilter);
+                Assert.Equal(1, window.ViewModel.BestDetailFilterCount);
+                Assert.Equal(0, scrollViewer.VerticalOffset);
+                Assert.Equal(50, window.ViewModel.ChartBests.Count);
+                window.BestGoalModeButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                DrainDispatcher(window.Dispatcher);
+                Assert.False(window.BestDetailFilterButton.IsVisible);
+                Assert.False(window.BestDetailFilterPanel.IsVisible);
+                Assert.False(window.BestActiveFilters.IsVisible);
+                window.BestTitleModeButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                DrainDispatcher(window.Dispatcher);
+                Assert.True(window.BestActiveFilters.IsVisible);
+                window.BestClearAllFiltersButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                DrainDispatcher(window.Dispatcher);
+                Assert.False(window.BestActiveFilters.IsVisible);
+                Assert.Equal(0, window.ViewModel.BestDetailFilterCount);
             }
             finally
             {
@@ -1933,6 +1977,194 @@ public sealed class LocalizationViewTests(LocalizationApplicationFixture applica
                 }
             }
         });
+    }
+
+    [Theory]
+    [InlineData("ja", "light", 1280, 760)]
+    [InlineData("ja", "dark", 1280, 760)]
+    [InlineData("ja", "light", 960, 640)]
+    [InlineData("ja", "dark", 960, 640)]
+    [InlineData("en", "light", 1280, 760)]
+    [InlineData("en", "dark", 1280, 760)]
+    [InlineData("en", "light", 960, 640)]
+    [InlineData("en", "dark", 960, 640)]
+    [InlineData("ko", "light", 1280, 760)]
+    [InlineData("ko", "dark", 1280, 760)]
+    [InlineData("ko", "light", 960, 640)]
+    [InlineData("ko", "dark", 960, 640)]
+    public void Best_and_detail_preserve_long_official_titles_and_score_axes(
+        string language, string theme, double width, double height)
+    {
+        const string anniversary = "50th Memorial Songs -二人の時 ～under the cherry blossoms～-";
+        const string rice = "お米の美味しい炊き方、そしてお米を食べることによるその効果。";
+        using var fixture = new DatabaseFixture();
+        fixture.AddMasterSongAndChart("anniversary", anniversary, "Artist", "anniversary");
+        fixture.AddMasterSongAndChart("rice", rice, "Artist", "rice");
+        fixture.AddPlay("anniversary-first", "2026-10-18T14:26:12+09:00", 910_000, 1_500, "anniversary", "anniversary", "VIII");
+        fixture.AddPlay("anniversary-best", "2026-10-19T14:26:12+09:00", 985_000, 1_650, "anniversary", "anniversary", "EX");
+        fixture.AddPlay("anniversary-latest", "2026-10-20T14:26:12+09:00", 940_000, 1_660, "anniversary", "anniversary", "IX");
+        fixture.AddPlay("rice-best", "2026-10-18T14:26:12+09:00", 975_000, 1_450, "rice", "rice", "IX");
+        fixture.ExecuteScoreSql("UPDATE plays SET rank = 'AA+', clear_type = 'PFC';");
+        fixture.ExecuteScoreSql("UPDATE plays SET clear_type = 'FAILED' WHERE play_id IN ('anniversary-latest', 'rice-best');");
+
+        applicationFixture.Run(() =>
+        {
+            MainWindow? window = null;
+            try
+            {
+                PrepareStartupResources();
+                Localization.Configure(language);
+                ThemeManager.Apply(theme);
+                window = new MainWindow(StartupPaths(fixture)) { MinWidth = width, Width = width, Height = height };
+                var vm = window.ViewModel;
+                vm.Load(fixture.ScorePath, fixture.MasterPath, fixture.CatalogPath, persist: false);
+                vm.BestLevelFilter = "level_17";
+                window.Show();
+                window.BestNavigation.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                DrainDispatcher(window.Dispatcher);
+                Assert.True(window.BestSingleButton.IsVisible);
+                Assert.True(window.BestDoubleButton.Focusable);
+                Assert.Equal(width == 1280 ? 19 : 10, window.BestLevelOptionsGrid.Tag);
+                Assert.Equal(vm.BestProgressBreakdown, window.BestAttainmentBar.ToolTip);
+                var grid = window.BestChartGrid;
+                var scroller = FindVisualChildren<ScrollViewer>(grid).Single();
+                Assert.Equal(0, scroller.ScrollableWidth);
+                Assert.True(grid.Columns[0].Width.IsStar);
+                Assert.All(grid.Columns.Skip(1), column => Assert.True(column.Width.IsAbsolute));
+                window.BestGoalModeButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                DrainDispatcher(window.Dispatcher);
+                Assert.Equal(Visibility.Visible, grid.Columns[3].Visibility);
+                Assert.Equal(0, scroller.ScrollableWidth);
+                Assert.Equal(44, grid.RowHeight);
+                AssertRightAlignedHeaders(grid, 3, 4, 7, 8);
+                var failedGoalChart = vm.ChartBests.Single(item => item.SongTitle == rice);
+                AssertFailedLampFits(grid, failedGoalChart);
+                window.BestLevelModeButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                DrainDispatcher(window.Dispatcher);
+
+                var numberStyle = window.FindResource("ScorebookNumberStyle");
+                var rankStyle = window.FindResource("InlineRankStyle");
+                var clearStyle = window.FindResource("ClearLampPillStyle");
+                var flareStyle = window.FindResource("FlareBadgeStyle");
+                foreach (var title in new[] { anniversary, rice })
+                {
+                    var chart = vm.ChartBests.Single(item => item.SongTitle == title);
+                    var row = Assert.IsType<DataGridRow>(grid.ItemContainerGenerator.ContainerFromItem(chart));
+                    var text = FindVisualChildren<TextBlock>(row).Single(block => block.Text == title);
+                    Assert.Equal(TextTrimming.CharacterEllipsis, text.TextTrimming);
+                    Assert.Equal(title, Assert.IsType<Grid>(text.Parent).ToolTip);
+                    var cells = FindVisualChildren<DataGridCell>(row).Where(cell => cell.IsVisible).ToArray();
+                    Assert.Equal(8, cells.Length);
+                    Assert.All(cells, cell =>
+                    {
+                        var left = cell.TranslatePoint(new Point(), grid).X;
+                        Assert.InRange(left + cell.ActualWidth, 1, grid.ActualWidth);
+                    });
+                    Assert.Contains(FindVisualChildren<TextBlock>(row),
+                        block => block.Text == chart.BestScoreDisplay && ReferenceEquals(numberStyle, block.Style) &&
+                                 Typography.GetNumeralAlignment(block) == FontNumeralAlignment.Tabular);
+                    Assert.Contains(FindVisualChildren<TextBlock>(row),
+                        block => block.Text == chart.RankDisplay && ReferenceEquals(rankStyle, block.Style));
+                    Assert.Contains(FindVisualChildren<Border>(row),
+                        badge => ReferenceEquals(clearStyle, badge.Style) && badge.IsVisible);
+                    Assert.Contains(FindVisualChildren<Border>(row),
+                        badge => ReferenceEquals(flareStyle, badge.Style) && badge.IsVisible);
+                    Assert.Contains(FindVisualChildren<TextBlock>(row), block => block.Text == chart.FlareBadgeGroup);
+                    if (chart.ClearDisplay == "FAILED")
+                    {
+                        AssertFailedLampFits(grid, chart);
+                    }
+
+                    vm.SelectChartBest(chart);
+                    DrainDispatcher(window.Dispatcher);
+                    Assert.Equal(Localization.Get("楽曲・譜面詳細"), window.PageTitle.Text);
+                    Assert.Equal(Localization.Get("← 自己ベストに戻る"), window.PageBackButton.Content);
+                    Assert.Equal(title, window.ChartDetailTitleText.Text);
+                    Assert.Equal(TextWrapping.Wrap, window.ChartDetailTitleText.TextWrapping);
+                    Assert.Equal(TextTrimming.None, window.ChartDetailTitleText.TextTrimming);
+                    Assert.Equal(0, window.ChartDetailScrollViewer.ScrollableWidth);
+                    Assert.Equal(width == 1280 ? 0 : 1, Grid.GetRow(window.ChartDetailLatestCard));
+                    foreach (var value in new[] { window.ChartDetailScoreValue, window.ChartDetailExValue })
+                    {
+                        Assert.Equal("Segoe UI Variable Display, Segoe UI, Yu Gothic UI", value.FontFamily.Source);
+                        Assert.Equal(FontWeights.Bold, value.FontWeight);
+                        Assert.Equal(FontNumeralAlignment.Tabular, Typography.GetNumeralAlignment(value));
+                        Assert.Same(window.FindResource("TextPrimaryBrush"), value.Foreground);
+                    }
+                    var clearLamp = Assert.Single(FindVisualChildren<Border>(window.ChartDetailExCard),
+                        badge => ReferenceEquals(clearStyle, badge.Style) && badge.IsVisible);
+                    Assert.Contains(FindVisualChildren<TextBlock>(clearLamp), block => block.Text == chart.ClearDisplay);
+                    var summaryFlare = Assert.Single(FindVisualChildren<Border>(window.ChartDetailExCard),
+                        badge => ReferenceEquals(flareStyle, badge.Style) && badge.IsVisible);
+                    Assert.Equal(chart.FlareBadgeGroup, summaryFlare.Tag);
+                    Assert.Contains(FindVisualChildren<TextBlock>(summaryFlare), block => block.Text == $"FLARE {chart.FlareBadgeGroup}");
+                    Assert.Contains(FindVisualChildren<TextBlock>(window.ChartDetailLatestCard),
+                        block => block.Text == $"FLARE {vm.ChartDetailLatestPlay?.FlareBadgeGroup}");
+                    Assert.Contains(FindVisualChildren<TextBlock>(window.ChartDetailScrollViewer),
+                        block => block.Text == Localization.Get("● 自己ベスト更新"));
+                    AssertRightAlignedHeaders(window.ChartDetailHistoryGrid, 2, 5, 6);
+
+                    var graphLabels = window.ChartDetailGraphCanvas.Children.OfType<TextBlock>().ToArray();
+                    Assert.All(graphLabels, label => Assert.Equal(FontNumeralAlignment.Tabular, Typography.GetNumeralAlignment(label)));
+                    var ticks = graphLabels.Where(label => Canvas.GetLeft(label) == 5)
+                        .Select(label => int.Parse(label.Text, System.Globalization.NumberStyles.AllowThousands)).ToArray();
+                    Assert.Equal(5, ticks.Length);
+                    Assert.All(ticks, tick => Assert.Equal(0, tick % 1_000));
+                    var tickStep = ticks[0] - ticks[1];
+                    Assert.True(tickStep > 0);
+                    Assert.All(ticks.Zip(ticks.Skip(1)), pair => Assert.Equal(tickStep, pair.First - pair.Second));
+                    if (title == anniversary)
+                    {
+                        var aaaBrush = window.FindResource("AaaTargetBrush");
+                        Assert.Contains(window.ChartDetailGraphCanvas.Children.OfType<System.Windows.Shapes.Line>(),
+                            line => line.StrokeDashArray is { Count: > 0 } && ReferenceEquals(aaaBrush, line.Stroke));
+                        Assert.Same(aaaBrush, Assert.Single(graphLabels, label => label.Text == "AAA").Foreground);
+                        AssertFailedLampFits(window.ChartDetailHistoryGrid, vm.ChartDetailLatestPlay!);
+                        var negativeDelta = FindVisualChildren<TextBlock>(window.ChartDetailHistoryGrid)
+                            .First(block => Equals(block.Tag, "Down"));
+                        Assert.Same(window.FindResource("DangerBrush"), negativeDelta.Foreground);
+                        Assert.Equal(12, negativeDelta.FontSize);
+                        Assert.Equal("Segoe UI Variable Text, Segoe UI, Yu Gothic UI", negativeDelta.FontFamily.Source);
+                        Assert.Equal(FontNumeralAlignment.Tabular, Typography.GetNumeralAlignment(negativeDelta));
+                    }
+
+                    window.PageBackButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    DrainDispatcher(window.Dispatcher);
+                    Assert.Equal(1, window.ContentTabs.SelectedIndex);
+                }
+            }
+            finally
+            {
+                window?.PrepareForApplicationExit();
+                window?.Close();
+                Localization.Configure(UserSettings.JapaneseLanguage);
+                ThemeManager.Apply(UserSettings.LightTheme);
+            }
+        });
+    }
+
+    private static void AssertRightAlignedHeaders(DataGrid grid, params int[] columns)
+    {
+        foreach (var column in columns)
+        {
+            Assert.Equal(HorizontalAlignment.Right,
+                FindStyleSetterValue(grid.Columns[column].HeaderStyle, Control.HorizontalContentAlignmentProperty));
+        }
+    }
+
+    private static void AssertFailedLampFits(DataGrid grid, object item)
+    {
+        var row = Assert.IsType<DataGridRow>(grid.ItemContainerGenerator.ContainerFromItem(item));
+        var cell = Assert.Single(FindVisualChildren<DataGridCell>(row), candidate => Equals(candidate.Column.Header, "CLEAR"));
+        var text = Assert.Single(FindVisualChildren<TextBlock>(cell), block => block.IsVisible && block.Text == "FAILED");
+        var content = Assert.IsType<StackPanel>(text.Parent);
+        var lamp = Assert.IsType<Border>(content.Parent);
+        var lampLeft = lamp.TranslatePoint(new Point(), cell).X;
+        Assert.InRange(lampLeft + lamp.ActualWidth, 1, cell.ActualWidth - cell.Padding.Right + 0.5);
+        var minimumLampWidth = content.DesiredSize.Width + lamp.Padding.Left + lamp.Padding.Right +
+                               lamp.BorderThickness.Left + lamp.BorderThickness.Right;
+        Assert.True(lamp.ActualWidth + 0.5 >= minimumLampWidth);
+        Assert.Equal(11, text.FontSize);
     }
 
     [Theory]
@@ -1963,7 +2195,8 @@ public sealed class LocalizationViewTests(LocalizationApplicationFixture applica
                 window.ViewModel.SelectChartBest(window.ViewModel.ChartBests.First());
                 DrainDispatcher(window.Dispatcher);
                 var vm = window.ViewModel;
-                Assert.Equal(TextWrapping.Wrap, window.PageTitle.TextWrapping);
+                Assert.Equal(Localization.Get("楽曲・譜面詳細"), window.PageTitle.Text);
+                Assert.Equal(TextWrapping.Wrap, window.ChartDetailTitleText.TextWrapping);
                 Assert.Equal(10, vm.ChartDetailDisplayedCount);
                 Assert.Equal(100, vm.ChartDetailAllPlayPoints.Count);
                 Assert.NotEqual(vm.ChartDetailScoreBestAtDisplay, vm.ChartDetailExScoreBestAtDisplay);
@@ -1977,6 +2210,14 @@ public sealed class LocalizationViewTests(LocalizationApplicationFixture applica
                 DrainDispatcher(window.Dispatcher);
                 Assert.Same(latest, vm.ChartDetailLatestPlay);
                 Assert.Equal(10, vm.ChartDetailHistory.Count);
+                var wheel = new MouseWheelEventArgs(Mouse.PrimaryDevice, 0, -120)
+                {
+                    RoutedEvent = Mouse.PreviewMouseWheelEvent,
+                };
+                window.ChartDetailHistoryGrid.RaiseEvent(wheel);
+                DrainDispatcher(window.Dispatcher);
+                Assert.True(wheel.Handled);
+                Assert.True(window.ChartDetailScrollViewer.VerticalOffset > 0);
                 window.ChartDetailScrollViewer.ScrollToBottom();
                 DrainDispatcher(window.Dispatcher);
                 var button = FindVisualChildren<Button>(window.ChartDetailScrollViewer)
@@ -2444,8 +2685,9 @@ public sealed class LocalizationViewTests(LocalizationApplicationFixture applica
                 window.BestNavigation.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 window.ViewModel.SelectChartBest(window.ViewModel.ChartBests.First());
                 DrainDispatcher(window.Dispatcher);
-                Assert.Equal(window.ViewModel.ChartDetailSongTitle, window.PageTitle.Text);
-                Assert.True(BindingOperations.IsDataBound(window.PageTitle, TextBlock.TextProperty));
+                Assert.Equal(Localization.Get("楽曲・譜面詳細"), window.PageTitle.Text);
+                Assert.Equal(window.ViewModel.ChartDetailSongTitle, window.ChartDetailTitleText.Text);
+                Assert.False(BindingOperations.IsDataBound(window.PageTitle, TextBlock.TextProperty));
                 window.HomeNavigation.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 DrainDispatcher(window.Dispatcher);
                 Assert.Equal(Localization.Get("ホーム"), window.PageTitle.Text);

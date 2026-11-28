@@ -94,6 +94,11 @@ public sealed record PlayHistoryItem(
 
 public sealed record JudgementBreakdownItem(string Label, int Value);
 
+public sealed record BestConditionChip(string FilterProperty, string Display)
+{
+    public string RemoveLabel => Localization.Format("{0}を解除", Display);
+}
+
 public sealed record ChartBestItem(
     string SongId,
     string ChartId,

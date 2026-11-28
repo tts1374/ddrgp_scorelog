@@ -839,6 +839,8 @@ public sealed class MainViewModelTests
         Assert.Equal(3, viewModel.BestProgressClearCount);
         Assert.Equal(2, viewModel.BestProgressFullComboCount);
         Assert.Equal(2, viewModel.BestProgressAaaCount);
+        Assert.Equal(1, viewModel.BestProgressAaBandCount);
+        Assert.Equal(0, viewModel.BestProgressAOrLowerCount);
 
         viewModel.BestBrowseMode = UserSettings.VersionBrowseMode;
         viewModel.BestVersionFilter = "DDR WORLD";
@@ -849,6 +851,120 @@ public sealed class MainViewModelTests
         Assert.Equal(2, viewModel.BestProgressClearCount);
         Assert.Equal(2, viewModel.BestProgressFullComboCount);
         Assert.Equal(1, viewModel.BestProgressAaaCount);
+        Assert.Equal(1, viewModel.BestProgressAaBandCount);
+        Assert.Equal(0, viewModel.BestProgressAOrLowerCount);
+    }
+
+    [Fact]
+    public void Best_detail_filters_narrow_each_browse_axis_without_changing_attainment_or_goals()
+    {
+        using var fixture = new DatabaseFixture();
+        var charts = new[]
+        {
+            (Id: "gold", Rank: "AAA", Clear: "MFC", Score: 999_000, Difficulty: "EXPERT"),
+            (Id: "plus", Rank: "AA+", Clear: "PFC", Score: 960_000, Difficulty: "EXPERT"),
+            (Id: "middle", Rank: "AA", Clear: "GFC", Score: 920_000, Difficulty: "CHALLENGE"),
+            (Id: "minus", Rank: "AA-", Clear: "FC", Score: 890_000, Difficulty: "EXPERT"),
+            (Id: "low", Rank: "A+", Clear: "CLEAR", Score: 850_000, Difficulty: "BASIC"),
+            (Id: "failed", Rank: "E", Clear: "FAILED", Score: 600_000, Difficulty: "DIFFICULT"),
+            (Id: "missing-rank", Rank: "", Clear: "FAILED", Score: 500_000, Difficulty: "BEGINNER"),
+        };
+        foreach (var (id, rank, clear, score, difficulty) in charts)
+        {
+            fixture.AddMasterSongAndChart(id, $"Filter {id}", "Artist", id, difficulty: difficulty, version: "DDR WORLD");
+            fixture.AddPlay(id, "2026-11-26T00:00:00Z", score, 1000, id, id);
+            fixture.ExecuteScoreSql($"UPDATE plays SET rank = '{rank}', clear_type = '{clear}' WHERE play_id = '{id}';");
+        }
+        for (var index = 0; index < 52; index++)
+        {
+            fixture.AddMasterSongAndChart($"unplayed-{index}", $"Unplayed {index}", "Artist",
+                $"unplayed-{index}", difficulty: "CHALLENGE", version: "DDR WORLD");
+        }
+        fixture.AddMasterSongAndChart("double-aa", "Double AA", "Artist", "double-aa",
+            playStyle: "DOUBLE", version: "DDR WORLD");
+        fixture.AddMasterSongAndChart("double-empty", "Double unplayed", "Artist", "double-empty",
+            playStyle: "DOUBLE", version: "DDR WORLD");
+        fixture.AddPlay("double-aa", "2026-11-26T00:00:00Z", 920_000, 850, "double-aa", "double-aa");
+        fixture.ExecuteScoreSql("UPDATE plays SET rank = 'aa' WHERE play_id = 'double-aa';");
+        fixture.ExecuteMasterSql("INSERT INTO song_aliases (alias_id, song_id, alias_title) VALUES ('alias-plus', 'plus', 'Mirrored name');");
+
+        var vm = new MainViewModel(new ScoreViewerRepository(), userSettingsStore: new MemoryUserSettingsStore(null));
+        vm.Load(fixture.ScorePath, fixture.MasterPath, persist: false);
+        vm.BestLevelFilter = "level_17";
+        vm.BestVersionFilter = "DDR WORLD";
+
+        void AssertBands(int target, int aaa, int aa, int lower, int unrecorded)
+        {
+            Assert.Equal(target, vm.BestProgressTargetCount);
+            Assert.Equal(aaa, vm.BestProgressAaaCount);
+            Assert.Equal(aa, vm.BestProgressAaBandCount);
+            Assert.Equal(lower, vm.BestProgressAOrLowerCount);
+            Assert.Equal(unrecorded, vm.BestProgressUnrecordedCount);
+            Assert.Equal(target, vm.BestProgressAaaCount + vm.BestProgressAaBandCount +
+                                 vm.BestProgressAOrLowerCount + vm.BestProgressUnrecordedCount);
+            Assert.Equal(aa, vm.BestProgressAaBandWidth.Value);
+        }
+
+        AssertBands(60, 1, 3, 3, 53);
+        vm.LoadMoreChartBests();
+        Assert.Equal(60, vm.ChartBestDisplayedCount);
+        vm.BestPlayStatusFilter = "unplayed";
+        Assert.Equal(53, vm.ChartBestTotalCount);
+        Assert.Equal(50, vm.ChartBestDisplayedCount);
+        Assert.All(vm.ChartBests, item => Assert.False(item.IsPlayed));
+        AssertBands(60, 1, 3, 3, 53);
+
+        vm.BestBrowseMode = UserSettings.VersionBrowseMode;
+        AssertBands(59, 1, 3, 3, 52);
+        vm.BestPlayStatusFilter = "played";
+        vm.BestDifficultyFilter = "EXPERT";
+        vm.BestRankFilter = "belowAAA";
+        vm.BestClearFilter = "FC";
+        Assert.Equal(["plus", "minus"], vm.ChartBests.Select(item => item.ChartId));
+        Assert.Equal(4, vm.BestDetailFilterCount);
+        AssertBands(59, 1, 3, 3, 52);
+        vm.RemoveBestDetailFilter(nameof(MainViewModel.BestDifficultyFilter));
+        Assert.Equal(["plus", "middle", "minus"], vm.ChartBests.Select(item => item.ChartId));
+        Assert.Equal(3, vm.BestConditionChips.Count);
+
+        vm.BestBrowseMode = UserSettings.TitleBrowseMode;
+        vm.BestSongQuery = "mirrored";
+        Assert.Equal("plus", Assert.Single(vm.ChartBests).ChartId);
+        vm.BestClearFilter = "MFC";
+        Assert.Empty(vm.ChartBests);
+        vm.BestBrowseMode = UserSettings.GoalBrowseMode;
+        Assert.Contains(vm.ChartBests, item => item.ChartId == "minus");
+        Assert.DoesNotContain(vm.ChartBests, item => item.ChartId == "gold" || !item.IsPlayed);
+        vm.BestRankFilter = "AAA";
+        Assert.Contains(vm.ChartBests, item => item.ChartId == "minus");
+        vm.BestBrowseMode = UserSettings.TitleBrowseMode;
+        Assert.Empty(vm.ChartBests);
+        vm.ClearBestDetailFilters();
+        Assert.Empty(vm.BestConditionChips);
+        Assert.Equal("plus", Assert.Single(vm.ChartBests).ChartId);
+
+        vm.BestBrowseMode = UserSettings.VersionBrowseMode;
+        vm.BestRankFilter = "AA";
+        Assert.Equal(["plus", "middle", "minus"], vm.ChartBests.Select(item => item.ChartId));
+        vm.BestRankFilter = "A";
+        vm.BestClearFilter = "FAILED";
+        Assert.Equal(["failed", "missing-rank"], vm.ChartBests.Select(item => item.ChartId));
+        vm.BestClearFilter = "CLEAR";
+        Assert.Equal("low", Assert.Single(vm.ChartBests).ChartId);
+        vm.BestRankFilter = "";
+        vm.BestClearFilter = "PFC";
+        Assert.Equal(["gold", "plus"], vm.ChartBests.Select(item => item.ChartId));
+        vm.BestClearFilter = "MFC";
+        vm.BestRankFilter = "AAA";
+        Assert.Equal("gold", Assert.Single(vm.ChartBests).ChartId);
+
+        vm.ClearBestDetailFilters();
+        Assert.Equal(50, vm.ChartBestDisplayedCount);
+        AssertBands(59, 1, 3, 3, 52);
+        vm.BestPlayStyleFilter = "DOUBLE";
+        AssertBands(2, 0, 1, 0, 1);
+        vm.BestBrowseMode = UserSettings.LevelBrowseMode;
+        AssertBands(2, 0, 1, 0, 1);
     }
 
     [Theory]
