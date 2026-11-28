@@ -26,38 +26,39 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border Background="{TemplateBinding Background}" BorderThickness="0,1,0,0"
-                                BorderBrush="{DynamicResource BorderDefaultBrush}" Padding="0,5">
+                        <Border Background="{TemplateBinding Background}" CornerRadius="9" Padding="9,8">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <Border Style="{StaticResource DifficultyStripeStyle}" />
+                                <Border Style="{StaticResource DifficultyStripeStyle}" Width="4" CornerRadius="2" Margin="0,2,0,2" />
                                 <StackPanel Margin="11,0,12,0" VerticalAlignment="Center">
-                                    <TextBlock Text="{Binding SongTitle}" FontSize="14" FontWeight="SemiBold"
+                                    <TextBlock Text="{Binding SongTitle}" FontSize="13.5" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}"
                                                TextTrimming="CharacterEllipsis" ToolTip="{Binding SongTitle}" />
-                                    <TextBlock Text="{Binding ChartAndTimeDisplay}" Style="{StaticResource ScorebookCaptionStyle}"
-                                               TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding ChartAndTimeDisplay}" Style="{StaticResource ScorebookCaptionStyle}" FontSize="11.5"
+                                               TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
                                 </StackPanel>
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                     <TextBlock x:Name="FeedScore" Text="{Binding ScoreDisplay}"
-                                               Style="{StaticResource ScorebookNumberStyle}" FontSize="15" HorizontalAlignment="Right" />
+                                               Style="{StaticResource ScorebookNumberStyle}" FontSize="15" FontWeight="Bold" HorizontalAlignment="Right" />
                                     <TextBlock x:Name="FeedEx" Text="{Binding ExScoreDisplay, StringFormat=EX {0}}"
-                                               Style="{StaticResource ScorebookCaptionStyle}" HorizontalAlignment="Right"
+                                               Style="{StaticResource ScorebookCaptionStyle}" FontSize="11" HorizontalAlignment="Right"
                                                Typography.NumeralAlignment="Tabular" />
                                 </StackPanel>
                             </Grid>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter Property="Background" Value="{DynamicResource SurfaceSecondaryBrush}" />
+                                <Setter Property="Background" Value="{DynamicResource RowHoverBrush}" />
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
                                 <Setter Property="Background" Value="{DynamicResource AccentSubtleBrush}" />
                             </Trigger>
                             <Trigger Property="Tag" Value="BestUpdate">
                                 <Setter TargetName="FeedScore" Property="Text" Value="{Binding ScoreUpdateAmountDisplay}" />
+                                <Setter TargetName="FeedScore" Property="FontSize" Value="14.5" />
+                                <Setter TargetName="FeedScore" Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
                                 <Setter TargetName="FeedEx" Property="Text" Value="{Binding ExScoreUpdateWithLabelDisplay}" />
                             </Trigger>
                             <MultiDataTrigger>
@@ -70,6 +71,7 @@
                             <MultiDataTrigger>
                                 <MultiDataTrigger.Conditions>
                                     <Condition Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="BestUpdate" />
+                                    <Condition Binding="{Binding IsScoreBestUpdate}" Value="False" />
                                     <Condition Binding="{Binding IsExScoreBestUpdate}" Value="True" />
                                 </MultiDataTrigger.Conditions>
                                 <Setter TargetName="FeedEx" Property="Foreground" Value="{DynamicResource PositiveDeltaBrush}" />
@@ -83,19 +85,22 @@
         <Style x:Key="HomeTodayMetricStyle" TargetType="Border">
             <Setter Property="Background" Value="{DynamicResource SurfaceSecondaryBrush}" />
             <Setter Property="CornerRadius" Value="8" />
-            <Setter Property="Padding" Value="12,6" />
+            <Setter Property="Padding" Value="12,8" />
+            <Setter Property="MinHeight" Value="38" />
         </Style>
 
         <Style x:Key="HomeTodayMetricLabelStyle" TargetType="TextBlock">
             <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
             <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="FontSize" Value="12" />
             <Setter Property="VerticalAlignment" Value="Center" />
             <Setter Property="Margin" Value="0,0,8,0" />
         </Style>
 
         <Style x:Key="HomeTodayValueStyle" TargetType="TextBlock" BasedOn="{StaticResource ScorebookNumberStyle}">
-            <Setter Property="FontSize" Value="{DynamicResource HomeMetricValueSize}" />
-            <Setter Property="LineHeight" Value="{DynamicResource HomeMetricValueLineHeight}" />
+            <Setter Property="FontSize" Value="20" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="LineHeight" Value="22" />
             <Setter Property="LineStackingStrategy" Value="BlockLineHeight" />
             <Setter Property="HorizontalAlignment" Value="Right" />
             <Setter Property="VerticalAlignment" Value="Center" />
@@ -208,30 +213,63 @@
         </Style>
 
         <Style x:Key="HomeDeltaChipStyle" TargetType="Border">
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="6" />
-            <Setter Property="Padding" Value="9,5" />
-            <Setter Property="HorizontalAlignment" Value="Left" />
-            <Setter Property="Background" Value="{DynamicResource SegmentBackgroundBrush}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource BorderDefaultBrush}" />
-            <Setter Property="TextElement.Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="Padding" Value="9,4" />
+            <Setter Property="Background" Value="{DynamicResource SurfaceSecondaryBrush}" />
+            <Setter Property="TextElement.Foreground" Value="{DynamicResource TextMutedBrush}" />
+            <Setter Property="TextElement.FontSize" Value="12" />
+            <Setter Property="TextElement.FontWeight" Value="Bold" />
             <Style.Triggers>
-                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="Up">
-                    <Setter Property="Background" Value="{DynamicResource AccentSubtleBrush}" />
-                    <Setter Property="BorderBrush" Value="{DynamicResource PositiveDeltaBrush}" />
+                <Trigger Property="Tag" Value="Up">
+                    <Setter Property="Background" Value="{DynamicResource DeltaUpBackgroundBrush}" />
                     <Setter Property="TextElement.Foreground" Value="{DynamicResource PositiveDeltaBrush}" />
-                </DataTrigger>
-                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="Down">
-                    <Setter Property="Background" Value="{DynamicResource DeltaDangerBackgroundBrush}" />
-                    <Setter Property="BorderBrush" Value="{DynamicResource DeltaDangerBorderBrush}" />
+                </Trigger>
+                <Trigger Property="Tag" Value="Down">
+                    <Setter Property="Background" Value="{DynamicResource DeltaDownBackgroundBrush}" />
                     <Setter Property="TextElement.Foreground" Value="{DynamicResource DangerBrush}" />
-                </DataTrigger>
-                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="First">
+                </Trigger>
+                <Trigger Property="Tag" Value="First">
                     <Setter Property="Background" Value="{DynamicResource DeltaFirstBackgroundBrush}" />
-                    <Setter Property="BorderBrush" Value="{DynamicResource DeltaFirstBorderBrush}" />
                     <Setter Property="TextElement.Foreground" Value="{DynamicResource DeltaFirstTextBrush}" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="ClearLampPillStyle" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource SurfaceSecondaryBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderStrongBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="11" />
+            <Setter Property="Padding" Value="7,2,9,2" />
+            <Setter Property="MinHeight" Value="22" />
+        </Style>
+
+        <Style x:Key="HomeLatestPlayCardStyle" TargetType="Border" BasedOn="{StaticResource CardStyle}">
+            <Setter Property="Background" Value="{DynamicResource SurfacePrimaryBrush}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding HomeLatestPlay.Difficulty}" Value="BEGINNER">
+                    <Setter Property="Background" Value="{DynamicResource HomeHeroBeginnerBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding HomeLatestPlay.Difficulty}" Value="BASIC">
+                    <Setter Property="Background" Value="{DynamicResource HomeHeroBasicBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding HomeLatestPlay.Difficulty}" Value="DIFFICULT">
+                    <Setter Property="Background" Value="{DynamicResource HomeHeroDifficultBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding HomeLatestPlay.Difficulty}" Value="EXPERT">
+                    <Setter Property="Background" Value="{DynamicResource HomeHeroExpertBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding HomeLatestPlay.Difficulty}" Value="CHALLENGE">
+                    <Setter Property="Background" Value="{DynamicResource HomeHeroChallengeBrush}" />
                 </DataTrigger>
             </Style.Triggers>
+        </Style>
+
+        <Style x:Key="RailSectionHeadingStyle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="10.5" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
         </Style>
 
         <Style x:Key="HomeDeltaTextStyle" TargetType="TextBlock">
@@ -248,19 +286,6 @@
                 <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="First">
                     <Setter Property="Foreground" Value="{DynamicResource DeltaFirstTextBrush}" />
                 </DataTrigger>
-            </Style.Triggers>
-        </Style>
-
-        <Style x:Key="HomeLatestDeltaTextStyle" TargetType="TextBlock" BasedOn="{StaticResource HomeDeltaTextStyle}">
-            <Setter Property="FontSize" Value="{DynamicResource HomeDeltaValueSize}" />
-            <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
-            <Style.Triggers>
-                <Trigger Property="Tag" Value="Down">
-                    <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
-                </Trigger>
-                <Trigger Property="Tag" Value="Tie">
-                    <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
-                </Trigger>
             </Style.Triggers>
         </Style>
 
@@ -915,7 +940,7 @@
                             </StackPanel>
                         </DockPanel>
                         <TextBlock x:Name="RecordsRailHeading" Text="{DynamicResource 記録を見る}"
-                                   Style="{StaticResource ScorebookCaptionStyle}" Margin="10,0,0,5" />
+                                   Style="{StaticResource RailSectionHeadingStyle}" Margin="10,0,0,5" />
                         <Button x:Name="HomeNavigation" Content="{DynamicResource ホーム}" Tag="Selected"
                                 TabIndex="0"
                                 Style="{StaticResource SidebarButtonStyle}" Click="ShowHome_Click" CommandParameter="&#xE80F;" />
@@ -929,7 +954,7 @@
                                 TabIndex="3"
                                 Style="{StaticResource SidebarButtonStyle}" Click="ShowFlareSkill_Click" CommandParameter="&#xE945;" />
                         <TextBlock x:Name="ManagementRailHeading" Text="{DynamicResource 管理}"
-                                   Style="{StaticResource ScorebookCaptionStyle}" Margin="10,20,0,5" />
+                                   Style="{StaticResource RailSectionHeadingStyle}" Margin="10,20,0,5" />
                         <Button x:Name="SettingsNavigation" Content="{DynamicResource 設定}"
                                 TabIndex="4"
                                 Style="{StaticResource SidebarButtonStyle}" Click="ShowSettings_Click" CommandParameter="&#xE713;" />
@@ -938,7 +963,7 @@
                                 Style="{StaticResource SidebarButtonStyle}" Click="ShowDataManagement_Click" CommandParameter="&#xE8B7;" />
                     </StackPanel>
                 </ScrollViewer>
-                <Border x:Name="MonitoringStatusCard" Grid.Row="1"
+                <Border x:Name="MonitoringStatusCard" Grid.Row="1" CornerRadius="11"
                         Padding="8" Margin="0,8,0,0" AutomationProperties.Name="{DynamicResource 自動記録}">
                     <Border.Style>
                         <Style TargetType="Border" BasedOn="{StaticResource CardStyle}">
@@ -996,11 +1021,11 @@
                             <StackPanel x:Name="MonitoringStatusFullText" Margin="16,0,0,0">
                                 <TextBlock x:Name="MonitoringStateText" TextWrapping="Wrap"
                                            Text="{Binding MonitoringStateDisplay}"
-                                           Foreground="{Binding ElementName=MonitoringStateIndicator, Path=Fill}"
-                                           FontSize="12" FontWeight="SemiBold" />
+                                           Foreground="{DynamicResource TextPrimaryBrush}"
+                                           FontSize="12" FontWeight="Bold" />
                                 <TextBlock x:Name="MonitoringReasonText" Text="{Binding MonitoringReason}"
                                            Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap"
-                                           FontSize="11" Margin="0,4,0,0" />
+                                           FontSize="11" Margin="0,2,0,0" />
                             </StackPanel>
                         </Grid>
                         <Button x:Name="StartMonitoringButton" TabIndex="90" Margin="0,6,0,0"
@@ -1028,52 +1053,55 @@
             </Grid>
         </Border>
 
-        <Grid x:Name="MainContentGrid" Grid.Column="1" Margin="32,22" MinWidth="0" MinHeight="0">
+        <Grid x:Name="MainContentGrid" Grid.Column="1" MinWidth="0" MinHeight="0">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
-                <RowDefinition x:Name="PageNoticeRow" Height="Auto" MinHeight="12" />
+                <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
 
-            <DockPanel Grid.Row="0">
-                <Button x:Name="PageBackButton" DockPanel.Dock="Right" TabIndex="100"
-                        VerticalAlignment="Center" Click="GoBack_Click" Margin="16,0,0,0"
-                        Content="{Binding BackActionDisplay}" Visibility="{Binding BackActionVisibility}"
-                        ContentTemplate="{StaticResource BoundButtonLabelTemplate}"
-                        Style="{StaticResource SecondaryButtonStyle}" MinHeight="32" Padding="12,5" FontSize="12.5" />
-                <Border DockPanel.Dock="Right" Margin="16,0,0,0" Padding="3"
-                        Background="{DynamicResource SegmentBackgroundBrush}" CornerRadius="7" VerticalAlignment="Center">
-                    <Border.Style>
-                        <Style TargetType="Border">
-                            <Setter Property="Visibility" Value="Collapsed" />
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding ElementName=ContentTabs, Path=SelectedIndex}" Value="4">
-                                    <Setter Property="Visibility" Value="Visible" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </Border.Style>
-                    <StackPanel Orientation="Horizontal">
-                        <Button x:Name="FlareSingleButton" Content="SINGLE" MinWidth="92" TabIndex="100" Tag="Selected"
-                                Style="{StaticResource BestSegmentButtonStyle}" Click="FlarePlayStyle_Click" />
-                        <Button x:Name="FlareDoubleButton" Content="DOUBLE" MinWidth="92" TabIndex="101"
-                                Style="{StaticResource BestSegmentButtonStyle}" Click="FlarePlayStyle_Click" />
+            <Border x:Name="PageTopBar" Grid.Row="0" MinHeight="52" Padding="24,8"
+                    BorderBrush="{DynamicResource BorderDefaultBrush}" BorderThickness="0,0,0,1">
+                <DockPanel VerticalAlignment="Center">
+                    <Button x:Name="PageBackButton" DockPanel.Dock="Right" TabIndex="100"
+                            VerticalAlignment="Center" Click="GoBack_Click" Margin="16,0,0,0"
+                            Content="{Binding BackActionDisplay}" Visibility="{Binding BackActionVisibility}"
+                            ContentTemplate="{StaticResource BoundButtonLabelTemplate}"
+                            Style="{StaticResource SecondaryButtonStyle}" MinHeight="32" Padding="12,5" FontSize="12.5" />
+                    <Border DockPanel.Dock="Right" Margin="16,0,0,0" Padding="3"
+                            Background="{DynamicResource SegmentBackgroundBrush}" CornerRadius="7" VerticalAlignment="Center">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding ElementName=ContentTabs, Path=SelectedIndex}" Value="4">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <StackPanel Orientation="Horizontal">
+                            <Button x:Name="FlareSingleButton" Content="SINGLE" MinWidth="92" TabIndex="100" Tag="Selected"
+                                    Style="{StaticResource BestSegmentButtonStyle}" Click="FlarePlayStyle_Click" />
+                            <Button x:Name="FlareDoubleButton" Content="DOUBLE" MinWidth="92" TabIndex="101"
+                                    Style="{StaticResource BestSegmentButtonStyle}" Click="FlarePlayStyle_Click" />
+                        </StackPanel>
+                    </Border>
+                    <StackPanel>
+                    <TextBlock x:Name="PageTitle" Text="ホーム" FontSize="17" FontWeight="Bold"
+                               >
+                        <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="TextTrimming" Value="CharacterEllipsis" /><Setter Property="ToolTip" Value="{Binding ElementName=PageSubtitle, Path=Text}" /><Style.Triggers><DataTrigger Binding="{Binding ElementName=ContentTabs, Path=SelectedIndex}" Value="2"><Setter Property="ToolTip" Value="{Binding ElementName=PageTitle, Path=Text}" /><Setter Property="TextWrapping" Value="Wrap" /><Setter Property="TextTrimming" Value="None" /></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+                    </TextBlock>
+                    <TextBlock x:Name="PageSubtitle" Visibility="Collapsed"
+                               Text="今日のプレー状況と最近の記録を確認できます"
+                               Foreground="{DynamicResource TextSecondaryBrush}"
+                               FontSize="12" Margin="0,4,0,0" />
                     </StackPanel>
-                </Border>
-                <StackPanel>
-                <TextBlock x:Name="PageTitle" Text="ホーム" FontSize="30" FontWeight="SemiBold"
-                           >
-                    <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="TextTrimming" Value="CharacterEllipsis" /><Setter Property="ToolTip" Value="{Binding ElementName=PageSubtitle, Path=Text}" /><Style.Triggers><DataTrigger Binding="{Binding ElementName=ContentTabs, Path=SelectedIndex}" Value="2"><Setter Property="ToolTip" Value="{Binding ElementName=PageTitle, Path=Text}" /><Setter Property="TextWrapping" Value="Wrap" /><Setter Property="TextTrimming" Value="None" /></DataTrigger></Style.Triggers></Style></TextBlock.Style>
-                </TextBlock>
-                <TextBlock x:Name="PageSubtitle" Visibility="Collapsed"
-                           Text="今日のプレー状況と最近の記録を確認できます"
-                           Foreground="{DynamicResource TextSecondaryBrush}"
-                           FontSize="12" Margin="0,4,0,0" />
-                </StackPanel>
-            </DockPanel>
+                </DockPanel>
+            </Border>
 
-            <Border Grid.Row="1"
-                    Margin="0,16,0,12"
+            <Border x:Name="PageNotice" Grid.Row="1"
+                    Margin="24,16,24,0"
                     Padding="12,10"
                     Background="{DynamicResource NotificationWarningBackgroundBrush}"
                     BorderBrush="{DynamicResource NotificationWarningBorderBrush}"
@@ -1093,10 +1121,10 @@
                 </StackPanel>
             </Border>
 
-            <controls:StatePanel Grid.Row="2" Visibility="{Binding StatusVisibility}"
+            <controls:StatePanel Grid.Row="2" Margin="{DynamicResource WorkspaceMargin}" Visibility="{Binding StatusVisibility}"
                                  Title="{Binding StatusTitle}" Message="{Binding StatusMessage}" />
 
-            <TabControl x:Name="ContentTabs" Grid.Row="2" Visibility="{Binding DataVisibility}"
+            <TabControl x:Name="ContentTabs" Grid.Row="2" Margin="{DynamicResource WorkspaceMargin}" Visibility="{Binding DataVisibility}"
                         Foreground="{DynamicResource TextPrimaryBrush}"
                         Background="Transparent" BorderThickness="0" SelectedIndex="0">
                 <TabControl.Resources>
@@ -1109,19 +1137,24 @@
                     <ScrollViewer x:Name="HomeScrollViewer" HorizontalScrollBarVisibility="Disabled"
                                   VerticalScrollBarVisibility="Auto">
                         <StackPanel>
-                            <Grid x:Name="HomeTopGrid" Margin="0,0,16,16">
+                            <Grid x:Name="HomeTopGrid" Margin="0,0,0,14">
                                 <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="2*" />
+                                    <ColumnDefinition Width="1.75*" />
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto" />
                                     <RowDefinition Height="Auto" />
                                 </Grid.RowDefinitions>
-                                <Border x:Name="HomeLatestPlayCard" Margin="0,0,16,0" Padding="0"
-                                        Style="{StaticResource CardStyle}" Background="{DynamicResource HeroBackgroundBrush}">
+                                <Border x:Name="HomeLatestPlayCard" Margin="0,0,14,0" Padding="0" CornerRadius="12"
+                                        Style="{StaticResource HomeLatestPlayCardStyle}">
                                     <Grid>
-                                        <Border x:Name="HomeLatestDifficultyStripe" DataContext="{Binding HomeLatestPlay}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <Border x:Name="HomeLatestDifficultyStripe" DataContext="{Binding HomeLatestPlay}"
+                                                Width="4" CornerRadius="2.5" Margin="0,5">
                                             <Border.Style>
                                                 <Style TargetType="Border" BasedOn="{StaticResource DifficultyStripeStyle}">
                                                     <Style.Triggers>
@@ -1132,7 +1165,7 @@
                                                 </Style>
                                             </Border.Style>
                                         </Border>
-                                        <TextBlock Text="{DynamicResource まだプレーの記録がありません。ゲームのリザルト画面から自動で記録します。}"
+                                        <TextBlock Grid.Column="1" Text="{DynamicResource まだプレーの記録がありません。ゲームのリザルト画面から自動で記録します。}"
                                                    TextWrapping="Wrap" Margin="16" FontSize="16" VerticalAlignment="Center">
                                             <TextBlock.Style>
                                                 <Style TargetType="TextBlock">
@@ -1145,7 +1178,7 @@
                                                 </Style>
                                             </TextBlock.Style>
                                         </TextBlock>
-                                        <StackPanel x:Name="HomeLatestPlayBody" Margin="16,12" DataContext="{Binding HomeLatestPlay}">
+                                        <StackPanel Grid.Column="1" Margin="16,16,18,16" DataContext="{Binding HomeLatestPlay}">
                                             <StackPanel.Style>
                                                 <Style TargetType="StackPanel">
                                                     <Style.Triggers>
@@ -1157,9 +1190,9 @@
                                             </StackPanel.Style>
                                             <DockPanel LastChildFill="True">
                                                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
-                                                    <Border Style="{StaticResource ClearBadgeStyle}" Tag="{Binding ClearBadgeGroup}" Margin="0,0,6,0">
+                                                    <Border x:Name="HomeClearLamp" Style="{StaticResource ClearLampPillStyle}" Margin="0,0,6,0">
                                                         <StackPanel Orientation="Horizontal">
-                                                            <Ellipse Tag="{Binding ClearBadgeGroup}" Margin="0,0,5,0">
+                                                            <Ellipse Tag="{Binding ClearBadgeGroup}" Width="8" Height="8" Margin="0,0,5,0">
                                                                 <Ellipse.Style>
                                                                     <Style TargetType="Ellipse" BasedOn="{StaticResource ClearLampStyle}">
                                                                         <Style.Triggers>
@@ -1170,100 +1203,109 @@
                                                                     </Style>
                                                                 </Ellipse.Style>
                                                             </Ellipse>
-                                                            <TextBlock Text="{Binding ClearDisplay}" Style="{StaticResource BadgeTextStyle}" />
+                                                            <TextBlock Text="{Binding ClearDisplay}" Style="{StaticResource BadgeTextStyle}"
+                                                                       FontSize="11" Foreground="{DynamicResource TextPrimaryBrush}" />
                                                         </StackPanel>
                                                     </Border>
-                                                    <Border Tag="{Binding FlareBadgeGroup}" Style="{StaticResource FlareBadgeStyle}">
-                                                        <TextBlock Text="{Binding FlareRankDisplay}" Style="{StaticResource BadgeTextStyle}" />
+                                                    <Border Tag="{Binding FlareBadgeGroup}" Style="{StaticResource FlareBadgeStyle}"
+                                                            MinHeight="22" Padding="8,2" CornerRadius="5">
+                                                        <TextBlock Text="{Binding FlareRankDisplay}" Style="{StaticResource BadgeTextStyle}" FontSize="10.5" />
                                                     </Border>
                                                 </StackPanel>
                                                 <WrapPanel VerticalAlignment="Center">
-                                                    <TextBlock Text="{DynamicResource 最後に記録したプレー}" FontWeight="SemiBold"
+                                                    <TextBlock Text="{DynamicResource 最後に記録したプレー}" FontWeight="Bold" FontSize="11"
                                                                Style="{StaticResource ScorebookCaptionStyle}" />
-                                                    <TextBlock Text="{Binding LatestPlayedAtDisplay}" Margin="8,0,0,0"
-                                                               Style="{StaticResource ScorebookCaptionStyle}" />
+                                                    <TextBlock Text="{Binding LatestPlayedAtDisplay, StringFormat=· {0}}" Margin="5,0,0,0"
+                                                               Style="{StaticResource ScorebookCaptionStyle}" FontWeight="Bold" FontSize="11" />
                                                 </WrapPanel>
                                             </DockPanel>
                                             <TextBlock x:Name="HomeLatestSongTitle" Text="{Binding SongTitle}" TextWrapping="Wrap"
-                                                       FontSize="32" FontWeight="SemiBold" Margin="0,4,0,3"
-                                                       LineHeight="36" LineStackingStrategy="BlockLineHeight" />
+                                                       FontSize="24" FontWeight="Bold" Margin="0,6,0,8"
+                                                       LineHeight="30" LineStackingStrategy="BlockLineHeight" />
                                             <StackPanel Orientation="Horizontal">
-                                                <Border Style="{StaticResource DifficultyBadgeStyle}">
-                                                    <TextBlock Text="{Binding Difficulty}" Style="{StaticResource DifficultyBadgeTextStyle}" />
+                                                <Border Style="{StaticResource DifficultyBadgeStyle}" Padding="7,2" CornerRadius="5">
+                                                    <TextBlock Text="{Binding Difficulty}" Style="{StaticResource DifficultyBadgeTextStyle}"
+                                                               FontSize="10.5" FontWeight="ExtraBold" />
                                                 </Border>
-                                                <TextBlock Text="{Binding PlayStyleDisplay}" Margin="8,0" FontWeight="SemiBold" VerticalAlignment="Center" />
-                                                <TextBlock Text="{Binding LevelDisplay}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                                <TextBlock Margin="8,0,0,0" FontSize="13" FontWeight="Bold" VerticalAlignment="Center">
+                                                    <TextBlock.Text>
+                                                        <MultiBinding StringFormat="{}{0} · {1}">
+                                                            <Binding Path="PlayStyleDisplay" />
+                                                            <Binding Path="LevelDisplay" />
+                                                        </MultiBinding>
+                                                    </TextBlock.Text>
+                                                </TextBlock>
                                             </StackPanel>
 
-                                            <WrapPanel x:Name="HomeLatestScoreAndDelta" Margin="0,3,0,0">
+                                            <controls:HomeScoreWrapPanel x:Name="HomeLatestScoreAndDelta" Margin="0,12,0,0">
                                                 <StackPanel x:Name="HomeLatestScorePanel" VerticalAlignment="Bottom">
-                                                    <WrapPanel Margin="0,-3,0,0">
+                                                    <WrapPanel>
                                                         <TextBlock x:Name="HomeLatestScore" Text="{Binding ScoreDisplay}" Style="{StaticResource ScorebookNumberStyle}"
-                                                                   Foreground="{DynamicResource AccentPrimaryBrush}" FontSize="60"
-                                                                   LineHeight="65" LineStackingStrategy="BlockLineHeight" />
-                                                        <TextBlock Text="{Binding RankDisplay}" Tag="{Binding RankBadgeGroup}"
+                                                                   Foreground="{DynamicResource TextPrimaryBrush}" FontSize="52" FontWeight="ExtraBold"
+                                                                   LineHeight="54" LineStackingStrategy="BlockLineHeight" />
+                                                        <TextBlock x:Name="HomeLatestRank" Text="{Binding RankDisplay}" Tag="{Binding RankBadgeGroup}"
                                                                    Style="{StaticResource InlineRankStyle}" FontSize="26"
-                                                                   VerticalAlignment="Bottom" Margin="12,0,0,12" />
+                                                                   VerticalAlignment="Bottom" Margin="12,0,0,4" />
                                                     </WrapPanel>
-                                                    <StackPanel Orientation="Horizontal" Margin="0,-5,0,0">
+                                                    <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
                                                         <TextBlock Text="EX SCORE" Style="{StaticResource ScorebookCaptionStyle}" VerticalAlignment="Center" />
                                                         <TextBlock Text="{Binding ExScoreDisplay}" Style="{StaticResource ScorebookNumberStyle}"
-                                                                   FontSize="16" Margin="8,0,0,0" />
+                                                                   FontSize="15" FontWeight="Bold" Margin="8,0,0,0" />
                                                     </StackPanel>
                                                 </StackPanel>
                                                 <StackPanel x:Name="HomeLatestDeltaPanel" VerticalAlignment="Bottom" Margin="12,0,0,0">
                                                     <TextBlock Text="{DynamicResource プレー前の自己ベストとの差}"
-                                                               Style="{StaticResource ScorebookCaptionStyle}" TextWrapping="Wrap" Margin="0,0,0,4" />
+                                                               Style="{StaticResource ScorebookCaptionStyle}" TextWrapping="Wrap" FontSize="11" Margin="0,0,0,4" />
                                                     <WrapPanel>
                                                         <Border Style="{StaticResource HomeDeltaChipStyle}" Tag="{Binding ScoreBestDeltaGroup}" Margin="0,0,8,4">
                                                             <StackPanel Orientation="Horizontal">
-                                                                <TextBlock Text="SCORE" Style="{StaticResource ScorebookCaptionStyle}" VerticalAlignment="Center" Margin="0,0,8,0" />
-                                                                <TextBlock Text="{Binding ScoreBestDeltaDisplay}" Style="{StaticResource HomeLatestDeltaTextStyle}" Tag="{Binding ScoreBestDeltaGroup}" />
+                                                                <TextBlock Text="SCORE" Margin="0,0,5,0" />
+                                                                <TextBlock Text="{Binding ScoreBestDeltaDisplay}" Typography.NumeralAlignment="Tabular" />
                                                             </StackPanel>
                                                         </Border>
                                                         <Border Style="{StaticResource HomeDeltaChipStyle}" Tag="{Binding ExScoreBestDeltaGroup}" Margin="0,0,0,4">
                                                             <StackPanel Orientation="Horizontal">
-                                                                <TextBlock Text="EX SCORE" Style="{StaticResource ScorebookCaptionStyle}" VerticalAlignment="Center" Margin="0,0,8,0" />
-                                                                <TextBlock Text="{Binding ExScoreBestDeltaDisplay}" Style="{StaticResource HomeLatestDeltaTextStyle}" Tag="{Binding ExScoreBestDeltaGroup}" />
+                                                                <TextBlock Text="EX" Margin="0,0,5,0" />
+                                                                <TextBlock Text="{Binding ExScoreBestDeltaDisplay}" Typography.NumeralAlignment="Tabular" />
                                                             </StackPanel>
                                                         </Border>
                                                     </WrapPanel>
                                                 </StackPanel>
-                                            </WrapPanel>
+                                            </controls:HomeScoreWrapPanel>
 
-                                            <Grid Margin="0,6,0,0">
+                                            <Grid Margin="0,12,0,0">
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="99*" />
                                                     <ColumnDefinition Width="*" />
                                                 </Grid.ColumnDefinitions>
                                                 <ProgressBar x:Name="HomeScoreGauge" Grid.ColumnSpan="2" Height="7"
                                                              Minimum="0" Maximum="1000000" Value="{Binding Play.Score, Mode=OneWay}"
-                                                             Foreground="{DynamicResource AccentPrimaryBrush}"
+                                                             Foreground="{DynamicResource ScoreGaugeFillBrush}"
                                                              Background="{DynamicResource SurfaceSecondaryBrush}"
                                                              AutomationProperties.Name="{Binding AaaTargetDisplay}">
                                                     <ProgressBar.Template>
                                                         <ControlTemplate TargetType="ProgressBar">
                                                             <Grid>
-                                                                <Border x:Name="PART_Track" Background="{TemplateBinding Background}" CornerRadius="3" />
-                                                                <Border x:Name="PART_Indicator" Background="{TemplateBinding Foreground}" CornerRadius="3" HorizontalAlignment="Left" />
+                                                                <Border x:Name="PART_Track" Background="{TemplateBinding Background}" CornerRadius="3.5" />
+                                                                <Border x:Name="PART_Indicator" Background="{TemplateBinding Foreground}" CornerRadius="3.5" HorizontalAlignment="Left" />
                                                             </Grid>
                                                         </ControlTemplate>
                                                     </ProgressBar.Template>
                                                 </ProgressBar>
-                                                <Border Grid.Column="1" Width="2" Height="13" HorizontalAlignment="Left"
-                                                        Background="{DynamicResource RankUpperTextBrush}" ToolTip="AAA 990,000" />
+                                                <Border Grid.Column="1" Width="2" Height="15" HorizontalAlignment="Left"
+                                                        Background="{DynamicResource AaaTargetBrush}" ToolTip="AAA 990,000" />
                                             </Grid>
-                                            <DockPanel Margin="0,2,0,0">
-                                                <TextBlock DockPanel.Dock="Left" Text="0" Style="{StaticResource ScorebookCaptionStyle}" />
-                                                <TextBlock DockPanel.Dock="Right" Text="1,000,000" Style="{StaticResource ScorebookCaptionStyle}" />
+                                            <DockPanel Margin="0,6,0,0">
+                                                <TextBlock DockPanel.Dock="Left" Text="0" FontSize="11" Style="{StaticResource ScorebookCaptionStyle}" />
+                                                <TextBlock DockPanel.Dock="Right" Text="1,000,000" FontSize="11" Style="{StaticResource ScorebookCaptionStyle}" />
                                                 <TextBlock Text="{Binding AaaTargetDisplay}" Style="{StaticResource ScorebookCaptionStyle}"
-                                                           Foreground="{DynamicResource RankUpperTextBrush}" TextAlignment="Center"
-                                                           FontWeight="SemiBold" TextWrapping="Wrap" Margin="8,0" />
+                                                           Foreground="{DynamicResource AaaTargetBrush}" TextAlignment="Center"
+                                                           FontSize="11" FontWeight="Bold" TextWrapping="Wrap" Margin="8,0" />
                                             </DockPanel>
                                         </StackPanel>
                                     </Grid>
                                 </Border>
-                                <Border x:Name="HomeTodayCard" Grid.Column="1" Style="{StaticResource CardStyle}" Padding="16,12">
+                                <Border x:Name="HomeTodayCard" Grid.Column="1" Style="{StaticResource CardStyle}" Padding="16" CornerRadius="12">
                                     <Grid>
                                         <Grid.RowDefinitions>
                                             <RowDefinition Height="Auto" />
@@ -1272,21 +1314,21 @@
                                         </Grid.RowDefinitions>
                                         <StackPanel>
                                             <WrapPanel>
-                                                <TextBlock Text="{DynamicResource 今日のプレー}" Style="{StaticResource ScorebookSectionTitleStyle}" FontSize="16" />
+                                                <TextBlock Text="{DynamicResource 今日のプレー}" Style="{StaticResource ScorebookSectionTitleStyle}" FontSize="15" FontWeight="Bold" />
                                                 <TextBlock Text="{Binding HomeTodayDateDisplay}" Style="{StaticResource ScorebookCaptionStyle}"
                                                            Margin="8,0,0,0" VerticalAlignment="Center" />
                                             </WrapPanel>
                                             <TextBlock Text="{DynamicResource 毎朝7時に切り替わります}" TextWrapping="Wrap"
-                                                       Style="{StaticResource ScorebookCaptionStyle}" Margin="0,3,0,0" />
+                                                       Style="{StaticResource ScorebookCaptionStyle}" FontSize="11" Margin="0,3,0,0" />
                                         </StackPanel>
                                         <StackPanel x:Name="HomeTodayMetrics" Grid.Row="1" VerticalAlignment="Center" Margin="0,8">
-                                            <Border Style="{StaticResource HomeTodayMetricStyle}" Margin="{DynamicResource HomeMetricRowGap}">
+                                            <Border Style="{StaticResource HomeTodayMetricStyle}" Margin="0,0,0,6">
                                                 <DockPanel>
                                                     <TextBlock DockPanel.Dock="Right" Text="{Binding HomeTodayPlayCount, StringFormat=N0}" Style="{StaticResource HomeTodayValueStyle}" />
                                                     <TextBlock Text="{DynamicResource プレー数}" Style="{StaticResource HomeTodayMetricLabelStyle}" />
                                                 </DockPanel>
                                             </Border>
-                                            <Border Style="{StaticResource HomeTodayMetricStyle}" Margin="{DynamicResource HomeMetricRowGap}">
+                                            <Border Style="{StaticResource HomeTodayMetricStyle}" Margin="0,0,0,6">
                                                 <DockPanel>
                                                     <TextBlock x:Name="HomeTodayNotesValue" DockPanel.Dock="Right"
                                                                Text="{Binding HomeTodayTotalNotesDisplay}" Style="{StaticResource HomeTodayValueStyle}" />
@@ -1302,14 +1344,19 @@
                                             </Border>
                                         </StackPanel>
                                         <Button x:Name="HomeSummaryCopyButton" Grid.Row="2" Content="{DynamicResource 今日の記録をコピー}"
-                                                TabIndex="100" Style="{StaticResource PrimaryButtonStyle}" MinHeight="32" Padding="12,5"
+                                                TabIndex="100" Style="{StaticResource PrimaryButtonStyle}" MinHeight="34" Padding="12,6" FontSize="12.5"
+                                                Margin="0,4,0,0"
                                                 ContentTemplate="{StaticResource BoundButtonLabelTemplate}"
-                                                Click="CopyHomeSummary_Click" />
+                                                Click="CopyHomeSummary_Click">
+                                            <Button.Resources>
+                                                <CornerRadius x:Key="PrimaryButtonCornerRadius">8</CornerRadius>
+                                            </Button.Resources>
+                                        </Button>
                                     </Grid>
                                 </Border>
                             </Grid>
 
-                            <Grid x:Name="HomeListsGrid" Margin="0,0,16,0">
+                            <Grid x:Name="HomeListsGrid">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="*" />
@@ -1318,12 +1365,12 @@
                                     <RowDefinition Height="Auto" />
                                     <RowDefinition Height="Auto" />
                                 </Grid.RowDefinitions>
-                                <Border x:Name="HomeHistoryCard" Margin="0,0,16,0" Style="{StaticResource CardStyle}" Padding="16,8">
+                                <Border x:Name="HomeHistoryCard" Margin="0,0,14,0" Style="{StaticResource CardStyle}" Padding="14,12" CornerRadius="12">
                                     <StackPanel x:Name="HomeHistoryPanel">
-                                        <DockPanel Margin="0,0,0,5">
+                                        <DockPanel Margin="4,0,4,6">
                                             <Button DockPanel.Dock="Right" Content="{DynamicResource 履歴を見る}" Margin="8,0,0,0"
                                                     Style="{StaticResource HomeSectionLinkStyle}" Click="ShowHistory_Click" TabIndex="101" />
-                                            <TextBlock Text="{DynamicResource 最近のプレー}" Style="{StaticResource ScorebookSectionTitleStyle}" FontSize="16" TextWrapping="Wrap" />
+                                            <TextBlock Text="{DynamicResource 最近のプレー}" Style="{StaticResource ScorebookSectionTitleStyle}" FontSize="14.5" FontWeight="Bold" TextWrapping="Wrap" />
                                         </DockPanel>
                                         <ItemsControl ItemsSource="{Binding HomeRecentPlays}">
                                             <ItemsControl.ItemTemplate>
@@ -1334,12 +1381,12 @@
                                         </ItemsControl>
                                     </StackPanel>
                                 </Border>
-                                <Border x:Name="HomeUpdatesCard" Grid.Column="1" Style="{StaticResource CardStyle}" Padding="16,8">
+                                <Border x:Name="HomeUpdatesCard" Grid.Column="1" Style="{StaticResource CardStyle}" Padding="14,12" CornerRadius="12">
                                     <StackPanel x:Name="HomeUpdatesPanel">
-                                        <DockPanel Margin="0,0,0,5">
+                                        <DockPanel Margin="4,0,4,6">
                                             <Button DockPanel.Dock="Right" Content="{DynamicResource 自己ベストを見る}" Margin="8,0,0,0"
                                                     Style="{StaticResource HomeSectionLinkStyle}" Click="ShowBest_Click" TabIndex="103" />
-                                            <TextBlock Text="{DynamicResource 最近の自己ベスト更新}" Style="{StaticResource ScorebookSectionTitleStyle}" FontSize="16" TextWrapping="Wrap" />
+                                            <TextBlock Text="{DynamicResource 最近の自己ベスト更新}" Style="{StaticResource ScorebookSectionTitleStyle}" FontSize="14.5" FontWeight="Bold" TextWrapping="Wrap" />
                                         </DockPanel>
                                         <TextBlock Text="{DynamicResource 自己ベスト更新はまだありません}" TextWrapping="Wrap" Margin="0,10">
                                             <TextBlock.Style>

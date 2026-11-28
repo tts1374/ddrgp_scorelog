@@ -593,10 +593,6 @@ public partial class MainWindow : System.Windows.Window
         }
 
         var compact = windowWidth <= 1100;
-        MainContentGrid.Margin = ContentTabs.SelectedIndex == 0
-            ? new Thickness(24, compact ? 8 : 12, 8, 12)
-            : new Thickness(compact ? 20 : 24, 20, compact ? 20 : 24, 20);
-        PageNoticeRow.MinHeight = ContentTabs.SelectedIndex is 0 or 3 ? 4 : 12;
         BestChartGrid.Tag = compact ? "Compact" : "Wide";
         BestChartGrid.RowHeight = compact ? 40 : 52;
         BestLayoutGrid.ColumnDefinitions[0].Width = new GridLength(compact ? 0 : 232);
@@ -649,10 +645,9 @@ public partial class MainWindow : System.Windows.Window
         var iconOnlyVisibility = compact ? Visibility.Visible : Visibility.Collapsed;
         Resources["RailLabelVisibility"] = labelVisibility;
         Resources["RailIconOnlyVisibility"] = iconOnlyVisibility;
-        Resources["HomeMetricValueSize"] = compact ? 22.0 : 26.0;
-        Resources["HomeMetricValueLineHeight"] = compact ? 23.0 : 32.0;
-        Resources["HomeMetricRowGap"] = new Thickness(0, 0, 0, compact ? 4 : 6);
-        Resources["HomeDeltaValueSize"] = compact ? 18.0 : 20.0;
+        Resources["WorkspaceMargin"] = compact ? new Thickness(16, 14, 16, 14) : new Thickness(24, 16, 24, 20);
+        PageTopBar.Padding = new Thickness(compact ? 16 : 24, 8, compact ? 16 : 24, 8);
+        PageNotice.Margin = new Thickness(compact ? 16 : 24, compact ? 14 : 16, compact ? 16 : 24, 0);
         BrandText.Visibility = labelVisibility;
         RecordsRailHeading.Visibility = labelVisibility;
         ManagementRailHeading.Visibility = labelVisibility;
@@ -666,27 +661,24 @@ public partial class MainWindow : System.Windows.Window
         MonitoringStateIndicator.VerticalAlignment = compact ? VerticalAlignment.Center : VerticalAlignment.Top;
         MonitoringStateIndicator.Margin = compact ? new Thickness(0) : new Thickness(1, 5, 0, 0);
 
-        HomeLatestSongTitle.FontSize = compact ? 28 : 32;
-        HomeLatestSongTitle.LineHeight = compact ? 31 : 36;
-        HomeLatestScore.FontSize = compact ? 52 : 60;
-        HomeLatestScore.LineHeight = compact ? 56 : 65;
-        HomeLatestPlayBody.Margin = new Thickness(16, compact ? 10 : 12, 16, compact ? 10 : 12);
-        HomeTodayCard.Padding = new Thickness(16, compact ? 8 : 12, 16, compact ? 8 : 12);
-        HomeTodayMetrics.Margin = new Thickness(0, compact ? 4 : 8, 0, compact ? 4 : 8);
+        HomeLatestSongTitle.FontSize = compact ? 21 : 24;
+        HomeLatestSongTitle.LineHeight = compact ? 26 : 30;
+        HomeLatestScore.FontSize = compact ? 44 : 52;
+        HomeLatestRank.FontSize = compact ? 22 : 26;
+        HomeTodayCard.Padding = new Thickness(compact ? 14 : 16);
 
         HomeLatestScoreAndDelta.Orientation = compact ? WpfOrientation.Vertical : WpfOrientation.Horizontal;
-        HomeLatestScoreAndDelta.Margin = new Thickness(0, compact ? 0 : 3, 0, 0);
         HomeLatestDeltaPanel.Margin = compact ? new Thickness(0, 6, 0, 0) : new Thickness(12, 0, 0, 0);
 
         HomeTopGrid.ColumnDefinitions[1].Width = new GridLength(compact ? 0 : 1, GridUnitType.Star);
         Grid.SetColumn(HomeTodayCard, compact ? 0 : 1);
         Grid.SetRow(HomeTodayCard, compact ? 1 : 0);
-        HomeLatestPlayCard.Margin = compact ? new Thickness(0, 0, 0, 12) : new Thickness(0, 0, 16, 0);
+        HomeLatestPlayCard.Margin = compact ? new Thickness(0, 0, 0, 14) : new Thickness(0, 0, 14, 0);
 
         HomeListsGrid.ColumnDefinitions[1].Width = new GridLength(compact ? 0 : 1, GridUnitType.Star);
         Grid.SetColumn(HomeUpdatesCard, compact ? 0 : 1);
         Grid.SetRow(HomeUpdatesCard, compact ? 1 : 0);
-        HomeHistoryCard.Margin = compact ? new Thickness(0, 0, 0, 16) : new Thickness(0, 0, 16, 0);
+        HomeHistoryCard.Margin = compact ? new Thickness(0, 0, 0, 14) : new Thickness(0, 0, 14, 0);
     }
 
     private void HomeBestUpdate_Click(object sender, RoutedEventArgs e)

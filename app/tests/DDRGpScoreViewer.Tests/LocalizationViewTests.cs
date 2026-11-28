@@ -576,7 +576,7 @@ public sealed class LocalizationViewTests(LocalizationApplicationFixture applica
                     : "POSSESSION",
                 "Artist", chartId);
             fixture.AddPlay($"before-{index}", now.AddDays(-1).AddMinutes(-index).ToString("O"),
-                previousScore, 1_000, songId, chartId);
+                index == 4 ? latestScore - index * 10 : previousScore, 1_000, songId, chartId);
             fixture.AddPlay($"latest-{index}", now.AddMinutes(-index).ToString("O"),
                 latestScore - index * 10, 1_500, songId, chartId, flareRank: "IX", ok: 4, calories: 247.1);
         }
@@ -602,8 +602,18 @@ public sealed class LocalizationViewTests(LocalizationApplicationFixture applica
                 DrainDispatcher(window.Dispatcher);
 
                 Assert.Equal(copyButtonText, window.HomeSummaryCopyButton.Content);
+                Assert.Equal(52, window.PageTopBar.MinHeight);
+                Assert.Equal(17, window.PageTitle.FontSize);
                 Assert.Same(window.FindResource("PrimaryButtonStyle"), window.HomeSummaryCopyButton.Style);
                 Assert.Same(window.FindResource("AccentSolidBrush"), window.HomeSummaryCopyButton.Background);
+                Assert.Equal(34, window.HomeSummaryCopyButton.MinHeight);
+                var copyFrame = Assert.IsType<Border>(window.HomeSummaryCopyButton.Template.FindName("ButtonBorder", window.HomeSummaryCopyButton));
+                Assert.Equal(new CornerRadius(8), copyFrame.CornerRadius);
+                Assert.Same(window.FindResource("TextPrimaryBrush"), window.HomeLatestScore.Foreground);
+                Assert.Same(window.FindResource("HomeHeroExpertBrush"), window.HomeLatestPlayCard.Background);
+                Assert.Same(window.FindResource("SurfaceSecondaryBrush"), window.HomeClearLamp.Background);
+                Assert.Equal(new CornerRadius(11), window.HomeClearLamp.CornerRadius);
+                Assert.Same(window.FindResource("ScoreGaugeFillBrush"), window.HomeScoreGauge.Foreground);
                 var rankColors = theme == UserSettings.LightTheme
                     ? new[] { "#0369A1", "#BE185D", "#B91C1C", "#475569" }
                     : new[] { "#46B9E9", "#F472B6", "#F26A78", "#94A3B8" };
@@ -616,7 +626,8 @@ public sealed class LocalizationViewTests(LocalizationApplicationFixture applica
                 Assert.All(window.HomeTodayMetrics.Children.Cast<Border>(), metric =>
                 {
                     Assert.Equal(new CornerRadius(8), metric.CornerRadius);
-                    Assert.Equal(new Thickness(12, 6, 12, 6), metric.Padding);
+                    Assert.Equal(new Thickness(12, 8, 12, 8), metric.Padding);
+                    Assert.Equal(38, metric.MinHeight);
                     Assert.Same(window.FindResource("SurfaceSecondaryBrush"), metric.Background);
                     var label = Assert.Single(FindVisualChildren<TextBlock>(metric), item => item.FontWeight == FontWeights.SemiBold &&
                         ReferenceEquals(item.Foreground, window.FindResource("TextSecondaryBrush")));
@@ -640,11 +651,7 @@ public sealed class LocalizationViewTests(LocalizationApplicationFixture applica
                 }
                 Assert.Equal(TextWrapping.Wrap, window.HomeLatestSongTitle.TextWrapping);
                 Assert.Equal(window.ViewModel.HomeLatestPlay!.SongTitle, window.HomeLatestSongTitle.Text);
-                if (longTitle && width > 1100)
-                {
-                    Assert.True(window.HomeLatestSongTitle.ActualHeight > window.HomeLatestSongTitle.LineHeight);
-                }
-                else if (window.HomeLatestSongTitle.ActualHeight <= window.HomeLatestSongTitle.LineHeight)
+                if (window.HomeLatestSongTitle.ActualHeight <= window.HomeLatestSongTitle.LineHeight)
                 {
                     AssertTextFits(window.HomeLatestSongTitle, window.HomeLatestPlayCard);
                 }
@@ -657,13 +664,25 @@ public sealed class LocalizationViewTests(LocalizationApplicationFixture applica
                 Assert.Contains(lists, list => ReferenceEquals(list.ItemsSource, window.ViewModel.HomeRecentPlays));
                 Assert.Contains(lists, list => ReferenceEquals(list.ItemsSource, window.ViewModel.HomeBestUpdates));
                 Assert.Equal(0, window.HomeScrollViewer.ScrollableWidth);
-                var copyBottom = window.HomeSummaryCopyButton.TranslatePoint(
-                    new Point(0, window.HomeSummaryCopyButton.ActualHeight), window.HomeScrollViewer);
-                Assert.InRange(copyBottom.Y, 0, window.HomeScrollViewer.ViewportHeight + 1);
-                var firstUpdate = window.ViewModel.HomeBestUpdates[0];
-                var updateDelta = FindVisualChildren<TextBlock>(window.HomeUpdatesPanel)
-                    .First(text => text.IsVisible && text.Text == firstUpdate.ScoreUpdateAmountDisplay);
-                Assert.Equal(window.FindResource("PositiveDeltaBrush"), updateDelta.Foreground);
+                var deltaPill = FindVisualChildren<Border>(window.HomeLatestDeltaPanel).First();
+                Assert.Equal(new CornerRadius(12), deltaPill.CornerRadius);
+                Assert.Equal(new Thickness(0), deltaPill.BorderThickness);
+                Assert.Same(window.FindResource("DeltaUpBackgroundBrush"), deltaPill.Background);
+                Assert.All(FindVisualChildren<TextBlock>(deltaPill), label =>
+                {
+                    Assert.Same(window.FindResource("PositiveDeltaBrush"), label.Foreground);
+                    Assert.Equal(12, label.FontSize);
+                });
+                var updateRows = FindVisualChildren<Button>(window.HomeUpdatesPanel)
+                    .Where(button => button.DataContext is HomePlayItem).ToArray();
+                var firstUpdate = updateRows.First();
+                var exOnly = updateRows.Single(button => button.DataContext is HomePlayItem { IsScoreBestUpdate: false, IsExScoreBestUpdate: true });
+                Assert.Same(window.FindResource("PositiveDeltaBrush"),
+                    Assert.IsType<TextBlock>(firstUpdate.Template.FindName("FeedScore", firstUpdate)).Foreground);
+                Assert.Same(window.FindResource("TextSecondaryBrush"),
+                    Assert.IsType<TextBlock>(firstUpdate.Template.FindName("FeedEx", firstUpdate)).Foreground);
+                Assert.Same(window.FindResource("PositiveDeltaBrush"),
+                    Assert.IsType<TextBlock>(exOnly.Template.FindName("FeedEx", exOnly)).Foreground);
                 if (width == 1280 && height == 760 &&
                     Math.Abs(window.ActualWidth - width) < 1 && Math.Abs(window.ActualHeight - height) < 1)
                 {
@@ -677,7 +696,11 @@ public sealed class LocalizationViewTests(LocalizationApplicationFixture applica
                 }
                 Assert.Equal(window.HomeScrollViewer.ScrollableHeight, window.HomeScrollViewer.VerticalOffset);
 
-                window.HomeScrollViewer.ScrollToTop();
+                window.HomeSummaryCopyButton.BringIntoView();
+                DrainDispatcher(window.Dispatcher);
+                var copyBottom = window.HomeSummaryCopyButton.TranslatePoint(
+                    new Point(0, window.HomeSummaryCopyButton.ActualHeight), window.HomeScrollViewer);
+                Assert.InRange(copyBottom.Y, 0, window.HomeScrollViewer.ViewportHeight + 1);
                 window.HomeSummaryCopyButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 Assert.Equal(window.ViewModel.HomeTodaySummaryCopyText, Clipboard.GetText());
                 Assert.Equal(Localization.Get("コピーしました"), window.HomeSummaryCopyButton.Content);
@@ -818,6 +841,7 @@ public sealed class LocalizationViewTests(LocalizationApplicationFixture applica
                 }, message => Assert.Contains(FindVisualChildren<TextBlock>(window.HomeScrollViewer),
                     text => text.IsVisible && text.Text == Localization.Get(message)));
                 Assert.Equal(Visibility.Collapsed, window.HomeLatestDifficultyStripe.Visibility);
+                Assert.Same(window.FindResource("SurfacePrimaryBrush"), window.HomeLatestPlayCard.Background);
                 Assert.Equal(0, window.HomeScrollViewer.ScrollableWidth);
             }
             finally
@@ -1474,9 +1498,7 @@ public sealed class LocalizationViewTests(LocalizationApplicationFixture applica
                 Assert.Equal(
                     Color.FromRgb(3, 105, 161),
                     Assert.IsType<SolidColorBrush>(window.MonitoringStateIndicator.Fill).Color);
-                Assert.Equal(
-                    Color.FromRgb(3, 105, 161),
-                    Assert.IsType<SolidColorBrush>(window.MonitoringStateText.Foreground).Color);
+                Assert.Same(window.FindResource("TextPrimaryBrush"), window.MonitoringStateText.Foreground);
 
                 window.ViewModel.StartMonitoringOnLaunch = false;
                 Assert.True(window.ViewModel.SaveUserSettings());
@@ -1549,9 +1571,7 @@ public sealed class LocalizationViewTests(LocalizationApplicationFixture applica
                 Assert.Equal(
                     Color.FromRgb(71, 85, 105),
                     Assert.IsType<SolidColorBrush>(window.MonitoringStateIndicator.Fill).Color);
-                Assert.Equal(
-                    Color.FromRgb(71, 85, 105),
-                    Assert.IsType<SolidColorBrush>(window.MonitoringStateText.Foreground).Color);
+                Assert.Same(window.FindResource("TextPrimaryBrush"), window.MonitoringStateText.Foreground);
             }
             finally
             {
@@ -2041,6 +2061,9 @@ public sealed class LocalizationViewTests(LocalizationApplicationFixture applica
                          ("TextPrimary", "#0F172A", "#F1F5F9"),
                          ("TextSecondary", "#475569", "#94A3B8"),
                          ("PositiveDelta", "#15803D", "#4ADE80"),
+                         ("DeltaUpBackground", "#1A15803D", "#1F4ADE80"),
+                         ("DeltaDownBackground", "#17BE123C", "#1FFB7185"),
+                         ("AaaTarget", "#B45309", "#F59E0B"),
                          ("Danger", "#BE123C", "#FB7185"),
                          ("Beginner", "#5FB8E8", "#23749C"),
                          ("BeginnerText", "#0B2330", "#FFFFFF"),

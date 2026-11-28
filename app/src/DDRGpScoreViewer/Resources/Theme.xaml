@@ -36,6 +36,33 @@
     <SolidColorBrush x:Key="AccentSolidPressedBrush" Color="#1E40AF" />
     <SolidColorBrush x:Key="RowHoverBrush" Color="#E8EEF5" />
     <SolidColorBrush x:Key="PositiveDeltaBrush" Color="#15803D" />
+    <SolidColorBrush x:Key="DeltaUpBackgroundBrush" Color="#1A15803D" />
+    <SolidColorBrush x:Key="DeltaDownBackgroundBrush" Color="#17BE123C" />
+    <SolidColorBrush x:Key="AaaTargetBrush" Color="#B45309" />
+    <LinearGradientBrush x:Key="ScoreGaugeFillBrush" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#2563EB" Offset="0" />
+        <GradientStop Color="#15803D" Offset="1" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="HomeHeroBeginnerBrush" StartPoint="0,0" EndPoint="1,0.7">
+        <GradientStop Color="#EFF8FD" Offset="0" />
+        <GradientStop Color="{StaticResource SurfacePrimaryColor}" Offset="0.48" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="HomeHeroBasicBrush" StartPoint="0,0" EndPoint="1,0.7">
+        <GradientStop Color="#FEF6E9" Offset="0" />
+        <GradientStop Color="{StaticResource SurfacePrimaryColor}" Offset="0.48" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="HomeHeroDifficultBrush" StartPoint="0,0" EndPoint="1,0.7">
+        <GradientStop Color="#FCEDED" Offset="0" />
+        <GradientStop Color="{StaticResource SurfacePrimaryColor}" Offset="0.48" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="HomeHeroExpertBrush" StartPoint="0,0" EndPoint="1,0.7">
+        <GradientStop Color="#E9F6EE" Offset="0" />
+        <GradientStop Color="{StaticResource SurfacePrimaryColor}" Offset="0.48" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="HomeHeroChallengeBrush" StartPoint="0,0" EndPoint="1,0.7">
+        <GradientStop Color="#F4EEFA" Offset="0" />
+        <GradientStop Color="{StaticResource SurfacePrimaryColor}" Offset="0.48" />
+    </LinearGradientBrush>
     <SolidColorBrush x:Key="ScrollThumbBrush" Color="#718096" />
     <LinearGradientBrush x:Key="HeroBackgroundBrush" StartPoint="0,0" EndPoint="1,0.36">
         <GradientStop Color="#EEF3FD" Offset="0" /><GradientStop Color="#FFFFFF" Offset="0.65" />
