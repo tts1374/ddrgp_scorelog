@@ -6,6 +6,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Automation;
 using System.Windows.Data;
+using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -609,7 +610,24 @@ public sealed class LocalizationViewTests(LocalizationApplicationFixture applica
                 Assert.Equal(34, window.HomeSummaryCopyButton.MinHeight);
                 var copyFrame = Assert.IsType<Border>(window.HomeSummaryCopyButton.Template.FindName("ButtonBorder", window.HomeSummaryCopyButton));
                 Assert.Equal(new CornerRadius(8), copyFrame.CornerRadius);
+                Assert.Equal("Segoe UI Variable Text, Segoe UI, Yu Gothic UI", window.FontFamily.Source);
+                var numberStyle = Assert.IsType<Style>(window.FindResource("ScorebookNumberStyle"));
+                Assert.Contains(numberStyle.Setters.OfType<Setter>(), setter =>
+                    setter.Property == TextBlock.FontFamilyProperty &&
+                    Equals(((FontFamily)setter.Value).Source, "Segoe UI Variable Text, Segoe UI, Yu Gothic UI"));
+                Assert.Contains(numberStyle.Setters.OfType<Setter>(), setter =>
+                    setter.Property == Typography.NumeralAlignmentProperty &&
+                    Equals(setter.Value, FontNumeralAlignment.Tabular));
+                var displayNumberStyle = Assert.IsType<Style>(window.FindResource("ScorebookDisplayNumberStyle"));
+                Assert.Same(numberStyle, displayNumberStyle.BasedOn);
                 Assert.Same(window.FindResource("TextPrimaryBrush"), window.HomeLatestScore.Foreground);
+                Assert.Equal("Segoe UI Variable Display, Segoe UI, Yu Gothic UI", window.HomeLatestScore.FontFamily.Source);
+                Assert.Equal(FontWeights.Bold, window.HomeLatestScore.FontWeight);
+                Assert.Equal(FontNumeralAlignment.Tabular, Typography.GetNumeralAlignment(window.HomeLatestScore));
+                var heroExValue = Assert.Single(FindVisualChildren<TextBlock>(window.HomeLatestScorePanel), item =>
+                    ReferenceEquals(item.Style, numberStyle));
+                Assert.Equal("Segoe UI Variable Text, Segoe UI, Yu Gothic UI", heroExValue.FontFamily.Source);
+                Assert.Equal(FontNumeralAlignment.Tabular, Typography.GetNumeralAlignment(heroExValue));
                 Assert.Same(window.FindResource("HomeHeroExpertBrush"), window.HomeLatestPlayCard.Background);
                 Assert.Same(window.FindResource("SurfaceSecondaryBrush"), window.HomeClearLamp.Background);
                 Assert.Equal(new CornerRadius(11), window.HomeClearLamp.CornerRadius);
@@ -635,6 +653,10 @@ public sealed class LocalizationViewTests(LocalizationApplicationFixture applica
                 });
                 Assert.Equal("124,850", window.HomeTodayNotesValue.Text);
                 Assert.Equal("1,482.6 kcal", window.HomeTodayCaloriesValue.Text);
+                Assert.Equal("Segoe UI Variable Display, Segoe UI, Yu Gothic UI", window.HomeTodayNotesValue.FontFamily.Source);
+                Assert.Equal(FontNumeralAlignment.Tabular, Typography.GetNumeralAlignment(window.HomeTodayNotesValue));
+                Assert.Equal("Segoe UI Variable Display, Segoe UI, Yu Gothic UI", window.HomeTodayCaloriesValue.FontFamily.Source);
+                Assert.Equal(FontNumeralAlignment.Tabular, Typography.GetNumeralAlignment(window.HomeTodayCaloriesValue));
                 AssertTextFits(window.HomeTodayNotesValue, window.HomeTodayCard);
                 AssertTextFits(window.HomeTodayCaloriesValue, window.HomeTodayCard);
                 Assert.Equal(width <= 1100 ? 1 : 0, Grid.GetRow(window.HomeTodayCard));
