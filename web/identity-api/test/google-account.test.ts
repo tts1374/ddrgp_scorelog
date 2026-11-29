@@ -441,7 +441,8 @@ it("T2 relink with the expected public ID rejects an App credential revoked befo
 
 it("P3/P4 profile edits only public name, validates boundaries and keeps private claims out of App/public responses", async () => {
   const app = await registered();
-  const invalid = [{ display_name: " " }, { display_name: "x".repeat(65) }, { display_name: "X", player_id: "other" }];
+  const invalid = [{ display_name: " " }, { display_name: "x".repeat(65) }, { display_name: "X", player_id: "other" },
+    { display_name: "X", public_bests_updated_at: null }];
   for (const body of invalid) expect((await browser.request("/api/v1/account/profile", body, "PATCH")).status).toBe(400);
   expect((await browser.request("/api/v1/account/profile", { display_name: "X" }, "PATCH", { Origin: "https://attacker.test" })).status).toBe(403);
   expect((await browser.request("/api/v1/account/profile", { display_name: "X" }, "PATCH", { "X-CSRF-Token": "bad" })).status).toBe(403);
@@ -451,6 +452,26 @@ it("P3/P4 profile edits only public name, validates boundaries and keeps private
   expect(body).not.toContain("private@example.test");
   expect(body).not.toContain("google-fixture-sub");
   expect(await env.DB.prepare("SELECT best_sync_revision, public_bests_updated_at FROM players").first()).toEqual({ best_sync_revision: 0, public_bests_updated_at: null });
+});
+
+it("profile exposes only public fields and reads the public best update time", async () => {
+  const app = await registered();
+  const profilePath = "/api/v1/account/profile";
+  const publicFields = {
+    public_player_id: app.public_player_id,
+    display_name: "Player",
+    public_url: `${origin}/player/${app.public_player_id}`,
+  };
+  const beforeSync = await browser.request(profilePath);
+  expect(beforeSync.status).toBe(200);
+  expect(await beforeSync.json()).toEqual({ ...publicFields, public_bests_updated_at: null });
+
+  const updatedAt = "2026-11-28T05:26:00.000Z";
+  await env.DB.prepare("UPDATE players SET public_bests_updated_at = ?1 WHERE public_player_id = ?2")
+    .bind(updatedAt, app.public_player_id).run();
+  const afterSync = await browser.request(profilePath);
+  expect(afterSync.status).toBe(200);
+  expect(await afterSync.json()).toEqual({ ...publicFields, public_bests_updated_at: updatedAt });
 });
 
 it("P8 rejects ordinary session deletion and recovers both lost confirmation and DELETE responses using the preheld proof", async () => {
