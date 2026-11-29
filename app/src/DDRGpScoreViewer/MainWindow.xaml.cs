@@ -14,6 +14,7 @@ using System.Windows.Threading;
 using DDRGpScoreViewer.Capture;
 using DDRGpScoreViewer.Data;
 using DDRGpScoreViewer.Models;
+using DDRGpScoreViewer.Runtime;
 using DDRGpScoreViewer.Tray;
 using DDRGpScoreViewer.Updates;
 using DDRGpScoreViewer.ViewModels;
@@ -136,6 +137,7 @@ public partial class MainWindow : System.Windows.Window
         ApplyBestResponsiveLayout(Width);
         ApplyHistoryResponsiveLayout(Width);
         ApplySettingsAndRecordsResponsiveLayout(Width);
+        viewModel.PropertyChanged += BestViewModel_PropertyChanged;
         viewModel.ChartBestListReset += ViewModel_ChartBestListReset;
         viewModel.ChartBestSelectionRequested += ViewModel_ChartBestSelectionRequested;
         viewModel.ChartDetailUpdated += ViewModel_ChartDetailUpdated;
@@ -512,6 +514,7 @@ public partial class MainWindow : System.Windows.Window
 
     protected override void OnClosed(EventArgs e)
     {
+        viewModel.PropertyChanged -= BestViewModel_PropertyChanged;
         ThemeManager.ThemeChanged -= ThemeManager_ThemeChanged;
         base.OnClosed(e);
     }
@@ -587,49 +590,24 @@ public partial class MainWindow : System.Windows.Window
 
     private void ApplyBestResponsiveLayout(double windowWidth)
     {
-        if (BestChartGrid is null || MainContentGrid is null)
+        if (BestChartGrid is null || ChartDetailKpiGrid is null)
         {
             return;
         }
 
-        var compact = windowWidth <= 1100;
-        BestChartGrid.Tag = compact ? "Compact" : "Wide";
-        BestChartGrid.RowHeight = compact ? 40 : 52;
-        BestLayoutGrid.ColumnDefinitions[0].Width = new GridLength(compact ? 0 : 232);
-        Grid.SetColumn(BestConditionsPanel, compact ? 1 : 0);
-        Grid.SetRowSpan(BestConditionsPanel, compact ? 1 : 4);
-        BestConditionsPanel.Margin = compact ? new Thickness(0, 0, 0, 12) : new Thickness(0, 0, 24, 0);
-        BestConditionsPanel.Padding = compact ? new Thickness(0) : new Thickness(0, 0, 20, 0);
-        BestConditionsPanel.BorderThickness = compact ? new Thickness(0) : new Thickness(0, 0, 1, 0);
-        BestModeButtons.Width = compact ? double.NaN : 188;
-        BestProgressMetrics.Columns = 6;
-        foreach (var panel in new[] { BestLevelOptionsPanel, BestVersionOptionsPanel, BestGoalOptionsPanel, BestTitleSearchPanel })
-        {
-            panel.Orientation = compact ? WpfOrientation.Horizontal : WpfOrientation.Vertical;
-            if (panel.Children[0] is TextBlock label)
-            {
-                label.VerticalAlignment = VerticalAlignment.Center;
-                label.Margin = compact ? new Thickness(0, 0, 12, 0) : new Thickness(0, 0, 0, 8);
-            }
-        }
-        BestTitleSearchTextBox.Width = compact ? 300 : double.NaN;
-        UpdateBestBrowseModeUi();
+        var compact = (windowWidth > 0 ? windowWidth : Width) <= CompactShellThreshold;
+        BestLevelOptionsGrid.Tag = compact ? 10 : 19;
+        BestVersionOptionsGrid.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
+        BestVersionComboBox.Visibility = compact ? Visibility.Visible : Visibility.Collapsed;
 
-        if (BestChartGrid.Columns.Count != 9)
-        {
-            return;
-        }
-
-        var compactWidths = new[] { 120.0, 62, 96, 110, 56, 70, 88, 72, 100 };
-        var minimums = new[] { 145.0, 85, 115, 110, 74, 92, 100, 20, 20 };
-        var weights = new[] { 2.4, 1.35, 1.55, 1.2, 0.8, 1.0, 1.0, 1.05, 1.3 };
-        for (var index = 0; index < weights.Length; index++)
-        {
-            BestChartGrid.Columns[index].MinWidth = compact ? compactWidths[index] : minimums[index];
-            BestChartGrid.Columns[index].Width = compact
-                ? index == 0 ? new DataGridLength(1, DataGridLengthUnitType.Star) : new DataGridLength(compactWidths[index])
-                : new DataGridLength(weights[index], DataGridLengthUnitType.Star);
-        }
+        ChartDetailKpiGrid.ColumnDefinitions[2].Width = compact
+            ? new GridLength(0)
+            : new GridLength(1.4, GridUnitType.Star);
+        ChartDetailExCard.Margin = compact ? new Thickness(0) : new Thickness(0, 0, 8, 0);
+        Grid.SetColumn(ChartDetailLatestCard, compact ? 0 : 2);
+        Grid.SetColumnSpan(ChartDetailLatestCard, compact ? 2 : 1);
+        Grid.SetRow(ChartDetailLatestCard, compact ? 1 : 0);
+        ChartDetailLatestCard.Margin = compact ? new Thickness(0, 8, 0, 0) : new Thickness(0);
     }
 
     private void ApplyShellAndHomeLayout(double windowWidth)
@@ -1184,8 +1162,6 @@ public partial class MainWindow : System.Windows.Window
         viewModel.BestPlayStyleFilter = ReferenceEquals(sender, BestDoubleButton)
             ? "DOUBLE"
             : "SINGLE";
-        UpdateBestPlayStyleButtons();
-        UpdateBestBrowseModeUi();
     }
 
     private void BestBrowseMode_Click(object sender, RoutedEventArgs e)
@@ -1197,8 +1173,6 @@ public partial class MainWindow : System.Windows.Window
                 : ReferenceEquals(sender, BestGoalModeButton)
                     ? UserSettings.GoalBrowseMode
                     : UserSettings.LevelBrowseMode;
-        UpdateBestBrowseModeButtons();
-        UpdateBestBrowseModeUi();
     }
 
     private void UpdateBestBrowseModeButtons()
@@ -1225,25 +1199,43 @@ public partial class MainWindow : System.Windows.Window
 
     private void UpdateBestBrowseModeUi()
     {
-        if (BestAxisPanel is null) return;
         var titleMode = viewModel.BestBrowseMode == UserSettings.TitleBrowseMode;
         var versionMode = viewModel.BestBrowseMode == UserSettings.VersionBrowseMode;
         var goalMode = viewModel.BestBrowseMode == UserSettings.GoalBrowseMode;
-        var compact = (ActualWidth > 0 ? ActualWidth : Width) <= 1100;
         BestTitleSearchPanel.Visibility = titleMode ? Visibility.Visible : Visibility.Collapsed;
-        BestLevelOptionsPanel.Visibility = titleMode || versionMode || goalMode ? Visibility.Collapsed : Visibility.Visible;
+        BestLevelOptionsGrid.Visibility = titleMode || versionMode || goalMode ? Visibility.Collapsed : Visibility.Visible;
         BestVersionOptionsPanel.Visibility = versionMode ? Visibility.Visible : Visibility.Collapsed;
         BestGoalOptionsPanel.Visibility = goalMode ? Visibility.Visible : Visibility.Collapsed;
-        foreach (var element in new FrameworkElement[] { BestLevelOptionsGrid, BestVersionOptionsGrid, BestGoalOptionsGrid })
-            element.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
-        foreach (var element in new FrameworkElement[] { BestLevelComboBox, BestVersionComboBox, BestGoalComboBox })
-            element.Visibility = compact ? Visibility.Visible : Visibility.Collapsed;
-        if (BestChartGrid is not null && BestChartGrid.Columns.Count > 3)
+        BestChartGrid.Columns[3].Visibility = goalMode ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void BestViewModel_PropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        switch (e.PropertyName)
         {
-            BestChartGrid.Columns[3].Visibility = goalMode
-                ? Visibility.Visible
-                : Visibility.Collapsed;
+            case nameof(MainViewModel.BestPlayStyleFilter):
+                UpdateBestPlayStyleButtons();
+                break;
+            case nameof(MainViewModel.BestBrowseMode):
+                UpdateBestBrowseModeButtons();
+                UpdateBestBrowseModeUi();
+                break;
         }
+    }
+
+    private void RemoveBestDetailFilter_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is WpfButton { DataContext: BestConditionChip chip })
+        {
+            viewModel.RemoveBestDetailFilter(chip.FilterProperty);
+            BestDetailFilterButton.Focus();
+        }
+    }
+
+    private void ClearBestDetailFilters_Click(object sender, RoutedEventArgs e)
+    {
+        viewModel.ClearBestDetailFilters();
+        BestDetailFilterButton.Focus();
     }
 
     private void BestChartGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -1491,10 +1483,8 @@ public partial class MainWindow : System.Windows.Window
         viewModel.SetSettingsPage(false);
         ContentTabs.SelectedIndex = 2;
         ApplyBestResponsiveLayout(ActualWidth);
-        PageTitle.SetBinding(TextBlock.TextProperty, new WpfBinding(nameof(MainViewModel.ChartDetailSongTitle))
-        {
-            Mode = BindingMode.OneWay,
-        });
+        BindingOperations.ClearBinding(PageTitle, TextBlock.TextProperty);
+        PageTitle.Text = Localization.Get("楽曲・譜面詳細");
         PageSubtitle.Text = "";
         ChartDetailScrollViewer.ScrollToTop();
         Localization.ApplyToWindow(this);
@@ -1529,6 +1519,15 @@ public partial class MainWindow : System.Windows.Window
 
     private void ChartDetailGraphCanvas_SizeChanged(object sender, SizeChangedEventArgs e) =>
         RenderChartDetailGraph();
+
+    private void ChartDetailHistoryGrid_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        e.Handled = true;
+        ChartDetailScrollViewer.RaiseEvent(new MouseWheelEventArgs(e.MouseDevice, e.Timestamp, e.Delta)
+        {
+            RoutedEvent = MouseWheelEvent,
+        });
+    }
 
     private void UpdateChartDetailGraphModeButtons()
     {
@@ -1659,118 +1658,170 @@ public partial class MainWindow : System.Windows.Window
             return;
         }
 
-        ChartDetailGraphCanvas.Children.Clear();
+        var canvas = ChartDetailGraphCanvas;
+        canvas.Children.Clear();
         var points = viewModel.ChartDetailGraphPlays;
-        var width = ChartDetailGraphCanvas.ActualWidth;
-        var height = ChartDetailGraphCanvas.ActualHeight;
+        var width = canvas.ActualWidth;
+        var height = canvas.ActualHeight;
         if (points.Count == 0 || width <= 1 || height <= 1)
         {
             return;
         }
 
-        const double left = 54;
-        const double right = 12;
-        const double top = 14;
-        const double bottom = 28;
+        const double left = 72;
+        const double right = 52;
+        const double top = 13;
+        const double bottom = 27;
         var plotWidth = Math.Max(1, width - left - right);
         var plotHeight = Math.Max(1, height - top - bottom);
-        var minimumScore = points.Min(point => point.Play.Score);
-        var maximumScore = points.Max(point => point.Play.Score);
+        var baseline = top + plotHeight;
+        const int scoreCap = 1_000_000;
+        const int tickIntervals = 4;
+        var minimumScore = Math.Clamp(points.Min(point => point.Play.Score), 0, scoreCap);
+        var maximumScore = Math.Clamp(points.Max(point => point.Play.Score), 0, scoreCap);
         var padding = Math.Max(1_000, (maximumScore - minimumScore) * 0.1);
-        var lowerScore = Math.Max(0, minimumScore - padding);
-        var upperScore = Math.Min(1_000_000, maximumScore + padding);
-        if (upperScore <= lowerScore)
+        var paddedLowerScore = Math.Max(0, minimumScore - padding);
+        var paddedUpperScore = Math.Min(scoreCap, maximumScore + padding);
+        // Each step divides the score cap, so the five tick labels stay evenly spaced at either limit.
+        var tickStep = new[] { 1_000, 2_000, 5_000, 10_000, 20_000, 25_000, 40_000, 50_000, 100_000, 125_000, 250_000 }
+            .First(step => Math.Ceiling(paddedUpperScore / step) - Math.Floor(paddedLowerScore / step) <= tickIntervals);
+        var lowerScore = Math.Max(0, (int)Math.Ceiling(paddedUpperScore / tickStep) * tickStep - tickIntervals * tickStep);
+        var upperScore = lowerScore + tickIntervals * tickStep;
+
+        double ScoreY(double score) => top + plotHeight * (upperScore - score) / (upperScore - lowerScore);
+
+        var gridBrush = (WpfBrush)FindResource("BorderDefaultBrush");
+        var referenceBrush = (WpfBrush)FindResource("GraphRankBoundaryBrush");
+        var aaaBrush = (WpfBrush)FindResource("AaaTargetBrush");
+        var labelBrush = (WpfBrush)FindResource("TextSecondaryBrush");
+        var labelStyle = (Style)FindResource("ScorebookNumberStyle");
+
+        void AddLabel(string text, double y, double? x = null, double? rightMargin = null, WpfBrush? foreground = null)
         {
-            upperScore = lowerScore + 1_000;
+            var label = new TextBlock
+            {
+                Text = text,
+                Style = labelStyle,
+                Foreground = foreground ?? labelBrush,
+                FontSize = 12,
+            };
+            canvas.Children.Add(label);
+            Canvas.SetTop(label, y);
+            if (x is double leftMargin)
+            {
+                Canvas.SetLeft(label, leftMargin);
+            }
+            if (rightMargin is double offset)
+            {
+                Canvas.SetRight(label, offset);
+            }
         }
 
-        for (var index = 0; index <= 4; index++)
+        for (var index = 0; index <= tickIntervals; index++)
         {
-            var fraction = index / 4d;
-            var y = top + plotHeight * fraction;
-            ChartDetailGraphCanvas.Children.Add(new Line
+            var tickScore = upperScore - index * tickStep;
+            var y = ScoreY(tickScore);
+            canvas.Children.Add(new Line
             {
                 X1 = left,
                 X2 = left + plotWidth,
                 Y1 = y,
                 Y2 = y,
-                Stroke = (WpfBrush)FindResource("BorderDefaultBrush"),
+                Stroke = gridBrush,
                 StrokeThickness = 1,
             });
-            var score = upperScore - (upperScore - lowerScore) * fraction;
-            var label = new TextBlock
-            {
-                Text = $"{score / 1_000:N0}k",
-                Foreground = (WpfBrush)FindResource("TextSecondaryBrush"),
-                FontSize = ActualWidth <= 1100 ? 13 : 12,
-            };
-            ChartDetailGraphCanvas.Children.Add(label);
-            Canvas.SetLeft(label, 5);
-            Canvas.SetTop(label, Math.Max(0, y - 8));
+            AddLabel($"{tickScore:N0}", y - 8, x: 5);
         }
 
-        var renderedPoints = points
-            .Select((point, index) =>
-            {
-                var x = points.Count == 1
-                    ? left + plotWidth / 2
-                    : left + plotWidth * index / (points.Count - 1d);
-                var normalized = (point.Play.Score - lowerScore) / (upperScore - lowerScore);
-                var y = top + plotHeight * (1 - normalized);
-                return (point, location: new WpfPoint(x, y));
-            })
-            .ToArray();
-        var line = new Polyline
+        var locations = points.Select((point, index) => new WpfPoint(
+            left + (points.Count == 1 ? plotWidth / 2 : plotWidth * index / (points.Count - 1d)),
+            ScoreY(point.Play.Score))).ToArray();
+        var curve = new PathFigure { StartPoint = locations[0] };
+        for (var index = 1; index < locations.Length; index++)
         {
-            Points = new PointCollection(renderedPoints.Select(item => item.location)),
-            Stroke = viewModel.ChartDetailGraphMode == MainViewModel.ChartDetailBestProgressionMode
-                ? (WpfBrush)FindResource("GraphBestBrush")
-                : (WpfBrush)FindResource("AccentPrimaryBrush"),
+            var previous = locations[index - 1];
+            var current = locations[index];
+            var midpoint = (previous.X + current.X) / 2;
+            curve.Segments.Add(new BezierSegment(
+                new WpfPoint(midpoint, previous.Y), new WpfPoint(midpoint, current.Y), current, true));
+        }
+
+        var bestMode = viewModel.ChartDetailGraphMode == MainViewModel.ChartDetailBestProgressionMode;
+        var bestBrush = (WpfBrush)FindResource("GraphBestBrush");
+        var scoreBrush = (WpfBrush)FindResource("AccentPrimaryBrush");
+        if (locations.Length > 1)
+        {
+            var area = curve.Clone();
+            area.IsClosed = true;
+            area.Segments.Add(new LineSegment(new WpfPoint(locations[^1].X, baseline), true));
+            area.Segments.Add(new LineSegment(new WpfPoint(locations[0].X, baseline), true));
+            canvas.Children.Add(new System.Windows.Shapes.Path
+            {
+                Data = new PathGeometry([area]),
+                Fill = (WpfBrush)FindResource(bestMode ? "GraphBestAreaBrush" : "GraphScoreAreaBrush"),
+                IsHitTestVisible = false,
+            });
+        }
+
+        foreach (var rank in new[] { "AAA", "AA+", "AA" })
+        {
+            if (AppOwnedResultVisualEvidenceProducer.RankBoundaryScore(rank) is not int score ||
+                score < lowerScore || score > upperScore)
+            {
+                continue;
+            }
+
+            var y = ScoreY(score);
+            var boundaryBrush = rank == "AAA" ? aaaBrush : referenceBrush;
+            canvas.Children.Add(new Line
+            {
+                X1 = left,
+                X2 = left + plotWidth,
+                Y1 = y,
+                Y2 = y,
+                Stroke = boundaryBrush,
+                StrokeDashArray = new DoubleCollection([4, 3]),
+                StrokeThickness = 1,
+            });
+            AddLabel(rank, y - 8, x: left + plotWidth + 8, foreground: boundaryBrush);
+        }
+
+        canvas.Children.Add(new System.Windows.Shapes.Path
+        {
+            Data = new PathGeometry([curve]),
+            Stroke = bestMode ? bestBrush : scoreBrush,
             StrokeThickness = 2.5,
             StrokeLineJoin = PenLineJoin.Round,
-        };
-        ChartDetailGraphCanvas.Children.Add(line);
+            IsHitTestVisible = false,
+        });
 
-        var bestBrush = (WpfBrush)FindResource("GraphBestBrush");
-        foreach (var item in renderedPoints)
+        var markerOutline = (WpfBrush)FindResource("GraphMarkerOutlineBrush");
+        for (var index = 0; index < points.Count; index++)
         {
-            var isBestPoint = item.point.PreviousScore is null || item.point.IsScoreBestUpdate;
+            var point = points[index];
+            var isBestPoint = point.PreviousScore is null || point.IsScoreBestUpdate;
             var marker = new Ellipse
             {
-                Width = isBestPoint ? 9 : 7,
-                Height = isBestPoint ? 9 : 7,
-                Fill = viewModel.ChartDetailGraphMode == MainViewModel.ChartDetailBestProgressionMode || isBestPoint
-                    ? bestBrush
-                    : (WpfBrush)FindResource("AccentPrimaryBrush"),
-                Stroke = (WpfBrush)FindResource("GraphMarkerOutlineBrush"),
+                Width = isBestPoint ? 10 : 6,
+                Height = isBestPoint ? 10 : 6,
+                Fill = isBestPoint ? bestBrush : scoreBrush,
+                Stroke = markerOutline,
                 StrokeThickness = 1.5,
-                ToolTip = $"{item.point.Play.PlayedAtDisplay} / {item.point.Play.ScoreDisplay}",
+                ToolTip = new TextBlock
+                {
+                    Text = $"{point.Play.PlayedAtDisplay}   {point.Play.ScoreDisplay}   {point.RankDisplay}   {point.ScoreBestDeltaDisplay}",
+                    Style = labelStyle,
+                },
             };
-            ChartDetailGraphCanvas.Children.Add(marker);
-            Canvas.SetLeft(marker, item.location.X - marker.Width / 2);
-            Canvas.SetTop(marker, item.location.Y - marker.Height / 2);
+            canvas.Children.Add(marker);
+            Canvas.SetLeft(marker, locations[index].X - marker.Width / 2);
+            Canvas.SetTop(marker, locations[index].Y - marker.Height / 2);
         }
 
-        var firstDate = new TextBlock
-        {
-            Text = points[0].HomePlayedAtDisplay,
-            Foreground = (WpfBrush)FindResource("TextSecondaryBrush"),
-            FontSize = ActualWidth <= 1100 ? 13 : 12,
-        };
-        ChartDetailGraphCanvas.Children.Add(firstDate);
-        Canvas.SetLeft(firstDate, left);
-        Canvas.SetTop(firstDate, height - bottom + 6);
+        AddLabel(points[0].HomePlayedAtDisplay, baseline + 6, x: left);
         if (points.Count > 1)
         {
-            var latestDate = new TextBlock
-            {
-                Text = points[^1].HomePlayedAtDisplay,
-                Foreground = (WpfBrush)FindResource("TextSecondaryBrush"),
-                FontSize = ActualWidth <= 1100 ? 13 : 12,
-            };
-            ChartDetailGraphCanvas.Children.Add(latestDate);
-            Canvas.SetRight(latestDate, right);
-            Canvas.SetTop(latestDate, height - bottom + 6);
+            AddLabel(points[^1].HomePlayedAtDisplay, baseline + 6, rightMargin: right);
         }
     }
 

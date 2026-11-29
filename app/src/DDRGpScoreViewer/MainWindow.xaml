@@ -272,7 +272,7 @@
             <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
         </Style>
 
-        <Style x:Key="HomeDeltaTextStyle" TargetType="TextBlock">
+        <Style x:Key="HomeDeltaTextStyle" TargetType="TextBlock" BasedOn="{StaticResource ScorebookNumberStyle}">
             <Setter Property="FontSize" Value="11" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
@@ -281,13 +281,135 @@
                     <Setter Property="Foreground" Value="{DynamicResource PositiveDeltaBrush}" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="Down">
-                    <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+                    <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="First">
                     <Setter Property="Foreground" Value="{DynamicResource DeltaFirstTextBrush}" />
                 </DataTrigger>
             </Style.Triggers>
         </Style>
+
+        <BooleanToVisibilityConverter x:Key="ChartBooleanVisibility" />
+
+        <Style x:Key="BestDetailFilterToggleStyle" TargetType="ToggleButton">
+            <Setter Property="Padding" Value="10,4" />
+            <Setter Property="MinHeight" Value="28" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+            <Setter Property="FocusVisualStyle" Value="{StaticResource ControlFocusVisualStyle}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border x:Name="Outline" Background="{DynamicResource SurfacePrimaryBrush}"
+                                BorderBrush="{DynamicResource BorderStrongBrush}" BorderThickness="1" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                            <StackPanel Orientation="Horizontal">
+                                <ContentPresenter VerticalAlignment="Center" />
+                                <Path x:Name="Chevron" Data="M 0 0 L 4 4 L 8 0" Stroke="{DynamicResource TextSecondaryBrush}"
+                                      StrokeThickness="1.5" Margin="7,0,0,0" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Outline" Property="Background" Value="{DynamicResource AccentSubtleBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Outline" Property="BorderBrush" Value="{DynamicResource AccentPrimaryBrush}" />
+                                <Setter TargetName="Outline" Property="Background" Value="{DynamicResource AccentSubtleBrush}" />
+                                <Setter TargetName="Chevron" Property="Data" Value="M 0 4 L 4 0 L 8 4" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="BestMiniScoreProgressStyle" TargetType="ProgressBar">
+            <Setter Property="Height" Value="3" />
+            <Setter Property="Width" Value="100" />
+            <Setter Property="Margin" Value="0,3,0,0" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="Foreground" Value="{DynamicResource BestScoreProgressBrush}" />
+            <Setter Property="Background" Value="{DynamicResource SurfaceSecondaryBrush}" />
+            <Setter Property="IsHitTestVisible" Value="False" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ProgressBar">
+                        <Grid>
+                            <Border x:Name="PART_Track" Background="{TemplateBinding Background}" CornerRadius="1.5" />
+                            <Border x:Name="PART_Indicator" Background="{TemplateBinding Foreground}" CornerRadius="1.5" HorizontalAlignment="Left" />
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="ChartSecondaryNumberStyle" TargetType="TextBlock" BasedOn="{StaticResource ScorebookNumberStyle}">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="Normal" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+
+        <Style x:Key="ChartTableNumberStyle" TargetType="TextBlock" BasedOn="{StaticResource ChartSecondaryNumberStyle}">
+            <Setter Property="TextAlignment" Value="Right" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+            <Setter Property="ToolTip" Value="{Binding Text, RelativeSource={RelativeSource Self}}" />
+        </Style>
+
+        <Style x:Key="ChartNumberHeaderStyle" TargetType="DataGridColumnHeader" BasedOn="{StaticResource {x:Type DataGridColumnHeader}}">
+            <Setter Property="HorizontalContentAlignment" Value="Right" />
+        </Style>
+
+        <Style x:Key="ChartLastNumberHeaderStyle" TargetType="DataGridColumnHeader" BasedOn="{StaticResource LastTableHeaderStyle}">
+            <Setter Property="HorizontalContentAlignment" Value="Right" />
+        </Style>
+
+        <DataTemplate x:Key="ChartClearLampTemplate">
+            <Grid HorizontalAlignment="Left" VerticalAlignment="Center">
+                <Border x:Name="Lamp" Style="{StaticResource ClearLampPillStyle}">
+                    <StackPanel Orientation="Horizontal">
+                        <Ellipse Style="{StaticResource ClearLampStyle}" Tag="{Binding ClearBadgeGroup}" Width="8" Height="8" Margin="0,0,5,0" />
+                        <TextBlock Text="{Binding ClearDisplay}" Style="{StaticResource BadgeTextStyle}" FontSize="11" />
+                    </StackPanel>
+                </Border>
+                <TextBlock x:Name="Placeholder" Text="—" Visibility="Collapsed" Foreground="{DynamicResource TextSecondaryBrush}" />
+            </Grid>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding HasClear}" Value="False">
+                    <Setter TargetName="Lamp" Property="Visibility" Value="Collapsed" />
+                    <Setter TargetName="Placeholder" Property="Visibility" Value="Visible" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+
+        <DataTemplate x:Key="ChartCardFlareBadgeTemplate">
+            <Grid HorizontalAlignment="Left" VerticalAlignment="Center">
+                <Border x:Name="Flare" Style="{StaticResource FlareBadgeStyle}" Tag="{Binding FlareBadgeGroup}">
+                    <TextBlock Text="{Binding FlareBadgeGroup, StringFormat=FLARE {0}}" Style="{StaticResource BadgeTextStyle}" />
+                </Border>
+                <TextBlock x:Name="Placeholder" Text="—" Visibility="Collapsed" Foreground="{DynamicResource TextSecondaryBrush}" />
+            </Grid>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding FlareBadgeGroup}" Value="None">
+                    <Setter TargetName="Flare" Property="Visibility" Value="Collapsed" />
+                    <Setter TargetName="Placeholder" Property="Visibility" Value="Visible" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+
+        <DataTemplate x:Key="ChartFlareBadgeTemplate">
+            <Grid HorizontalAlignment="Left" VerticalAlignment="Center">
+                <Border x:Name="Flare" Style="{StaticResource FlareBadgeStyle}" Tag="{Binding FlareBadgeGroup}" MinWidth="34" MinHeight="22" Padding="7,2">
+                    <TextBlock Text="{Binding FlareBadgeGroup}" Style="{StaticResource BadgeTextStyle}" />
+                </Border>
+                <TextBlock x:Name="Placeholder" Text="—" Visibility="Collapsed" Foreground="{DynamicResource TextSecondaryBrush}" />
+            </Grid>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding FlareBadgeGroup}" Value="None">
+                    <Setter TargetName="Flare" Property="Visibility" Value="Collapsed" />
+                    <Setter TargetName="Placeholder" Property="Visibility" Value="Visible" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
 
         <Style x:Key="BestStyleButtonStyle" TargetType="Button"
                BasedOn="{StaticResource PrimaryButtonStyle}">
@@ -600,6 +722,7 @@
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsSelected" Value="True">
                                 <Setter Property="Background" Value="{DynamicResource AccentSolidBrush}" />
+                                <Setter Property="BorderThickness" Value="2" />
                                 <Setter Property="BorderBrush" Value="{DynamicResource AccentPrimaryBrush}" />
                                 <Setter Property="Foreground" Value="{DynamicResource PrimaryButtonTextBrush}" />
                             </Trigger>
@@ -1087,10 +1210,29 @@
                                     Style="{StaticResource BestSegmentButtonStyle}" Click="FlarePlayStyle_Click" />
                         </StackPanel>
                     </Border>
+                    <Border DockPanel.Dock="Right" Margin="16,0,0,0" Padding="3"
+                            Background="{DynamicResource SegmentBackgroundBrush}" CornerRadius="7" VerticalAlignment="Center">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding ElementName=ContentTabs, Path=SelectedIndex}" Value="1">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <StackPanel Orientation="Horizontal">
+                            <Button x:Name="BestSingleButton" Content="SINGLE" MinWidth="92" TabIndex="100"
+                                    Style="{StaticResource BestSegmentButtonStyle}" Click="BestPlayStyle_Click" />
+                            <Button x:Name="BestDoubleButton" Content="DOUBLE" MinWidth="92" TabIndex="101"
+                                    Style="{StaticResource BestSegmentButtonStyle}" Click="BestPlayStyle_Click" />
+                        </StackPanel>
+                    </Border>
                     <StackPanel>
                     <TextBlock x:Name="PageTitle" Text="ホーム" FontSize="17" FontWeight="Bold"
                                >
-                        <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="TextTrimming" Value="CharacterEllipsis" /><Setter Property="ToolTip" Value="{Binding ElementName=PageSubtitle, Path=Text}" /><Style.Triggers><DataTrigger Binding="{Binding ElementName=ContentTabs, Path=SelectedIndex}" Value="2"><Setter Property="ToolTip" Value="{Binding ElementName=PageTitle, Path=Text}" /><Setter Property="TextWrapping" Value="Wrap" /><Setter Property="TextTrimming" Value="None" /></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+                        <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="TextTrimming" Value="CharacterEllipsis" /><Setter Property="ToolTip" Value="{Binding ElementName=PageSubtitle, Path=Text}" /></Style></TextBlock.Style>
                     </TextBlock>
                     <TextBlock x:Name="PageSubtitle" Visibility="Collapsed"
                                Text="今日のプレー状況と最近の記録を確認できます"
@@ -1417,563 +1559,514 @@
                 </TabItem>
                 <TabItem>
                     <Grid x:Name="BestLayoutGrid" MinWidth="0" MinHeight="0">
-                        <Grid.ColumnDefinitions><ColumnDefinition Width="232" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-                        <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
-                        <Border x:Name="BestConditionsPanel" Grid.RowSpan="4" BorderBrush="{DynamicResource BorderDefaultBrush}" BorderThickness="0,0,1,0" Padding="0,0,20,0" Margin="0,0,24,0">
-                            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                                <StackPanel>
-                                    <WrapPanel x:Name="BestConditionHeader">
-                                        <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
-                                            <Button x:Name="BestSingleButton" MinWidth="0" Width="92" Padding="4,8" FontSize="12" Content="SINGLE (SP)" Style="{StaticResource BestSegmentButtonStyle}" TabIndex="100" Click="BestPlayStyle_Click" />
-                                            <Button x:Name="BestDoubleButton" MinWidth="0" Width="92" Padding="4,8" FontSize="12" Content="DOUBLE (DP)" Style="{StaticResource BestSegmentButtonStyle}" TabIndex="101" Click="BestPlayStyle_Click" />
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <Border x:Name="BestRibbonCard" Style="{StaticResource CardStyle}" CornerRadius="12" Padding="12" Margin="0,0,0,8">
+                            <StackPanel>
+                                <DockPanel>
+                                    <WrapPanel x:Name="BestProgressMetrics" DockPanel.Dock="Right" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                               Visibility="{Binding BestProgressVisibility}">
+                                        <StackPanel Orientation="Horizontal" Margin="12,0,0,0">
+                                            <TextBlock Text="{DynamicResource 対象}" Style="{StaticResource ScorebookCaptionStyle}" VerticalAlignment="Center" Margin="0,0,4,0" />
+                                            <TextBlock Text="{Binding BestProgressTargetCount}" Style="{StaticResource ScorebookNumberStyle}" />
                                         </StackPanel>
-                                        <WrapPanel x:Name="BestModeButtons" Margin="0,0,0,12">
-                                            <Button x:Name="BestLevelModeButton" MinWidth="0" Width="88" Margin="0,0,4,4" Padding="2,8" FontSize="12" Content="レベルから" Style="{StaticResource BestBrowseTabButtonStyle}" TabIndex="102" Click="BestBrowseMode_Click" />
-                                            <Button x:Name="BestVersionModeButton" MinWidth="0" Width="88" Margin="0,0,4,4" Padding="2,8" FontSize="12" Content="バージョンから" Style="{StaticResource BestBrowseTabButtonStyle}" TabIndex="103" Click="BestBrowseMode_Click" />
-                                            <Button x:Name="BestTitleModeButton" MinWidth="0" Width="88" Margin="0,0,4,4" Padding="2,8" FontSize="12" Content="曲名から" Style="{StaticResource BestBrowseTabButtonStyle}" TabIndex="104" Click="BestBrowseMode_Click" />
-                                            <Button x:Name="BestGoalModeButton" MinWidth="0" Width="88" Margin="0,0,4,4" Padding="2,8" FontSize="12" Content="目標から" Style="{StaticResource BestBrowseTabButtonStyle}" TabIndex="105" Click="BestBrowseMode_Click" />
-                                        </WrapPanel>
+                                        <StackPanel Orientation="Horizontal" Margin="12,0,0,0">
+                                            <Ellipse Width="7" Height="7" Fill="{DynamicResource BestAttainmentAaaBrush}" Margin="0,0,4,0" />
+                                            <TextBlock Text="{DynamicResource AAA}" Style="{StaticResource ScorebookCaptionStyle}" VerticalAlignment="Center" Margin="0,0,4,0" />
+                                            <TextBlock Text="{Binding BestProgressAaaCount}" Style="{StaticResource ScorebookNumberStyle}" />
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal" Margin="12,0,0,0">
+                                            <Ellipse Width="7" Height="7" Fill="{DynamicResource BestAttainmentAaBandBrush}" Margin="0,0,4,0" />
+                                            <TextBlock Text="{DynamicResource AA帯}" Style="{StaticResource ScorebookCaptionStyle}" VerticalAlignment="Center" Margin="0,0,4,0" />
+                                            <TextBlock Text="{Binding BestProgressAaBandCount}" Style="{StaticResource ScorebookNumberStyle}" />
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal" Margin="12,0,0,0">
+                                            <Ellipse Width="7" Height="7" Fill="{DynamicResource BestAttainmentAOrLowerBrush}" Margin="0,0,4,0" />
+                                            <TextBlock Text="{DynamicResource A以下}" Style="{StaticResource ScorebookCaptionStyle}" VerticalAlignment="Center" Margin="0,0,4,0" />
+                                            <TextBlock Text="{Binding BestProgressAOrLowerCount}" Style="{StaticResource ScorebookNumberStyle}" />
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal" Margin="12,0,0,0">
+                                            <Ellipse Width="7" Height="7" Fill="{DynamicResource BestAttainmentUnrecordedBrush}" Margin="0,0,4,0" />
+                                            <TextBlock Text="{DynamicResource 未記録}" Style="{StaticResource ScorebookCaptionStyle}" VerticalAlignment="Center" Margin="0,0,4,0" />
+                                            <TextBlock Text="{Binding BestProgressUnrecordedCount}" Style="{StaticResource ScorebookNumberStyle}" />
+                                        </StackPanel>
                                     </WrapPanel>
-                                    <StackPanel x:Name="BestAxisPanel">
-                                        <StackPanel x:Name="BestTitleSearchPanel" Visibility="Collapsed">
-                                            <TextBlock Text="曲名の一部" Style="{StaticResource ScorebookCaptionStyle}" Margin="0,0,0,6" />
-                                            <TextBox x:Name="BestTitleSearchTextBox" Text="{Binding BestSongQuery, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource BestTitleSearchTextBoxStyle}" TabIndex="107" ToolTip="曲名の一部で検索" />
-                                        </StackPanel>
-                                        <StackPanel x:Name="BestLevelOptionsPanel">
-                                            <TextBlock Text="レベル" Style="{StaticResource ScorebookCaptionStyle}" Margin="0,0,0,8" />
-                                            <ComboBox x:Name="BestLevelComboBox" ItemsSource="{Binding BestLevelOptions}" DisplayMemberPath="Display" SelectedValuePath="Code" SelectedValue="{Binding BestLevelFilter, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" MinWidth="160" TabIndex="107" />
-                                            <ListBox x:Name="BestLevelOptionsGrid" ItemsSource="{Binding BestLevelOptions}" SelectedValuePath="Code" SelectedValue="{Binding BestLevelFilter, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"  BorderThickness="0" Background="Transparent" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled" TabIndex="107">
-                                                <ListBox.ItemContainerStyle><Style TargetType="ListBoxItem" BasedOn="{StaticResource BestAxisOptionStyle}"><Setter Property="Width" Value="40" /><Setter Property="Padding" Value="2,6" /><Setter Property="FontSize" Value="11" /></Style></ListBox.ItemContainerStyle><ListBox.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ListBox.ItemsPanel>
-                                                <ListBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Display}" TextWrapping="Wrap" /></DataTemplate></ListBox.ItemTemplate>
-                                            </ListBox>
-                                        </StackPanel>
-                                        <StackPanel x:Name="BestVersionOptionsPanel">
-                                            <TextBlock Text="バージョン" Style="{StaticResource ScorebookCaptionStyle}" Margin="0,0,0,8" />
-                                            <ComboBox x:Name="BestVersionComboBox" ItemsSource="{Binding BestVersionOptions}" DisplayMemberPath="Display" SelectedValuePath="Code" SelectedValue="{Binding BestVersionFilter, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" MinWidth="160" TabIndex="107" />
-                                            <ListBox x:Name="BestVersionOptionsGrid" ItemsSource="{Binding BestVersionOptions}" SelectedValuePath="Code" SelectedValue="{Binding BestVersionFilter, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"  BorderThickness="0" Background="Transparent" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled" TabIndex="107">
-                                                <ListBox.ItemContainerStyle><Style TargetType="ListBoxItem" BasedOn="{StaticResource BestAxisOptionStyle}"><Setter Property="Width" Value="88" /><Setter Property="MinHeight" Value="28" /><Setter Property="Padding" Value="2,4" /><Setter Property="FontSize" Value="11" /><Setter Property="Margin" Value="0,0,4,4" /></Style></ListBox.ItemContainerStyle><ListBox.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ListBox.ItemsPanel>
-                                                <ListBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Display}" TextWrapping="Wrap" /></DataTemplate></ListBox.ItemTemplate>
-                                            </ListBox>
-                                        </StackPanel>
-                                        <StackPanel x:Name="BestGoalOptionsPanel">
-                                            <TextBlock Text="目標" Style="{StaticResource ScorebookCaptionStyle}" Margin="0,0,0,8" />
-                                            <ComboBox x:Name="BestGoalComboBox" ItemsSource="{Binding BestGoalOptions}" DisplayMemberPath="Display" SelectedValuePath="Code" SelectedValue="{Binding BestGoalFilter, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" MinWidth="160" TabIndex="107" />
-                                            <ListBox x:Name="BestGoalOptionsGrid" ItemsSource="{Binding BestGoalOptions}" SelectedValuePath="Code" SelectedValue="{Binding BestGoalFilter, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" ItemContainerStyle="{StaticResource BestAxisOptionStyle}" BorderThickness="0" Background="Transparent" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled" TabIndex="107">
-                                                <ListBox.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ListBox.ItemsPanel>
-                                                <ListBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Display}" TextWrapping="Wrap" /></DataTemplate></ListBox.ItemTemplate>
-                                            </ListBox>
-                                        </StackPanel>
+                                    <WrapPanel VerticalAlignment="Center">
+                                        <Button x:Name="BestLevelModeButton" Content="{DynamicResource レベルから}" MinWidth="0" Padding="10,6"
+                                                Style="{StaticResource BestBrowseTabButtonStyle}" TabIndex="102" Click="BestBrowseMode_Click" />
+                                        <Button x:Name="BestVersionModeButton" Content="{DynamicResource バージョンから}" MinWidth="0" Padding="10,6"
+                                                Style="{StaticResource BestBrowseTabButtonStyle}" TabIndex="103" Click="BestBrowseMode_Click" />
+                                        <Button x:Name="BestTitleModeButton" Content="{DynamicResource 曲名から}" MinWidth="0" Padding="10,6"
+                                                Style="{StaticResource BestBrowseTabButtonStyle}" TabIndex="104" Click="BestBrowseMode_Click" />
+                                        <Button x:Name="BestGoalModeButton" Content="{DynamicResource 目標から}" MinWidth="0" Padding="10,6"
+                                                Style="{StaticResource BestBrowseTabButtonStyle}" TabIndex="105" Click="BestBrowseMode_Click" />
+                                    </WrapPanel>
+                                </DockPanel>
+                                <Grid x:Name="BestAxisPanel" Margin="0,8,0,0">
+                                    <StackPanel x:Name="BestTitleSearchPanel" Orientation="Horizontal" Visibility="Collapsed">
+                                        <TextBlock x:Name="BestTitleSearchLabel" Text="{DynamicResource 曲名の一部}" Style="{StaticResource ScorebookCaptionStyle}"
+                                                   VerticalAlignment="Center" Margin="0,0,8,0" />
+                                        <TextBox x:Name="BestTitleSearchTextBox" Text="{Binding BestSongQuery, UpdateSourceTrigger=PropertyChanged}"
+                                                 Style="{StaticResource BestTitleSearchTextBoxStyle}" Width="320" TabIndex="106"
+                                                 AutomationProperties.LabeledBy="{Binding ElementName=BestTitleSearchLabel}" ToolTip="{DynamicResource 曲名の一部で検索}" />
                                     </StackPanel>
-                                </StackPanel>
-                            </ScrollViewer>
-                        </Border>
-
-                        <Border x:Name="BestProgressCard" Grid.Column="1" Grid.Row="1" Style="{StaticResource CardStyle}" Background="{DynamicResource SurfaceSecondaryBrush}" Padding="16,8"
-                                Margin="0,0,0,4"
-                                Visibility="{Binding BestProgressVisibility, Mode=OneWay}">
-                            <Grid>
-                                <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
-                                <TextBlock Text="{Binding BestProgressTitle, Mode=OneWay}"
-                                           FontSize="13" FontWeight="Bold"
-                                           VerticalAlignment="Center"
-                                           TextWrapping="Wrap" />
-                                <UniformGrid x:Name="BestProgressMetrics" Grid.Row="1" Margin="0,8,0,6" Columns="6">
-                                    <StackPanel Margin="8,0,0,0">
-                                        <TextBlock Text="対象譜面" Foreground="{DynamicResource TextSecondaryBrush}"
-                                                   FontSize="12" />
-                                        <TextBlock Text="{Binding BestProgressTargetCount, Mode=OneWay}"
-                                                   FontSize="15" FontWeight="Bold" FontFamily="Segoe UI Variable, Segoe UI" Typography.NumeralAlignment="Tabular" />
-                                    </StackPanel>
-                                    <StackPanel Margin="8,0,0,0">
-                                        <TextBlock Text="記録あり" Foreground="{DynamicResource TextSecondaryBrush}"
-                                                   FontSize="12" />
-                                        <TextBlock Text="{Binding BestProgressRecordedCount, Mode=OneWay}"
-                                                   FontSize="15" FontWeight="Bold" FontFamily="Segoe UI Variable, Segoe UI" Typography.NumeralAlignment="Tabular" />
-                                    </StackPanel>
-                                    <StackPanel Margin="8,0,0,0">
-                                        <TextBlock Text="記録なし" Foreground="{DynamicResource TextSecondaryBrush}"
-                                                   FontSize="12" />
-                                        <TextBlock Text="{Binding BestProgressUnrecordedCount, Mode=OneWay}"
-                                                   FontSize="15" FontWeight="Bold" FontFamily="Segoe UI Variable, Segoe UI" Typography.NumeralAlignment="Tabular" />
-                                    </StackPanel>
-                                    <StackPanel Margin="8,0,0,0">
-                                        <TextBlock Text="CLEAR以上" Foreground="{DynamicResource TextSecondaryBrush}"
-                                                   FontSize="12" />
-                                        <TextBlock Text="{Binding BestProgressClearCount, Mode=OneWay}"
-                                                   FontSize="15" FontWeight="Bold" FontFamily="Segoe UI Variable, Segoe UI" Typography.NumeralAlignment="Tabular" />
-                                    </StackPanel>
-                                    <StackPanel Margin="8,0,0,0">
-                                        <TextBlock Text="FC以上" Foreground="{DynamicResource TextSecondaryBrush}"
-                                                   FontSize="12" />
-                                        <TextBlock Text="{Binding BestProgressFullComboCount, Mode=OneWay}"
-                                                   FontSize="15" FontWeight="Bold" FontFamily="Segoe UI Variable, Segoe UI" Typography.NumeralAlignment="Tabular" />
-                                    </StackPanel>
-                                    <StackPanel Margin="8,0,0,0">
-                                        <TextBlock Text="AAA以上" Foreground="{DynamicResource TextSecondaryBrush}"
-                                                   FontSize="12" />
-                                        <TextBlock Text="{Binding BestProgressAaaCount, Mode=OneWay}"
-                                                   FontSize="15" FontWeight="Bold" FontFamily="Segoe UI Variable, Segoe UI" Typography.NumeralAlignment="Tabular" />
-                                    </StackPanel>
-                                </UniformGrid>
-                            </Grid>
-                        </Border>
-
-                        <Grid x:Name="BestResultSummary" Grid.Column="1" Grid.Row="2" Margin="0,0,0,8">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Text="{Binding ChartBestRangeDisplay}" FontWeight="SemiBold"
-                                       Foreground="{DynamicResource TextPrimaryBrush}"
-                                       VerticalAlignment="Bottom" />
-                            <StackPanel x:Name="BestResultActions" Grid.Column="1" Orientation="Horizontal"
-                                        VerticalAlignment="Center"
-                                        Visibility="{Binding BestSortVisibility, Mode=OneWay}">
-                                <TextBlock Text="並び順" Foreground="{DynamicResource TextSecondaryBrush}"
-                                           FontSize="12" FontWeight="SemiBold"
-                                           VerticalAlignment="Center" Margin="0,0,6,0" />
-                                <ComboBox x:Name="BestSortComboBox" TabIndex="108"
-                                          ItemsSource="{Binding BestSortOptions}"
-                                          DisplayMemberPath="Display"
-                                          SelectedItem="{Binding SelectedBestSortOption, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                          MinWidth="160" MinHeight="30" Padding="8,3"
-                                          Background="{DynamicResource SurfacePrimaryBrush}" BorderBrush="{DynamicResource BorderStrongBrush}" />
+                                    <ListBox x:Name="BestLevelOptionsGrid" ItemsSource="{Binding BestLevelOptions}" SelectedValuePath="Code"
+                                             SelectedValue="{Binding BestLevelFilter, Mode=TwoWay}" AutomationProperties.Name="{DynamicResource レベル}"
+                                             BorderThickness="0" Background="Transparent" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                             ScrollViewer.VerticalScrollBarVisibility="Disabled" TabIndex="106">
+                                        <ListBox.ItemContainerStyle>
+                                            <Style TargetType="ListBoxItem" BasedOn="{StaticResource BestAxisOptionStyle}">
+                                                <Setter Property="MinHeight" Value="26" />
+                                                <Setter Property="Padding" Value="2,4" />
+                                                <Setter Property="Margin" Value="0,0,4,4" />
+                                            </Style>
+                                        </ListBox.ItemContainerStyle>
+                                        <ListBox.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="{Binding Tag, RelativeSource={RelativeSource AncestorType=ListBox}}" /></ItemsPanelTemplate></ListBox.ItemsPanel>
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding Display}" Style="{StaticResource ScorebookNumberStyle}" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" />
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                    <Grid x:Name="BestVersionOptionsPanel" Visibility="Collapsed">
+                                        <ComboBox x:Name="BestVersionComboBox" ItemsSource="{Binding BestVersionOptions}" DisplayMemberPath="Display" SelectedValuePath="Code"
+                                                  SelectedValue="{Binding BestVersionFilter, Mode=TwoWay}" AutomationProperties.Name="{DynamicResource バージョン}"
+                                                  MinWidth="180" HorizontalAlignment="Left" TabIndex="106" />
+                                        <ListBox x:Name="BestVersionOptionsGrid" ItemsSource="{Binding BestVersionOptions}" SelectedValuePath="Code"
+                                                 SelectedValue="{Binding BestVersionFilter, Mode=TwoWay}" AutomationProperties.Name="{DynamicResource バージョン}"
+                                                 BorderThickness="0" Background="Transparent" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                                 ScrollViewer.VerticalScrollBarVisibility="Disabled" TabIndex="106" DisplayMemberPath="Display">
+                                            <ListBox.ItemContainerStyle>
+                                                <Style TargetType="ListBoxItem" BasedOn="{StaticResource BestAxisOptionStyle}">
+                                                    <Setter Property="MinHeight" Value="26" />
+                                                    <Setter Property="Padding" Value="9,4" />
+                                                    <Setter Property="Margin" Value="0,0,4,4" />
+                                                </Style>
+                                            </ListBox.ItemContainerStyle>
+                                            <ListBox.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ListBox.ItemsPanel>
+                                        </ListBox>
+                                    </Grid>
+                                    <WrapPanel x:Name="BestGoalOptionsPanel" Visibility="Collapsed">
+                                        <ListBox x:Name="BestGoalOptionsGrid" ItemsSource="{Binding BestGoalOptions}" SelectedValuePath="Code"
+                                                 SelectedValue="{Binding BestGoalFilter, Mode=TwoWay}" AutomationProperties.Name="{DynamicResource 目標}"
+                                                 BorderThickness="0" Background="Transparent" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                                 ScrollViewer.VerticalScrollBarVisibility="Disabled" TabIndex="106" DisplayMemberPath="Display">
+                                            <ListBox.ItemContainerStyle>
+                                                <Style TargetType="ListBoxItem" BasedOn="{StaticResource BestAxisOptionStyle}">
+                                                    <Setter Property="MinHeight" Value="26" />
+                                                    <Setter Property="Padding" Value="14,4" />
+                                                    <Setter Property="Margin" Value="0,0,4,4" />
+                                                </Style>
+                                            </ListBox.ItemContainerStyle>
+                                            <ListBox.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ListBox.ItemsPanel>
+                                        </ListBox>
+                                        <TextBlock Text="{DynamicResource 記録あり・未達成の譜面を近い順に表示}" Style="{StaticResource ScorebookCaptionStyle}"
+                                                   VerticalAlignment="Center" Margin="8,0,0,4" />
+                                    </WrapPanel>
+                                </Grid>
+                                <Border x:Name="BestAttainmentBar" Height="8" CornerRadius="4" Margin="0,6,0,0"
+                                        Background="{DynamicResource SurfaceSecondaryBrush}" Visibility="{Binding BestProgressVisibility}"
+                                        ToolTip="{Binding BestProgressBreakdown}" AutomationProperties.Name="{Binding BestProgressBreakdown}">
+                                    <Grid>
+                                        <Grid.OpacityMask>
+                                            <VisualBrush Stretch="Fill">
+                                                <VisualBrush.Visual>
+                                                    <Border Width="1000" Height="8" CornerRadius="4" Background="{DynamicResource TextPrimaryBrush}" />
+                                                </VisualBrush.Visual>
+                                            </VisualBrush>
+                                        </Grid.OpacityMask>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="{Binding BestProgressAaaWidth}" />
+                                            <ColumnDefinition Width="{Binding BestProgressAaBandWidth}" />
+                                            <ColumnDefinition Width="{Binding BestProgressAOrLowerWidth}" />
+                                            <ColumnDefinition Width="{Binding BestProgressUnrecordedWidth}" />
+                                        </Grid.ColumnDefinitions>
+                                        <Border Grid.Column="0" Background="{DynamicResource BestAttainmentAaaBrush}" />
+                                        <Border Grid.Column="1" Background="{DynamicResource BestAttainmentAaBandBrush}" />
+                                        <Border Grid.Column="2" Background="{DynamicResource BestAttainmentAOrLowerBrush}" />
+                                        <Border Grid.Column="3" Background="{DynamicResource BestAttainmentUnrecordedBrush}" />
+                                    </Grid>
+                                </Border>
                             </StackPanel>
-                        </Grid>
-
-                        <Grid x:Name="BestResultsPanel" Grid.Column="1" Grid.Row="3">
+                        </Border>
+                        <StackPanel Grid.Row="1" Margin="0,0,0,8">
+                            <DockPanel x:Name="BestResultSummary">
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Visibility="{Binding BestSortVisibility}">
+                                    <TextBlock x:Name="BestSortLabel" Text="{DynamicResource 並び順}" Style="{StaticResource ScorebookCaptionStyle}"
+                                               VerticalAlignment="Center" Margin="0,0,6,0" />
+                                    <ComboBox x:Name="BestSortComboBox" ItemsSource="{Binding BestSortOptions}" DisplayMemberPath="Display"
+                                              SelectedItem="{Binding SelectedBestSortOption, Mode=TwoWay}" MinWidth="150" TabIndex="108"
+                                              AutomationProperties.LabeledBy="{Binding ElementName=BestSortLabel}" />
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding ChartBestRangeDisplay}" Style="{StaticResource ScorebookNumberStyle}" VerticalAlignment="Center" />
+                                    <ToggleButton x:Name="BestDetailFilterButton" Content="{Binding BestDetailFilterLabel}" TabIndex="107"
+                                                  Visibility="{Binding BestSortVisibility}" Margin="12,0,0,0" Style="{StaticResource BestDetailFilterToggleStyle}">
+                                        <ToggleButton.ContentTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding}" Style="{StaticResource ScorebookNumberStyle}" FontWeight="Normal" />
+                                            </DataTemplate>
+                                        </ToggleButton.ContentTemplate>
+                                    </ToggleButton>
+                                </StackPanel>
+                            </DockPanel>
+                            <Grid x:Name="BestDetailFilterPanel" Margin="0,8,0,0"
+                                  KeyboardNavigation.TabIndex="109" KeyboardNavigation.TabNavigation="Local">
+                                <Grid.Style>
+                                    <Style TargetType="Grid">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                        <Style.Triggers>
+                                            <MultiDataTrigger>
+                                                <MultiDataTrigger.Conditions>
+                                                    <Condition Binding="{Binding IsChecked, ElementName=BestDetailFilterButton}" Value="True" />
+                                                    <Condition Binding="{Binding BestSortVisibility}" Value="Visible" />
+                                                </MultiDataTrigger.Conditions>
+                                                <Setter Property="Visibility" Value="Visible" />
+                                            </MultiDataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Grid.Style>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0" Margin="0,0,0,0">
+                                    <TextBlock x:Name="BestDifficultyFilterLabel" Text="{DynamicResource 難易度}" Style="{StaticResource ScorebookCaptionStyle}" Margin="0,0,0,3" />
+                                    <ComboBox x:Name="BestDifficultyComboBox" ItemsSource="{Binding BestDifficultyOptions}" DisplayMemberPath="Display" SelectedValuePath="Code"
+                                              SelectedValue="{Binding BestDifficultyFilter, Mode=TwoWay}" AutomationProperties.LabeledBy="{Binding ElementName=BestDifficultyFilterLabel}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Margin="8,0,0,0">
+                                    <TextBlock x:Name="BestPlayStatusFilterLabel" Text="{DynamicResource 記録状態}" Style="{StaticResource ScorebookCaptionStyle}" Margin="0,0,0,3" />
+                                    <ComboBox x:Name="BestPlayStatusComboBox" ItemsSource="{Binding BestPlayStatusOptions}" DisplayMemberPath="Display" SelectedValuePath="Code"
+                                              SelectedValue="{Binding BestPlayStatusFilter, Mode=TwoWay}" AutomationProperties.LabeledBy="{Binding ElementName=BestPlayStatusFilterLabel}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="2" Margin="8,0,0,0">
+                                    <TextBlock x:Name="BestRankFilterLabel" Text="{DynamicResource ランク}" Style="{StaticResource ScorebookCaptionStyle}" Margin="0,0,0,3" />
+                                    <ComboBox x:Name="BestRankComboBox" ItemsSource="{Binding BestRankOptions}" DisplayMemberPath="Display" SelectedValuePath="Code"
+                                              SelectedValue="{Binding BestRankFilter, Mode=TwoWay}" AutomationProperties.LabeledBy="{Binding ElementName=BestRankFilterLabel}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="3" Margin="8,0,0,0">
+                                    <TextBlock x:Name="BestClearFilterLabel" Text="{DynamicResource CLEAR}" Style="{StaticResource ScorebookCaptionStyle}" Margin="0,0,0,3" />
+                                    <ComboBox x:Name="BestClearComboBox" ItemsSource="{Binding BestClearOptions}" DisplayMemberPath="Display" SelectedValuePath="Code"
+                                              SelectedValue="{Binding BestClearFilter, Mode=TwoWay}" AutomationProperties.LabeledBy="{Binding ElementName=BestClearFilterLabel}" />
+                                </StackPanel>
+                            </Grid>
+                            <WrapPanel x:Name="BestActiveFilters" Margin="0,8,0,0"
+                                       KeyboardNavigation.TabIndex="110" KeyboardNavigation.TabNavigation="Local">
+                                <WrapPanel.Style>
+                                    <Style TargetType="WrapPanel">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding BestDetailFilterCount}" Value="0"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+                                            <DataTrigger Binding="{Binding BestSortVisibility}" Value="Collapsed"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </WrapPanel.Style>
+                                <ItemsControl ItemsSource="{Binding BestConditionChips}">
+                                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Button Click="RemoveBestDetailFilter_Click" Margin="0,0,6,0" Padding="9,3" MinHeight="28"
+                                                    Style="{StaticResource SecondaryButtonStyle}" AutomationProperties.Name="{Binding RemoveLabel}"
+                                                    ToolTip="{Binding RemoveLabel}">
+                                                <TextBlock><Run Text="{Binding Display, Mode=OneWay}" /><Run Text="  ×" /></TextBlock>
+                                            </Button>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <Button x:Name="BestClearAllFiltersButton" Content="{DynamicResource すべて解除}" Click="ClearBestDetailFilters_Click"
+                                        Style="{StaticResource HomeSectionLinkStyle}" VerticalAlignment="Center" />
+                            </WrapPanel>
+                        </StackPanel>
+                        <Grid x:Name="BestResultsPanel" Grid.Row="2">
                             <Border Style="{StaticResource CardStyle}" Padding="0">
-                                <DataGrid x:Name="BestChartGrid" TabIndex="109" ItemsSource="{Binding ChartBests}"
+                                <DataGrid x:Name="BestChartGrid" TabIndex="111" ItemsSource="{Binding ChartBests}"
                                           SelectedItem="{Binding SelectedChartBest, Mode=OneWay}"
                                           SelectionChanged="BestChartGrid_SelectionChanged"
                                           PreviewMouseLeftButtonDown="BestChartGrid_PreviewMouseLeftButtonDown"
                                           ScrollViewer.ScrollChanged="BestChartGrid_ScrollChanged"
-                                          CanUserSortColumns="False"
-                                          RowHeight="42" ColumnHeaderHeight="32"
-                                          HeadersVisibility="Column"
-                                          ScrollViewer.HorizontalScrollBarVisibility="Auto"
-                                          Style="{StaticResource ViewerDataGridStyle}">
-                                    <DataGrid.Resources>
+                                          CanUserSortColumns="False" CanUserResizeColumns="False"
+                                          RowHeight="44" ColumnHeaderHeight="32" Style="{StaticResource ViewerDataGridStyle}">
+                                    <DataGrid.CellStyle>
                                         <Style TargetType="DataGridCell" BasedOn="{StaticResource {x:Type DataGridCell}}">
                                             <Setter Property="Padding" Value="6,2" />
                                         </Style>
-                                    </DataGrid.Resources>
+                                    </DataGrid.CellStyle>
                                     <DataGrid.Columns>
-                                    <DataGridTextColumn ElementStyle="{StaticResource TableTextStyle}" Header="曲名" Binding="{Binding SongTitle, Mode=OneWay}"
-                                                        Width="2.3*" MinWidth="145" />
-                                    <DataGridTemplateColumn Header="譜面" MinWidth="85" Width="1.3*">
-                                        <DataGridTemplateColumn.CellTemplate>
-                                            <DataTemplate>
-                                                <StackPanel>
-                                                    <Border Style="{StaticResource DifficultyBadgeStyle}" Padding="5,1">
-                                                        <Grid>
-                                                            <TextBlock x:Name="FullDifficulty" Text="{Binding DifficultyDisplay, Mode=OneWay}"
-                                                                       Style="{StaticResource DifficultyBadgeTextStyle}" />
-                                                            <TextBlock x:Name="CompactDifficulty" Text="{Binding DifficultyShortDisplay, Mode=OneWay}"
-                                                                       Style="{StaticResource DifficultyBadgeTextStyle}"
-                                                                       Visibility="Collapsed" />
-                                                        </Grid>
-                                                    </Border>
-                                                    <TextBlock Text="{Binding LevelDisplay, Mode=OneWay}" Foreground="{DynamicResource TextSecondaryBrush}"
-                                                               FontSize="12" FontWeight="SemiBold" Margin="2,2,0,0" />
-                                                </StackPanel>
-                                                <DataTemplate.Triggers>
-                                                    <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType={x:Type DataGrid}}}"
-                                                                 Value="Compact">
-                                                        <Setter TargetName="FullDifficulty" Property="Visibility" Value="Collapsed" />
-                                                        <Setter TargetName="CompactDifficulty" Property="Visibility" Value="Visible" />
-                                                    </DataTrigger>
-                                                </DataTemplate.Triggers>
-                                            </DataTemplate>
-                                        </DataGridTemplateColumn.CellTemplate>
-                                    </DataGridTemplateColumn>
-                                    <DataGridTemplateColumn Header="BEST / EX" MinWidth="115" Width="1.5*">
-                                        <DataGridTemplateColumn.CellTemplate>
-                                            <DataTemplate>
-                                                <StackPanel>
-                                                    <TextBlock Text="{Binding BestScoreDisplay, Mode=OneWay}" FontFamily="Segoe UI Variable, Segoe UI" Typography.NumeralAlignment="Tabular"
-                                                               FontWeight="Bold" />
-                                                    <TextBlock FontSize="12" FontWeight="SemiBold"
-                                                               Foreground="{DynamicResource TextSecondaryBrush}">
-                                                        <Run Text="EX " /><Run Text="{Binding BestExScoreDisplay, Mode=OneWay}" />
-                                                    </TextBlock>
-                                                </StackPanel>
-                                            </DataTemplate>
-                                        </DataGridTemplateColumn.CellTemplate>
-                                    </DataGridTemplateColumn>
-                                    <DataGridTextColumn Header="目標まで" MinWidth="110" Binding="{Binding GoalRemainingScoreDisplay, Mode=OneWay}"
-                                                        Width="1.2*" Visibility="Collapsed">
-                                        <DataGridTextColumn.ElementStyle>
-                                            <Style TargetType="TextBlock" BasedOn="{StaticResource TableTextStyle}">
-                                                <Setter Property="FontSize" Value="12" />
-                                                <Setter Property="TextWrapping" Value="Wrap" />
-                                                <Setter Property="TextTrimming" Value="None" />
-                                            </Style>
-                                        </DataGridTextColumn.ElementStyle>
-                                    </DataGridTextColumn>
-                                    <DataGridTemplateColumn Header="RANK" MinWidth="74" Width="0.8*">
-                                        <DataGridTemplateColumn.CellTemplate>
-                                            <DataTemplate>
-                                                <ContentControl Content="{Binding}"
-                                                                ContentTemplate="{StaticResource RankBadgeOrPlaceholderTemplate}"
-                                                                HorizontalContentAlignment="Left"
-                                                                VerticalContentAlignment="Center" />
-                                            </DataTemplate>
-                                        </DataGridTemplateColumn.CellTemplate>
-                                    </DataGridTemplateColumn>
-                                    <DataGridTemplateColumn Header="CLEAR" MinWidth="92" Width="0.95*">
-                                        <DataGridTemplateColumn.CellTemplate>
-                                            <DataTemplate>
-                                                <ContentControl Content="{Binding}"
-                                                                ContentTemplate="{StaticResource ClearBadgeOrPlaceholderTemplate}"
-                                                                HorizontalContentAlignment="Left"
-                                                                VerticalContentAlignment="Center" />
-                                            </DataTemplate>
-                                        </DataGridTemplateColumn.CellTemplate>
-                                    </DataGridTemplateColumn>
-                                    <DataGridTemplateColumn Header="FLARE" MinWidth="100" Width="0.95*">
-                                        <DataGridTemplateColumn.CellTemplate>
-                                            <DataTemplate>
-                                                <ContentControl Content="{Binding}"
-                                                                ContentTemplate="{StaticResource FlareBadgeOrPlaceholderTemplate}"
-                                                                HorizontalContentAlignment="Left"
-                                                                VerticalContentAlignment="Center" />
-                                            </DataTemplate>
-                                        </DataGridTemplateColumn.CellTemplate>
-                                    </DataGridTemplateColumn>
-                                    <DataGridTextColumn ElementStyle="{StaticResource TableTextStyle}" Header="回数" Binding="{Binding PlayCountDisplay, Mode=OneWay}"
-                                                        Width="1.05*" />
-                                    <DataGridTextColumn ElementStyle="{StaticResource TableTextStyle}" Header="最終プレー" CellStyle="{StaticResource LastTableCellStyle}" HeaderStyle="{StaticResource LastTableHeaderStyle}" Binding="{Binding LastPlayedAtDisplay, Mode=OneWay}"
-                                                        Width="1.25*" />
+                                        <DataGridTemplateColumn Header="曲名" Width="*" MinWidth="100">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <Grid ToolTip="{Binding SongTitle}">
+                                                        <Grid.ColumnDefinitions><ColumnDefinition Width="4" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                                        <Border Style="{StaticResource DifficultyStripeStyle}" Width="4" Height="22" />
+                                                        <TextBlock Grid.Column="1" Margin="8,0,0,0" Text="{Binding SongTitle}" FontWeight="Bold"
+                                                                   TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+                                        <DataGridTemplateColumn Header="譜面" Width="94">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <Border Style="{StaticResource DifficultyBadgeStyle}">
+                                                            <TextBlock Text="{Binding DifficultyShortDisplay}" Style="{StaticResource DifficultyBadgeTextStyle}" />
+                                                        </Border>
+                                                        <TextBlock Text="{Binding LevelDisplay}" Style="{StaticResource ScorebookNumberStyle}" FontSize="12"
+                                                                   Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="5,0,0,0" />
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+                                        <DataGridTemplateColumn Header="SCORE / RANK" Width="128">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <StackPanel HorizontalAlignment="Left" VerticalAlignment="Center">
+                                                        <StackPanel Orientation="Horizontal">
+                                                            <TextBlock Text="{Binding BestScoreDisplay}" Style="{StaticResource ScorebookNumberStyle}" FontSize="15" FontWeight="Bold" />
+                                                            <TextBlock Text="{Binding RankDisplay}" Tag="{Binding RankBadgeGroup}" Style="{StaticResource InlineRankStyle}"
+                                                                       Margin="7,0,0,0" VerticalAlignment="Center"
+                                                                       Visibility="{Binding HasRank, Converter={StaticResource ChartBooleanVisibility}}" />
+                                                        </StackPanel>
+                                                        <ProgressBar Value="{Binding BestScore, Mode=OneWay}" Maximum="1000000"
+                                                                     Visibility="{Binding IsPlayed, Converter={StaticResource ChartBooleanVisibility}}"
+                                                                     Style="{StaticResource BestMiniScoreProgressStyle}" />
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+                                        <DataGridTextColumn Header="目標まで" Binding="{Binding GoalRemainingScoreDisplay, Mode=OneWay}" Width="124" Visibility="Collapsed"
+                                                            HeaderStyle="{StaticResource ChartNumberHeaderStyle}">
+                                            <DataGridTextColumn.ElementStyle>
+                                                <Style TargetType="TextBlock" BasedOn="{StaticResource ChartTableNumberStyle}">
+                                                    <Setter Property="Foreground" Value="{DynamicResource AccentPrimaryBrush}" />
+                                                    <Setter Property="FontSize" Value="13" />
+                                                    <Setter Property="FontWeight" Value="Bold" />
+                                                    <Setter Property="TextWrapping" Value="Wrap" />
+                                                    <Setter Property="TextTrimming" Value="None" />
+                                                </Style>
+                                            </DataGridTextColumn.ElementStyle>
+                                        </DataGridTextColumn>
+                                        <DataGridTextColumn Header="EX" Binding="{Binding BestExScoreDisplay, Mode=OneWay}" Width="62" HeaderStyle="{StaticResource ChartNumberHeaderStyle}">
+                                            <DataGridTextColumn.ElementStyle>
+                                                <Style TargetType="TextBlock" BasedOn="{StaticResource ChartTableNumberStyle}">
+                                                    <Setter Property="FontWeight" Value="SemiBold" />
+                                                </Style>
+                                            </DataGridTextColumn.ElementStyle>
+                                        </DataGridTextColumn>
+                                        <DataGridTemplateColumn Header="CLEAR" Width="94" CellTemplate="{StaticResource ChartClearLampTemplate}" />
+                                        <DataGridTemplateColumn Header="FLARE" Width="58" CellTemplate="{StaticResource ChartFlareBadgeTemplate}" />
+                                        <DataGridTextColumn Header="回数" Binding="{Binding PlayCount, Mode=OneWay, StringFormat=N0}" Width="54" HeaderStyle="{StaticResource ChartNumberHeaderStyle}"
+                                                            ElementStyle="{StaticResource ChartTableNumberStyle}" />
+                                        <DataGridTextColumn Header="最終プレー" Binding="{Binding LastPlayedAtDisplay, Mode=OneWay}" Width="104"
+                                                            ElementStyle="{StaticResource ChartTableNumberStyle}" HeaderStyle="{StaticResource ChartLastNumberHeaderStyle}" />
                                     </DataGrid.Columns>
                                 </DataGrid>
                             </Border>
                             <Border x:Name="BestEmptyStatePanel" Style="{StaticResource CardStyle}" Padding="24"
-                                    Visibility="{Binding BestEmptyStateVisibility, Mode=OneWay}">
-                                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                                    <TextBlock Text="{Binding BestEmptyStateMessage, Mode=OneWay}"
-                                               FontSize="15" FontWeight="SemiBold"
-                                               HorizontalAlignment="Center" />
-                                </StackPanel>
+                                    Visibility="{Binding BestEmptyStateVisibility}">
+                                <TextBlock Text="{Binding BestEmptyStateMessage}" FontSize="15" FontWeight="SemiBold"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
                             </Border>
                         </Grid>
                     </Grid>
                 </TabItem>
                 <TabItem x:Name="ChartDetailTab">
-                    <ScrollViewer x:Name="ChartDetailScrollViewer"
-                                  HorizontalScrollBarVisibility="Disabled"
-                                  VerticalScrollBarVisibility="Auto"
-                                  Padding="0,0,8,16">
+                    <ScrollViewer x:Name="ChartDetailScrollViewer" HorizontalScrollBarVisibility="Disabled"
+                                  VerticalScrollBarVisibility="Auto" Padding="0,0,8,12">
                         <StackPanel MinWidth="0">
-                            <Border Style="{StaticResource CardStyle}" Background="{DynamicResource HeroBackgroundBrush}" Margin="0,0,0,16">
-                                <Grid MinWidth="0">
-                                    <Grid.RowDefinitions>
-                                        <RowDefinition Height="Auto" />
-                                        <RowDefinition Height="Auto" />
-                                        <RowDefinition Height="Auto" />
-                                        <RowDefinition Height="Auto" />
-                                    </Grid.RowDefinitions>
-                                    <WrapPanel Grid.Row="1" Margin="0,7,0,0">
-                                        <Border Style="{StaticResource DifficultyBadgeStyle}"
-                                                DataContext="{Binding ChartDetailChart, Mode=OneWay}"
-                                                Margin="0,0,8,0">
-                                            <TextBlock Text="{Binding DifficultyDisplay, Mode=OneWay}"
-                                                       Style="{StaticResource DifficultyBadgeTextStyle}" />
-                                        </Border>
-                                        <TextBlock Text="{Binding ChartDetailPlayStyleDisplay, Mode=OneWay}"
-                                                   Foreground="{DynamicResource TextSecondaryBrush}"
-                                                   FontWeight="SemiBold" VerticalAlignment="Center" />
-                                        <TextBlock Text=" / " Foreground="{DynamicResource TextSecondaryBrush}"
-                                                   VerticalAlignment="Center" />
-                                        <TextBlock Text="{Binding ChartDetailLevelDisplay, Mode=OneWay}"
-                                                   Foreground="{DynamicResource TextSecondaryBrush}"
-                                                   FontWeight="SemiBold" VerticalAlignment="Center" />
-                                    </WrapPanel>
-
-                                    <Grid Grid.Row="2" Margin="0,8,0,0" MinWidth="0">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="1.25*" MinWidth="0" />
-                                            <ColumnDefinition Width="1*" MinWidth="0" />
-                                        </Grid.ColumnDefinitions>
-                                        <StackPanel Grid.Column="0" MinWidth="0" Margin="0,0,18,0">
-                                            <TextBlock TextWrapping="Wrap" Text="スコアの自己ベスト"
-                                                       ToolTip="通常スコアとEXスコアの自己ベストは、それぞれの更新日時を基準に表示しています。"
-                                                       Foreground="{DynamicResource TextSecondaryBrush}"
-                                                       FontSize="12" FontWeight="SemiBold" />
-                                            <TextBlock Text="{Binding ChartDetailBestScoreDisplay, Mode=OneWay}"
-                                                       FontFamily="Segoe UI Variable, Segoe UI" Typography.NumeralAlignment="Tabular" FontSize="46" FontWeight="SemiBold" Foreground="{DynamicResource AccentPrimaryBrush}"
-                                                       Margin="0,3,0,0" />
-                                            <TextBlock Text="{Binding ChartDetailScoreBestAtDisplay, Mode=OneWay}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,4,0,0" />
-                                            <WrapPanel Margin="0,10,0,0">
-                                                <Border Style="{StaticResource RankBadgeStyle}"
-                                                        Tag="{Binding ChartDetailRankBadgeGroup, Mode=OneWay}"
-                                                        Visibility="{Binding ChartDetailRankBadgeVisibility, Mode=OneWay}"
-                                                        Margin="0,0,8,6">
-                                                    <TextBlock Style="{StaticResource BadgeTextStyle}"
-                                                               Text="{Binding ChartDetailRankDisplay, StringFormat=RANK {0}, Mode=OneWay}" />
-                                                </Border>
-                                                <TextBlock Text="—"
-                                                           Visibility="{Binding ChartDetailRankPlaceholderVisibility, Mode=OneWay}"
-                                                           Foreground="{DynamicResource TextSecondaryBrush}"
-                                                           FontSize="12" VerticalAlignment="Center" Margin="0,0,8,6" />
-                                                <Border Style="{StaticResource ClearBadgeStyle}"
-                                                        Tag="{Binding ChartDetailClearBadgeGroup, Mode=OneWay}"
-                                                        Visibility="{Binding ChartDetailClearBadgeVisibility, Mode=OneWay}"
-                                                        Margin="0,0,8,6">
-                                                    <TextBlock Text="{Binding ChartDetailClearDisplay, Mode=OneWay}"
-                                                               Style="{StaticResource BadgeTextStyle}" />
-                                                </Border>
-                                                <TextBlock Text="—"
-                                                           Visibility="{Binding ChartDetailClearPlaceholderVisibility, Mode=OneWay}"
-                                                           Foreground="{DynamicResource TextSecondaryBrush}"
-                                                           FontSize="12" VerticalAlignment="Center" Margin="0,0,8,6" />
-                                                <Border Style="{StaticResource FlareBadgeStyle}"
-                                                        Tag="{Binding ChartDetailFlareBadgeGroup, Mode=OneWay}"
-                                                        Visibility="{Binding ChartDetailFlareBadgeVisibility, Mode=OneWay}"
-                                                        Margin="0,0,8,6">
-                                                    <TextBlock Style="{StaticResource BadgeTextStyle}"
-                                                               Text="{Binding ChartDetailFlareRankDisplay, StringFormat=FLARE {0}, Mode=OneWay}" />
-                                                </Border>
-                                                <TextBlock Text="—"
-                                                           Visibility="{Binding ChartDetailFlarePlaceholderVisibility, Mode=OneWay}"
-                                                           Foreground="{DynamicResource TextSecondaryBrush}"
-                                                           FontSize="12" VerticalAlignment="Center" Margin="0,0,8,6" />
-                                            </WrapPanel>
-                                        </StackPanel>
-
-                                        <StackPanel Grid.Column="1">
-                                            <TextBlock Text="EX SCOREの自己ベスト" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
-                                            <TextBlock Text="{Binding ChartDetailBestExScoreDisplay, Mode=OneWay}" FontFamily="Segoe UI Variable, Segoe UI" FontSize="34" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,6,0,0" />
-                                            <TextBlock Text="{Binding ChartDetailExScoreBestAtDisplay, Mode=OneWay}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,8,0,0" />
-                                            <WrapPanel Margin="0,16,0,0">
-                                                <TextBlock Text="プレー回数" Style="{StaticResource ScorebookCaptionStyle}" Margin="0,0,8,0" />
-                                                <TextBlock Text="{Binding ChartDetailPlayCountDisplay, Mode=OneWay}" FontWeight="SemiBold" Margin="0,0,16,0" />
-                                                <TextBlock Text="フルコンボ回数" Style="{StaticResource ScorebookCaptionStyle}" Margin="0,0,8,0" />
-                                                <TextBlock Text="{Binding ChartDetailFullComboCountDisplay, Mode=OneWay}" FontWeight="SemiBold" />
-                                            </WrapPanel>
-                                        </StackPanel>
-                                    </Grid>
+                            <Border x:Name="ChartDetailTitleCard" Style="{StaticResource CardStyle}" CornerRadius="12" Padding="12" Margin="0,0,0,10">
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="5" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                    <Border Style="{StaticResource DifficultyStripeStyle}" DataContext="{Binding ChartDetailChart}" Width="5" />
+                                    <StackPanel Grid.Column="1" Margin="12,0,0,0">
+                                        <TextBlock x:Name="ChartDetailTitleText" Text="{Binding ChartDetailSongTitle}" FontSize="22" FontWeight="Bold"
+                                                   TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                        <WrapPanel Margin="0,6,0,0">
+                                            <Border Style="{StaticResource DifficultyBadgeStyle}" DataContext="{Binding ChartDetailChart}" Margin="0,0,8,0">
+                                                <TextBlock Text="{Binding DifficultyDisplay}" Style="{StaticResource DifficultyBadgeTextStyle}" />
+                                            </Border>
+                                            <TextBlock Text="{Binding ChartDetailChartMetadata}" Style="{StaticResource ScorebookNumberStyle}" FontSize="13"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                                        </WrapPanel>
+                                    </StackPanel>
                                 </Grid>
                             </Border>
 
-                            <Border Style="{StaticResource CardStyle}" Padding="0" Margin="0,0,0,16">
-                                <StackPanel>
-                                    <StackPanel Margin="16,12,16,0">
-                                        <TextBlock Text="スコアの変化" FontSize="16" FontWeight="Bold" />
-                                        <TextBlock Text="グラフは直近100回分"
-                                                   Foreground="{DynamicResource TextSecondaryBrush}"
-                                                   FontSize="12" Margin="0,3,0,0" />
-                                    </StackPanel>
-                                    <Grid Margin="16,12,16,16" MinWidth="0">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*" MinWidth="0" />
-                                            <ColumnDefinition Width="250" MinWidth="210" />
-                                        </Grid.ColumnDefinitions>
-                                        <StackPanel Grid.Column="0" MinWidth="0" Margin="0,0,18,0">
-                                            <WrapPanel Background="{DynamicResource SegmentBackgroundBrush}"
-                                                        HorizontalAlignment="Left" Margin="0,0,0,8">
-                                                <Button x:Name="ChartDetailAllPlaysButton" Content="全プレー" TabIndex="101"
-                                                        Tag="Selected" Style="{StaticResource BestStyleButtonStyle}"
-                                                        Click="ChartDetailGraphMode_Click" />
-                                                <Button x:Name="ChartDetailBestProgressionButton" Content="更新したプレーだけ" TabIndex="102"
-                                                        Tag="" Style="{StaticResource BestStyleButtonStyle}"
-                                                        Click="ChartDetailGraphMode_Click" />
+                            <Border Style="{StaticResource CardStyle}" CornerRadius="12" Visibility="{Binding ChartDetailEmptyVisibility}">
+                                <TextBlock Text="{DynamicResource 未プレーのため、記録・推移・履歴はありません。}" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource TextSecondaryBrush}" TextAlignment="Center" Margin="0,12" />
+                            </Border>
+
+                            <StackPanel Visibility="{Binding ChartDetailPlayVisibility}">
+                                <Grid x:Name="ChartDetailKpiGrid" Margin="0,0,0,10">
+                                    <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition /><ColumnDefinition Width="1.4*" /></Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                                    <Border x:Name="ChartDetailScoreCard" Style="{StaticResource CardStyle}" CornerRadius="12" Padding="12" Margin="0,0,8,0">
+                                        <StackPanel>
+                                            <TextBlock Text="{DynamicResource スコアの自己ベスト}" Style="{StaticResource ScorebookCaptionStyle}" TextWrapping="Wrap" />
+                                            <WrapPanel Margin="0,4,0,0">
+                                                <TextBlock x:Name="ChartDetailScoreValue" Text="{Binding ChartDetailBestScoreDisplay}" Style="{StaticResource ScorebookDisplayNumberStyle}" FontSize="36" />
+                                                <TextBlock Text="{Binding ChartDetailRankDisplay}" Tag="{Binding ChartDetailRankBadgeGroup}" Style="{StaticResource InlineRankStyle}" Visibility="{Binding ChartDetailRankBadgeVisibility}" FontSize="20" VerticalAlignment="Center" Margin="8,0,0,0" />
                                             </WrapPanel>
-                                            <WrapPanel Margin="0,0,0,4">
-                                                <TextBlock Text="● 通常スコア" Foreground="{DynamicResource AccentPrimaryBrush}"
-                                                           FontSize="12" FontWeight="SemiBold" Margin="0,0,14,0" />
-                                                <TextBlock Text="● 自己ベスト更新" Foreground="{DynamicResource GraphBestBrush}"
-                                                           FontSize="12" FontWeight="SemiBold" />
-                                            </WrapPanel>
-                                            <Grid MinWidth="0">
-                                                <Canvas x:Name="ChartDetailGraphCanvas" Height="190"
-                                                        Background="{DynamicResource GraphBackgroundBrush}"
-                                                        SizeChanged="ChartDetailGraphCanvas_SizeChanged" />
-                                                <TextBlock Text="未プレーのため、保存済みプレーはありません。"
-                                                           Visibility="{Binding ChartDetailEmptyVisibility}"
-                                                           Foreground="{DynamicResource TextSecondaryBrush}"
-                                                           HorizontalAlignment="Center" VerticalAlignment="Center"
-                                                           TextWrapping="Wrap" />
-                                                <TextBlock Text="{Binding ChartDetailBestProgressionEmptyMessage, Mode=OneWay}"
-                                                           Visibility="{Binding ChartDetailBestProgressionEmptyVisibility, Mode=OneWay}"
-                                                           Foreground="{DynamicResource TextSecondaryBrush}"
-                                                           HorizontalAlignment="Center" VerticalAlignment="Center"
-                                                           TextWrapping="Wrap" />
-                                            </Grid>
+                                            <TextBlock Text="{Binding ChartDetailScoreBestAtDisplay}" Style="{StaticResource ChartSecondaryNumberStyle}" TextWrapping="Wrap" />
                                         </StackPanel>
+                                    </Border>
+                                    <Border x:Name="ChartDetailExCard" Grid.Column="1" Style="{StaticResource CardStyle}" CornerRadius="12" Padding="12" Margin="0,0,8,0">
+                                        <StackPanel>
+                                            <TextBlock Text="{DynamicResource EX SCOREの自己ベスト}" Style="{StaticResource ScorebookCaptionStyle}" TextWrapping="Wrap" />
+                                            <TextBlock x:Name="ChartDetailExValue" Text="{Binding ChartDetailBestExScoreDisplay}" Style="{StaticResource ScorebookDisplayNumberStyle}"
+                                                       FontSize="30" Margin="0,4,0,0" />
+                                            <TextBlock Text="{Binding ChartDetailExScoreBestAtDisplay}" Style="{StaticResource ChartSecondaryNumberStyle}" TextWrapping="Wrap" />
+                                            <WrapPanel Margin="0,6,0,0">
+                                                <ContentControl Content="{Binding ChartDetailChart}" ContentTemplate="{StaticResource ChartClearLampTemplate}" Margin="0,0,6,0" />
+                                                <ContentControl Content="{Binding ChartDetailChart}" ContentTemplate="{StaticResource ChartCardFlareBadgeTemplate}" />
+                                            </WrapPanel>
+                                        </StackPanel>
+                                    </Border>
+                                    <Border x:Name="ChartDetailLatestCard" Grid.Column="2" Style="{StaticResource CardStyle}" CornerRadius="12" Padding="12">
+                                        <StackPanel>
+                                            <TextBlock Text="{DynamicResource 最新プレーと統計}" Style="{StaticResource ScorebookCaptionStyle}" />
+                                            <WrapPanel Margin="0,3,0,0">
+                                                <TextBlock Text="{DynamicResource プレー回数}" Style="{StaticResource ScorebookCaptionStyle}" Margin="0,0,5,0" VerticalAlignment="Center" />
+                                                <TextBlock Text="{Binding ChartDetailTotalCount, StringFormat=N0}" Style="{StaticResource ScorebookNumberStyle}" Margin="0,0,12,0" />
+                                                <TextBlock Text="{DynamicResource フルコンボ回数}" Style="{StaticResource ScorebookCaptionStyle}" Margin="0,0,5,0" VerticalAlignment="Center" />
+                                                <TextBlock Text="{Binding ChartDetailFullComboCount, StringFormat=N0}" Style="{StaticResource ScorebookNumberStyle}" />
+                                            </WrapPanel>
+                                            <Border Height="1" Background="{DynamicResource BorderDefaultBrush}" Margin="0,7,0,7" />
+                                            <TextBlock Text="{Binding ChartDetailLatestPlay.Play.PlayedAtDisplay}" Style="{StaticResource ChartSecondaryNumberStyle}" />
+                                            <WrapPanel Margin="0,4,0,0">
+                                                <TextBlock Text="{Binding ChartDetailLatestPlay.ScoreDisplay}" Style="{StaticResource ScorebookNumberStyle}" FontWeight="Bold" VerticalAlignment="Center" />
+                                                <TextBlock Text="{Binding ChartDetailLatestPlay.RankDisplay}" Tag="{Binding ChartDetailLatestPlay.RankBadgeGroup}" Style="{StaticResource InlineRankStyle}" Margin="6,0,12,0" VerticalAlignment="Center" />
+                                                <TextBlock Text="EX" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,4,0" VerticalAlignment="Center" />
+                                                <TextBlock Text="{Binding ChartDetailLatestPlay.ExScoreDisplay}" Style="{StaticResource ScorebookNumberStyle}" Margin="0,0,8,0" VerticalAlignment="Center" />
+                                                <ContentControl Content="{Binding ChartDetailLatestPlay}" ContentTemplate="{StaticResource ChartClearLampTemplate}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                                <ContentControl Content="{Binding ChartDetailLatestPlay}" ContentTemplate="{StaticResource ChartCardFlareBadgeTemplate}" VerticalAlignment="Center" />
+                                            </WrapPanel>
+                                            <TextBlock Text="{DynamicResource プレー前の自己ベストとの差}" Style="{StaticResource ScorebookCaptionStyle}" Margin="0,6,0,3" TextWrapping="Wrap" />
+                                            <WrapPanel>
+                                                    <Border Style="{StaticResource HomeDeltaChipStyle}" Tag="{Binding ChartDetailLatestPlay.ScoreBestDeltaGroup}" Margin="0,0,6,4">
+                                                        <StackPanel Orientation="Horizontal">
+                                                            <TextBlock Text="SCORE" Margin="0,0,5,0" />
+                                                            <TextBlock Text="{Binding ChartDetailLatestPlay.ScoreBestDeltaDisplay}" Typography.NumeralAlignment="Tabular" />
+                                                        </StackPanel>
+                                                    </Border>
+                                                    <Border Style="{StaticResource HomeDeltaChipStyle}" Tag="{Binding ChartDetailLatestPlay.ExScoreBestDeltaGroup}" Margin="0,0,0,4">
+                                                        <StackPanel Orientation="Horizontal">
+                                                            <TextBlock Text="EX" Margin="0,0,5,0" />
+                                                            <TextBlock Text="{Binding ChartDetailLatestPlay.ExScoreBestDeltaDisplay}" Typography.NumeralAlignment="Tabular" />
+                                                        </StackPanel>
+                                                    </Border>
+                                            </WrapPanel>
+                                        </StackPanel>
+                                    </Border>
+                                </Grid>
 
-                                        <Border Grid.Column="1"
-                                                Background="Transparent"
-                                                BorderBrush="{DynamicResource BorderDefaultBrush}"
-                                                BorderThickness="1" CornerRadius="6" Padding="{DynamicResource PanelPadding}"
-                                                VerticalAlignment="Top"
-                                                Visibility="{Binding ChartDetailPlayVisibility}">
-                                            <StackPanel MinWidth="0">
-                                                <Grid>
-                                                    <Grid.ColumnDefinitions>
-                                                        <ColumnDefinition Width="*" />
-                                                        <ColumnDefinition Width="Auto" />
-                                                    </Grid.ColumnDefinitions>
-                                                    <TextBlock Text="最新プレー" FontWeight="Bold" />
-                                                    <TextBlock Grid.Column="1"
-                                                               Text="{Binding ChartDetailLatestPlay.Play.PlayedAtDisplay, Mode=OneWay}"
-                                                               Foreground="{DynamicResource TextSecondaryBrush}"
-                                                               FontSize="12" TextWrapping="Wrap" TextAlignment="Right" />
-                                                </Grid>
-                                                <TextBlock Text="{Binding ChartDetailLatestPlay.ScoreDisplay, Mode=OneWay}"
-                                                           FontFamily="Segoe UI Variable, Segoe UI" Typography.NumeralAlignment="Tabular" FontSize="32" FontWeight="Bold"
-                                                           Margin="0,12,0,0" />
-                                                <WrapPanel Margin="0,4,0,0">
-                                                    <TextBlock Text="EX SCORE " Foreground="{DynamicResource TextSecondaryBrush}"
-                                                               FontSize="12" FontWeight="SemiBold" />
-                                                    <TextBlock Text="{Binding ChartDetailLatestPlay.ExScoreDisplay, Mode=OneWay}"
-                                                               FontFamily="Segoe UI Variable, Segoe UI" Typography.NumeralAlignment="Tabular" FontWeight="Bold" />
+                                <Border Style="{StaticResource CardStyle}" CornerRadius="12" Padding="12" Margin="0,0,0,10">
+                                    <StackPanel>
+                                        <DockPanel Margin="0,0,0,8">
+                                            <Border DockPanel.Dock="Right" Background="{DynamicResource SegmentBackgroundBrush}" CornerRadius="7" Padding="3"
+                                                    VerticalAlignment="Center">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <Button x:Name="ChartDetailAllPlaysButton" Content="{DynamicResource 全プレー}" TabIndex="101" Tag="Selected"
+                                                            Style="{StaticResource BestSegmentButtonStyle}" Click="ChartDetailGraphMode_Click" />
+                                                    <Button x:Name="ChartDetailBestProgressionButton" Content="{DynamicResource 更新したプレーだけ}" TabIndex="102"
+                                                            Style="{StaticResource BestSegmentButtonStyle}" Click="ChartDetailGraphMode_Click" />
+                                                </StackPanel>
+                                            </Border>
+                                            <StackPanel>
+                                                <TextBlock Text="{DynamicResource スコアの変化}" Style="{StaticResource ScorebookSectionTitleStyle}" />
+                                                <WrapPanel Margin="0,2,0,0">
+                                                    <TextBlock Text="{DynamicResource グラフは直近100回分}" Style="{StaticResource ScorebookCaptionStyle}"
+                                                               Typography.NumeralAlignment="Tabular" Margin="0,0,12,0" />
+                                                    <TextBlock Text="{DynamicResource ● 通常スコア}" Style="{StaticResource ScorebookCaptionStyle}"
+                                                               Foreground="{DynamicResource AccentPrimaryBrush}" Margin="0,0,12,0" />
+                                                    <TextBlock Text="{DynamicResource ● 自己ベスト更新}" Style="{StaticResource ScorebookCaptionStyle}"
+                                                               Foreground="{DynamicResource GraphBestBrush}" />
                                                 </WrapPanel>
-                                                <WrapPanel Margin="0,10,0,0">
-                                                    <ContentControl Content="{Binding ChartDetailLatestPlay, Mode=OneWay}"
-                                                                    ContentTemplate="{StaticResource RankBadgeOrPlaceholderTemplate}"
-                                                                    Margin="0,0,6,5"
-                                                                    HorizontalContentAlignment="Left"
-                                                                    VerticalContentAlignment="Center" />
-                                                    <ContentControl Content="{Binding ChartDetailLatestPlay, Mode=OneWay}"
-                                                                    ContentTemplate="{StaticResource ClearBadgeOrPlaceholderTemplate}"
-                                                                    Margin="0,0,6,5"
-                                                                    HorizontalContentAlignment="Left"
-                                                                    VerticalContentAlignment="Center" />
-                                                    <ContentControl Content="{Binding ChartDetailLatestPlay, Mode=OneWay}"
-                                                                    ContentTemplate="{StaticResource FlareBadgeOrPlaceholderTemplate}"
-                                                                    Margin="0,0,0,5" />
-                                                </WrapPanel>
-                                                <Border BorderBrush="{DynamicResource BorderDefaultBrush}"
-                                                        BorderThickness="0,1,0,0" Padding="0,10,0,0"
-                                                        Margin="0,8,0,0">
-                                                    <StackPanel>
-                                                        <TextBlock Text="プレー前の自己ベストとの差" Style="{StaticResource ScorebookCaptionStyle}" TextWrapping="Wrap" Margin="0,0,0,6" />
-                                                        <Grid Margin="0,0,0,6">
-                                                            <Grid.ColumnDefinitions>
-                                                                <ColumnDefinition Width="*" />
-                                                                <ColumnDefinition Width="Auto" />
-                                                            </Grid.ColumnDefinitions>
-                                                            <TextBlock Text="SCORE" Margin="0,0,8,0" Foreground="{DynamicResource TextSecondaryBrush}"
-                                                                       FontSize="12" FontWeight="SemiBold" />
-                                                            <TextBlock Grid.Column="1"
-                                                                       Text="{Binding ChartDetailLatestPlay.ScoreBestDeltaDisplay, Mode=OneWay}"
-                                                                       Style="{StaticResource HomeDeltaTextStyle}"
-                                                                       Tag="{Binding ChartDetailLatestPlay.ScoreBestDeltaGroup, Mode=OneWay}" />
-                                                        </Grid>
-                                                        <Grid>
-                                                            <Grid.ColumnDefinitions>
-                                                                <ColumnDefinition Width="*" />
-                                                                <ColumnDefinition Width="Auto" />
-                                                            </Grid.ColumnDefinitions>
-                                                            <TextBlock Text="EX SCORE" TextWrapping="Wrap" Margin="0,0,8,0" Foreground="{DynamicResource TextSecondaryBrush}"
-                                                                       FontSize="12" FontWeight="SemiBold" />
-                                                            <TextBlock Grid.Column="1"
-                                                                       Text="{Binding ChartDetailLatestPlay.ExScoreBestDeltaDisplay, Mode=OneWay}"
-                                                                       Style="{StaticResource HomeDeltaTextStyle}"
-                                                                       Tag="{Binding ChartDetailLatestPlay.ExScoreBestDeltaGroup, Mode=OneWay}" />
-                                                        </Grid>
-                                                    </StackPanel>
-                                                </Border>
                                             </StackPanel>
-                                        </Border>
-                                    </Grid>
-                                </StackPanel>
-                            </Border>
-
-                            <Border Style="{StaticResource CardStyle}" Padding="0">
-                                <StackPanel>
-                                    <StackPanel Margin="16,12,16,8">
-                                        <TextBlock Text="プレー履歴" FontSize="16" FontWeight="Bold" /><TextBlock Text="差はプレー前の自己ベストとの比較" Style="{StaticResource ScorebookCaptionStyle}" TextWrapping="Wrap" Margin="0,4,0,0" />
-                                        <TextBlock Foreground="{DynamicResource TextSecondaryBrush}"
-                                                   FontSize="12" Margin="0,3,0,0">
-                                            <Run Text="表示中のプレー " />
-                                            <Run Text="{Binding ChartDetailHistoryLoadMoreHintDisplay, Mode=OneWay}" />
-                                        </TextBlock>
+                                        </DockPanel>
+                                        <Grid>
+                                            <Canvas x:Name="ChartDetailGraphCanvas" Height="162" ClipToBounds="True"
+                                                    Background="{DynamicResource GraphBackgroundBrush}" SizeChanged="ChartDetailGraphCanvas_SizeChanged" />
+                                            <TextBlock Text="{Binding ChartDetailBestProgressionEmptyMessage}"
+                                                       Visibility="{Binding ChartDetailBestProgressionEmptyVisibility}" Foreground="{DynamicResource TextSecondaryBrush}"
+                                                       HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                        </Grid>
                                     </StackPanel>
-                                    <TextBlock Text="未プレーのため、記録・推移・履歴はありません。"
-                                               Visibility="{Binding ChartDetailEmptyVisibility}"
-                                               Foreground="{DynamicResource TextSecondaryBrush}"
-                                               Margin="18,0,18,18" TextWrapping="Wrap" />
-                                    <DataGrid TabIndex="103" ItemsSource="{Binding ChartDetailHistory, Mode=OneWay}"
-                                              Visibility="{Binding ChartDetailPlayVisibility, Mode=OneWay}"
-                                              RowHeight="50" ColumnHeaderHeight="38"
-                                              ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                                              ScrollViewer.VerticalScrollBarVisibility="Disabled"
-                                              Style="{StaticResource ViewerDataGridStyle}">
-                                        <DataGrid.Columns>
-                                            <DataGridTextColumn Header="日時"
-                                                                Binding="{Binding Play.PlayedAtDisplay, Mode=OneWay}"
-                                                                Width="1.6*"><DataGridTextColumn.ElementStyle><Style TargetType="TextBlock" BasedOn="{StaticResource TableTextStyle}"><Setter Property="TextWrapping" Value="Wrap" /><Setter Property="ToolTip" Value="{Binding Play.PlayedAtDisplay}" /></Style></DataGridTextColumn.ElementStyle></DataGridTextColumn>
-                                            <DataGridTextColumn ElementStyle="{StaticResource TableTextStyle}" Header="SCORE"
-                                                                Binding="{Binding ScoreDisplay, Mode=OneWay}"
-                                                                Width="1*" />
-                                            <DataGridTextColumn ElementStyle="{StaticResource TableTextStyle}" Header="EX SCORE"
-                                                                Binding="{Binding ExScoreDisplay, Mode=OneWay}"
-                                                                Width="1*" />
-                                            <DataGridTemplateColumn Header="RANK" MinWidth="74" Width="0.85*">
-                                                <DataGridTemplateColumn.CellTemplate>
-                                                    <DataTemplate>
-                                                        <ContentControl Content="{Binding}"
-                                                                        ContentTemplate="{StaticResource RankBadgeOrPlaceholderTemplate}"
-                                                                        HorizontalContentAlignment="Left"
-                                                                        VerticalContentAlignment="Center" />
-                                                    </DataTemplate>
-                                                </DataGridTemplateColumn.CellTemplate>
-                                            </DataGridTemplateColumn>
-                                            <DataGridTemplateColumn Header="CLEAR" MinWidth="92" Width="0.9*">
-                                                <DataGridTemplateColumn.CellTemplate>
-                                                    <DataTemplate>
-                                                        <ContentControl Content="{Binding}"
-                                                                        ContentTemplate="{StaticResource ClearBadgeOrPlaceholderTemplate}"
-                                                                        HorizontalContentAlignment="Left"
-                                                                        VerticalContentAlignment="Center" />
-                                                    </DataTemplate>
-                                                </DataGridTemplateColumn.CellTemplate>
-                                            </DataGridTemplateColumn>
-                                            <DataGridTemplateColumn Header="FLARE" MinWidth="100" Width="1*">
-                                                <DataGridTemplateColumn.CellTemplate>
-                                                    <DataTemplate>
-                                                        <ContentControl Content="{Binding}"
-                                                                        ContentTemplate="{StaticResource FlareBadgeOrPlaceholderTemplate}"
-                                                                        HorizontalContentAlignment="Left"
-                                                                        VerticalContentAlignment="Center" />
-                                                    </DataTemplate>
-                                                </DataGridTemplateColumn.CellTemplate>
-                                            </DataGridTemplateColumn>
-                                            <DataGridTemplateColumn Header="SCORE差" Width="1.1*">
-                                                <DataGridTemplateColumn.CellTemplate>
-                                                    <DataTemplate>
-                                                        <TextBlock Text="{Binding ScoreBestDeltaDisplay, Mode=OneWay}"
-                                                                   Style="{StaticResource HomeDeltaTextStyle}"
-                                                                   Tag="{Binding ScoreBestDeltaGroup, Mode=OneWay}"
-                                                                   TextWrapping="Wrap" />
-                                                    </DataTemplate>
-                                                </DataGridTemplateColumn.CellTemplate>
-                                            </DataGridTemplateColumn>
-                                            <DataGridTemplateColumn Header="EX差" Width="1.1*" CellStyle="{StaticResource LastTableCellStyle}" HeaderStyle="{StaticResource LastTableHeaderStyle}">
-                                                <DataGridTemplateColumn.CellTemplate>
-                                                    <DataTemplate>
-                                                        <TextBlock Text="{Binding ExScoreBestDeltaDisplay, Mode=OneWay}"
-                                                                   Style="{StaticResource HomeDeltaTextStyle}"
-                                                                   Tag="{Binding ExScoreBestDeltaGroup, Mode=OneWay}"
-                                                                   TextWrapping="Wrap" />
-                                                    </DataTemplate>
-                                                </DataGridTemplateColumn.CellTemplate>
-                                            </DataGridTemplateColumn>
-                                        </DataGrid.Columns>
-                                    </DataGrid>
-                                    <StackPanel Orientation="Horizontal"
-                                                Margin="16,10,16,12"
-                                                Visibility="{Binding ChartDetailPlayVisibility, Mode=OneWay}">
-                                        <Button Content="続きを見る" TabIndex="104"
-                                                Style="{StaticResource HomeSectionLinkStyle}"
-                                                Visibility="{Binding ChartDetailLoadMoreVisibility, Mode=OneWay}"
+                                </Border>
+
+                                <Border Style="{StaticResource CardStyle}" CornerRadius="12" Padding="0">
+                                    <StackPanel>
+                                        <DockPanel Margin="12,10,12,8">
+                                            <TextBlock DockPanel.Dock="Right" Text="{Binding ChartDetailHistoryRangeDisplay}"
+                                                       Style="{StaticResource ScorebookNumberStyle}" Margin="8,0,0,0"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                                            <StackPanel>
+                                                <TextBlock Text="{DynamicResource プレー履歴}" Style="{StaticResource ScorebookSectionTitleStyle}" />
+                                                <TextBlock Text="{DynamicResource 差はプレー前の自己ベストとの比較}" Style="{StaticResource ScorebookCaptionStyle}" TextWrapping="Wrap" Margin="0,3,0,0" />
+                                            </StackPanel>
+                                        </DockPanel>
+                                        <DataGrid x:Name="ChartDetailHistoryGrid" TabIndex="103" ItemsSource="{Binding ChartDetailHistory}"
+                                                  RowHeight="38" ColumnHeaderHeight="32" CanUserSortColumns="False"
+                                                  PreviewMouseWheel="ChartDetailHistoryGrid_PreviewMouseWheel"
+                                                  ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                                                  Style="{StaticResource ViewerDataGridStyle}">
+                                            <DataGrid.Columns>
+                                                <DataGridTextColumn Header="日時" Binding="{Binding Play.PlayedAtDisplay, Mode=OneWay}" Width="1.65*">
+                                                    <DataGridTextColumn.ElementStyle>
+                                                        <Style TargetType="TextBlock" BasedOn="{StaticResource ChartSecondaryNumberStyle}">
+                                                            <Setter Property="TextWrapping" Value="Wrap" />
+                                                            <Setter Property="VerticalAlignment" Value="Center" />
+                                                            <Setter Property="ToolTip" Value="{Binding Play.PlayedAtDisplay}" />
+                                                        </Style>
+                                                    </DataGridTextColumn.ElementStyle>
+                                                </DataGridTextColumn>
+                                                <DataGridTemplateColumn Header="SCORE / RANK" Width="1.2*">
+                                                    <DataGridTemplateColumn.CellTemplate>
+                                                        <DataTemplate>
+                                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                                <TextBlock Text="{Binding ScoreDisplay}" Style="{StaticResource ScorebookNumberStyle}" FontSize="14" FontWeight="Bold" />
+                                                                <TextBlock Text="{Binding RankDisplay}" Tag="{Binding RankBadgeGroup}" Style="{StaticResource InlineRankStyle}" Margin="7,0,0,0" VerticalAlignment="Center" Visibility="{Binding HasRank, Converter={StaticResource ChartBooleanVisibility}}" />
+                                                            </StackPanel>
+                                                        </DataTemplate>
+                                                    </DataGridTemplateColumn.CellTemplate>
+                                                </DataGridTemplateColumn>
+                                                <DataGridTextColumn Header="EX SCORE" Binding="{Binding ExScoreDisplay, Mode=OneWay}" Width="0.9*"
+                                                                    HeaderStyle="{StaticResource ChartNumberHeaderStyle}">
+                                                    <DataGridTextColumn.ElementStyle>
+                                                        <Style TargetType="TextBlock" BasedOn="{StaticResource ChartTableNumberStyle}">
+                                                            <Setter Property="FontSize" Value="13" />
+                                                        </Style>
+                                                    </DataGridTextColumn.ElementStyle>
+                                                </DataGridTextColumn>
+                                                <DataGridTemplateColumn Header="CLEAR" Width="0.85*" MinWidth="94" CellTemplate="{StaticResource ChartClearLampTemplate}" />
+                                                <DataGridTemplateColumn Header="FLARE" Width="0.7*" CellTemplate="{StaticResource ChartFlareBadgeTemplate}" />
+                                                <DataGridTemplateColumn Header="SCORE差" Width="1.05*" HeaderStyle="{StaticResource ChartNumberHeaderStyle}">
+                                                    <DataGridTemplateColumn.CellTemplate>
+                                                        <DataTemplate>
+                                                            <TextBlock Text="{Binding ScoreBestDeltaDisplay}" Tag="{Binding ScoreBestDeltaGroup}"
+                                                                       Style="{StaticResource HomeDeltaTextStyle}" FontSize="12" TextAlignment="Right" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                                        </DataTemplate>
+                                                    </DataGridTemplateColumn.CellTemplate>
+                                                </DataGridTemplateColumn>
+                                                <DataGridTemplateColumn Header="EX差" Width="0.95*" CellStyle="{StaticResource LastTableCellStyle}" HeaderStyle="{StaticResource ChartLastNumberHeaderStyle}">
+                                                    <DataGridTemplateColumn.CellTemplate>
+                                                        <DataTemplate>
+                                                            <TextBlock Text="{Binding ExScoreBestDeltaDisplay}" Tag="{Binding ExScoreBestDeltaGroup}"
+                                                                       Style="{StaticResource HomeDeltaTextStyle}" FontSize="12" TextAlignment="Right" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                                        </DataTemplate>
+                                                    </DataGridTemplateColumn.CellTemplate>
+                                                </DataGridTemplateColumn>
+                                            </DataGrid.Columns>
+                                        </DataGrid>
+                                        <Button Content="{DynamicResource 続きを見る}" TabIndex="104" HorizontalAlignment="Left" Margin="12,8,0,10"
+                                                Style="{StaticResource HomeSectionLinkStyle}" Visibility="{Binding ChartDetailLoadMoreVisibility}"
                                                 Click="ChartDetailLoadMore_Click" />
-
                                     </StackPanel>
-                                </StackPanel>
-                            </Border>
+                                </Border>
+                            </StackPanel>
                         </StackPanel>
                     </ScrollViewer>
                 </TabItem>

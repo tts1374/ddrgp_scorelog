@@ -120,6 +120,20 @@
     <SolidColorBrush x:Key="DeltaFirstBackgroundBrush" Color="#1B2537" />
     <SolidColorBrush x:Key="DeltaFirstBorderBrush" Color="#2A3749" />
     <SolidColorBrush x:Key="DeltaFirstTextBrush" Color="#94A3B8" />
+    <SolidColorBrush x:Key="BestAttainmentAaaBrush" Color="#F3BC55" />
+    <SolidColorBrush x:Key="BestAttainmentAaBandBrush" Color="#50C69C" />
+    <SolidColorBrush x:Key="BestAttainmentAOrLowerBrush" Color="#63AEE6" />
+    <SolidColorBrush x:Key="BestAttainmentUnrecordedBrush" Color="#45536A" />
+    <SolidColorBrush x:Key="BestScoreProgressBrush" Color="#609C84" />
+    <SolidColorBrush x:Key="GraphRankBoundaryBrush" Color="#879BB1" />
+    <LinearGradientBrush x:Key="GraphScoreAreaBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#4260A5FA" Offset="0" />
+        <GradientStop Color="#0460A5FA" Offset="1" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="GraphBestAreaBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#424AD17A" Offset="0" />
+        <GradientStop Color="#044AD17A" Offset="1" />
+    </LinearGradientBrush>
     <SolidColorBrush x:Key="GraphBestBrush" Color="#4AD17A" />
     <SolidColorBrush x:Key="GraphBackgroundBrush" Color="#141C2A" />
     <SolidColorBrush x:Key="GraphMarkerOutlineBrush" Color="#141C2A" />
