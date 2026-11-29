@@ -53,22 +53,26 @@ beforeEach(async () => {
 });
 
 describe("Public Player API", () => {
-  it("uses updated song category for saved GP Best in Overview and Flare endpoints", async () => {
+  it("uses the master category for GP songs in the public summary, bests and Flare Skill", async () => {
     await env.DB.prepare("UPDATE songs SET version='DDR GRAND PRIX',flare_category=NULL WHERE song_id='song_c'").run();
     const route = `/api/v1/public/players/${publicPlayerId}`;
     const before = await (await get(`${route}/flare-skill?style=SP`)).json<{ total: number }>();
+    const bestsRoute = `${route}/bests?style=SP&mode=version&version=DDR%20GRAND%20PRIX`;
+    expect(await (await get(bestsRoute)).json()).toMatchObject({
+      items: [{ chart_id: "chart_c", version: "DDR GRAND PRIX", flare_category: null }],
+    });
     await env.DB.prepare("UPDATE songs SET flare_category='CLASSIC' WHERE song_id='song_c'").run();
     const after = await (await get(`${route}/flare-skill?style=SP`)).json<{ total: number; categories: { category: string; total: number }[] }>();
     expect(after.total - before.total).toBe(1040);
     expect(after.categories.find((row) => row.category === "CLASSIC")?.total).toBe(1040);
-    const overview = await (await get(route)).json<{ styles: { SP: { flare_skill: { total: number } } } }>();
-    expect(overview.styles.SP.flare_skill.total).toBe(after.total);
-    const song = await env.DB.prepare("SELECT version FROM songs WHERE song_id='song_c'").first<{version:string}>();
-    expect(song?.version).toBe("DDR GRAND PRIX");
+    expect(await (await get(route)).json()).toMatchObject({ styles: { SP: { flare_skill: { total: after.total } } } });
+    expect(await (await get(bestsRoute)).json()).toMatchObject({
+      items: [{ chart_id: "chart_c", version: "DDR GRAND PRIX", flare_category: "CLASSIC" }],
+    });
     const dp = await (await get(`${route}/flare-skill?style=DP`)).json<{ total: number }>();
     expect(dp.total).toBe(0);
   });
-  it("returns Overview without internal identity and uses public_bests_updated_at", async () => {
+  it("returns the public summary without internal identity and uses public_bests_updated_at", async () => {
     const response = await get(`/api/v1/public/players/${publicPlayerId}`);
     expect(response.status).toBe(200);
     expect(response.headers.get("Cache-Control")).toBe("no-store");
@@ -83,11 +87,42 @@ describe("Public Player API", () => {
       styles: {
         SP: {
           published_best_count: 3,
+          aaa_count: 2,
+          fc_plus_count: 3,
           active_chart_count: 3,
           active_published_best_count: 2,
         },
+        DP: { published_best_count: 0, aaa_count: 0, fc_plus_count: 0 },
       },
     });
+  });
+
+  it("uses score thresholds for active level buckets and includes removed bests only in banner counts", async () => {
+    await env.DB.batch([
+      env.DB.prepare(`INSERT INTO charts (chart_id, song_id, play_style, difficulty, level, is_removed) VALUES
+        ('chart_high_aa', 'song_a', 'SINGLE', 'CHALLENGE', 17, 0),
+        ('chart_low_aa', 'song_b', 'SINGLE', 'DIFFICULT', 17, 0),
+        ('chart_a_below', 'song_b', 'SINGLE', 'EXPERT', 17, 0)`),
+      env.DB.prepare(`INSERT INTO player_chart_bests
+        (player_id, chart_id, best_score, best_ex_score, best_clear_type, best_flare_rank, updated_at) VALUES
+        (?1, 'chart_high_aa', 989999, 1500, 'GFC', NULL, '2026-09-21T01:00:00.000Z'),
+        (?1, 'chart_low_aa', 890000, 1200, 'CLEAR', NULL, '2026-09-21T01:00:00.000Z'),
+        (?1, 'chart_a_below', 889999, 1200, 'FAILED', NULL, '2026-09-21T01:00:00.000Z')`).bind(playerId),
+    ]);
+    const response = await get(`/api/v1/public/players/${publicPlayerId}`);
+    const { styles } = await response.json<import("../src/public-player").PublicPlayerV1>();
+    expect(styles.SP).toMatchObject({ published_best_count: 6, aaa_count: 2, fc_plus_count: 4 });
+    const level = styles.SP.levels.find((row) => row.level === 17)!;
+    expect(level).toEqual({
+      level: 17, active_chart_count: 5, active_published_best_count: 4,
+      aaa_count: 1, aa_count: 2, a_or_below_count: 1,
+    });
+    expect(level.active_chart_count - level.active_published_best_count).toBe(1);
+    for (const style of Object.values(styles)) {
+      for (const row of style.levels) {
+        expect(row.aaa_count + row.aa_count + row.a_or_below_count).toBe(row.active_published_best_count);
+      }
+    }
   });
 
   it("returns 200 for an existing Player with zero Best and chooses DP only when SP is empty", async () => {

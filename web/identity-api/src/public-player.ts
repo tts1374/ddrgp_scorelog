@@ -6,6 +6,7 @@ import {
   difficultyOrder,
   scoreRank,
   type Difficulty,
+  type FlareCategory,
   type FlareRank,
   type PublicStyle,
 } from "./public-domain";
@@ -26,6 +27,8 @@ interface StyleAggregateRow {
 interface PublishedCountRow {
   play_style: "SINGLE" | "DOUBLE";
   published_best_count: number;
+  aaa_count: number;
+  fc_plus_count: number;
 }
 
 interface LevelAggregateRow {
@@ -33,6 +36,9 @@ interface LevelAggregateRow {
   level: number;
   active_chart_count: number;
   active_published_best_count: number;
+  aaa_count: number;
+  aa_count: number;
+  a_or_below_count: number;
 }
 
 interface FlareRow {
@@ -43,7 +49,7 @@ interface FlareRow {
   level: number;
   version: string;
   best_flare_rank: FlareRank;
-  flare_category: "CLASSIC" | "WHITE" | "GOLD" | null;
+  flare_category: FlareCategory | null;
 }
 
 export interface PublicPlayerV1 {
@@ -56,12 +62,17 @@ export interface PublicPlayerV1 {
 
 interface PublicPlayerStyleSummaryV1 {
   published_best_count: number;
+  aaa_count: number;
+  fc_plus_count: number;
   active_chart_count: number;
   active_published_best_count: number;
   levels: Array<{
     level: number;
     active_chart_count: number;
     active_published_best_count: number;
+    aaa_count: number;
+    aa_count: number;
+    a_or_below_count: number;
   }>;
   flare_skill: ReturnType<typeof publicFlareSummary>;
 }
@@ -73,6 +84,7 @@ interface BestRow {
   difficulty: Difficulty;
   level: number;
   version: string;
+  flare_category: FlareCategory | null;
   is_removed: number;
   best_score: number | null;
   best_ex_score: number | null;
@@ -87,6 +99,7 @@ export interface PublicChartBestItemV1 {
   difficulty: Difficulty;
   level: number;
   version: string;
+  flare_category: FlareCategory | null;
   is_removed: boolean;
   best: null | {
     score: number;
@@ -187,7 +200,9 @@ export async function loadPublicPlayer(
        GROUP BY c.play_style`,
     ).bind(player.id).all<StyleAggregateRow>(),
     db.prepare(
-      `SELECT c.play_style, COUNT(*) AS published_best_count
+      `SELECT c.play_style, COUNT(*) AS published_best_count,
+              SUM(CASE WHEN b.best_score >= 990000 THEN 1 ELSE 0 END) AS aaa_count,
+              SUM(CASE WHEN b.best_clear_type IN ('MFC', 'PFC', 'GFC', 'FC') THEN 1 ELSE 0 END) AS fc_plus_count
        FROM player_chart_bests b
        JOIN charts c ON c.chart_id = b.chart_id
        WHERE b.player_id = ?1
@@ -197,7 +212,10 @@ export async function loadPublicPlayer(
       `SELECT c.play_style,
               c.level,
               COUNT(*) AS active_chart_count,
-              SUM(CASE WHEN b.chart_id IS NOT NULL THEN 1 ELSE 0 END) AS active_published_best_count
+              SUM(CASE WHEN b.chart_id IS NOT NULL THEN 1 ELSE 0 END) AS active_published_best_count,
+              SUM(CASE WHEN b.chart_id IS NOT NULL AND b.best_score >= 990000 THEN 1 ELSE 0 END) AS aaa_count,
+              SUM(CASE WHEN b.chart_id IS NOT NULL AND b.best_score >= 890000 AND b.best_score < 990000 THEN 1 ELSE 0 END) AS aa_count,
+              SUM(CASE WHEN b.chart_id IS NOT NULL AND b.best_score < 890000 THEN 1 ELSE 0 END) AS a_or_below_count
        FROM charts c
        LEFT JOIN player_chart_bests b
          ON b.chart_id = c.chart_id AND b.player_id = ?1
@@ -234,6 +252,8 @@ export async function loadPublicPlayer(
       })));
     return [style, {
       published_best_count: Number(published?.published_best_count ?? 0),
+      aaa_count: Number(published?.aaa_count ?? 0),
+      fc_plus_count: Number(published?.fc_plus_count ?? 0),
       active_chart_count: Number(aggregate?.active_chart_count ?? 0),
       active_published_best_count: Number(aggregate?.active_published_best_count ?? 0),
       levels: levelResult.results
@@ -242,6 +262,9 @@ export async function loadPublicPlayer(
           level: Number(row.level),
           active_chart_count: Number(row.active_chart_count),
           active_published_best_count: Number(row.active_published_best_count),
+          aaa_count: Number(row.aaa_count),
+          aa_count: Number(row.aa_count),
+          a_or_below_count: Number(row.a_or_below_count),
         })),
       flare_skill: publicFlareSummary(flare),
     } satisfies PublicPlayerStyleSummaryV1];
@@ -317,6 +340,7 @@ function toItem(row: BestRow): PublicChartBestItemV1 {
     difficulty: row.difficulty,
     level: Number(row.level),
     version: row.version,
+    flare_category: row.flare_category,
     is_removed: Boolean(row.is_removed),
     best,
   };
@@ -434,7 +458,7 @@ async function loadBestRows(
   }
   bindings.push(query.limit + 1);
   const result = await db.prepare(
-    `SELECT c.chart_id, s.title, s.artist, c.difficulty, c.level, s.version, c.is_removed,
+    `SELECT c.chart_id, s.title, s.artist, c.difficulty, c.level, s.version, s.flare_category, c.is_removed,
             b.best_score, b.best_ex_score, b.best_clear_type, b.best_flare_rank
      FROM charts c
      JOIN songs s ON s.song_id = c.song_id

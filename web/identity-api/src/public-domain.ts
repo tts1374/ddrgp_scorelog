@@ -114,13 +114,41 @@ export function flareCategory(version: string): FlareCategory | null {
   return versionCategories.get(version) ?? null;
 }
 
-export function flareSkillRank(total: number): { main: string; sub: "+" | "++" | "+++" | null } {
-  let current: readonly [string, "+" | "++" | "+++" | null, number] = flareRankThresholds[0];
-  for (const threshold of flareRankThresholds.slice(1)) {
-    if (threshold[2] > total) break;
-    current = threshold;
+function flareRankIndex(total: number): number {
+  const next = flareRankThresholds.findIndex(([, , threshold]) => threshold > total);
+  return next === -1 ? flareRankThresholds.length - 1 : Math.max(0, next - 1);
+}
+
+type FlareSkillRank = { main: string; sub: "+" | "++" | "+++" | null };
+
+export function flareSkillRank(total: number): FlareSkillRank {
+  const [main, sub] = flareRankThresholds[flareRankIndex(total)]!;
+  return { main, sub };
+}
+
+export function flareSkillProgress(total: number): {
+  currentThreshold: number;
+  nextRank: FlareSkillRank | null;
+  nextThreshold: number | null;
+  remaining: number;
+  progress: number;
+  span: number;
+} {
+  const index = flareRankIndex(total);
+  const currentThreshold = flareRankThresholds[index]![2];
+  const next = flareRankThresholds[index + 1];
+  if (!next) {
+    return { currentThreshold, nextRank: null, nextThreshold: null, remaining: 0, progress: 1, span: 1 };
   }
-  return { main: current[0], sub: current[1] };
+  const [main, sub, nextThreshold] = next;
+  return {
+    currentThreshold,
+    nextRank: { main, sub },
+    nextThreshold,
+    remaining: nextThreshold - Math.max(0, total),
+    progress: Math.max(0, total - currentThreshold),
+    span: nextThreshold - currentThreshold,
+  };
 }
 
 export interface FlareSkillCandidate {

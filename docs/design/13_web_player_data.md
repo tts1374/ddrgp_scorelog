@@ -21,19 +21,25 @@ Issue #205で実装する、公開Player Dataページとread-only Public API V1
 
 Public APIは認証不要だがsame-origin UI用とし、wildcard CORSを付与しない。responseは`Cache-Control: no-store`とする。不正queryは`INVALID_QUERY`、不正cursorは`INVALID_CURSOR`、Player不在は`PLAYER_NOT_FOUND`の既存error envelopeで返す。
 
+プレイスタイル別の `styles[style]` には、`published_best_count` と同じ公開譜面集合で通常スコア990,000点以上の `aaa_count`、CLEARがMFC / PFC / GFC / FCの `fc_plus_count` を返す。収録終了譜面に残る公開記録も含み、該当記録がなければ0とする。
+
+`styles[style].levels[]` は現行譜面の集計で、`aaa_count`（990,000点以上）、`aa_count`（890,000点以上990,000点未満）、`a_or_below_count`（890,000点未満）の合計が `active_published_best_count` と一致する。未記録の譜面数は `active_chart_count - active_published_best_count` で求める。これらの追加項目はPlayer APIとHTML bootstrapに含める。
+
 ## Best表示集合
 
 一覧の基本集合は、選択styleの現行chartと、収録終了後もPlayer Bestが残るchartである。現行chartはBestがなくても`best: null`として返す。収録終了かつBestなしのchartは返さない。Level / Version summaryの母数は現行chartだけを使う。
 
-公開記録がないSCORE、EX SCORE、RANK、CLEAR、FLAREは`—`で表示する。記録の欠如は未プレーを意味しない。
+公開記録がない場合はSCORE / RANK、EX SCORE、CLEAR、FLAREの各欄に`—`を1つ表示する。記録の欠如は未プレーを意味しない。
 
 RANKはD1へ保存せず、Desktopと同じscore境界からWorkerで導出する。SCORE、EX SCORE、CLEAR、FLAREは譜面ごとの独立Bestであり、1回のRESULTを表さない。
 
-OverviewとBestの見出し・集計・説明・loading / empty表示・アクセシブル名では「自己ベスト」を使用する。公開された記録の有無と未プレーの違い、各指標が独立Bestである説明を維持する。RANK / CLEAR / FLAREのbadgeはDesktopの`ViewerModels.cs`の分類と`Theme.xaml`（ライト）・`DarkTheme.xaml`（ダーク）の背景・枠・文字色に揃え、値を文字でも表示する。MFC / EXは明暗それぞれで同じ多色gradientを使い、BestとFlare Skill対象一覧の同じFLARE値は同じ配色にする。
+スコアは本文色の等幅数字で表示し、RANKを横に添える。CLEARは中立色のピルと成績色のランプを使い、`FULL COMBO`を`FC`と表示する。自己ベストとフレアスキルの各一覧で同じFLARE値には同じ配色を使う。「色の見方」でRANK、CLEAR、FLARE、フレアスキルカテゴリの色と値を確認できる。
 
-条件指定のないBest初回表示は、選択styleの全譜面一覧とする。空のTitle検索と同じ表示集合・paginationを利用し、レベル・バージョン・曲名で絞り込まない。結果欄は「全譜面」、初期sortはSCORE高い順で、記録なしは末尾に置く。有効なURLの探索条件・sortを初期値より優先し、一覧からLevel / Version / Title探索へ切り替えられる。未知のversionをURLから復元した場合も、その値をselectの選択肢として表示し、結果欄・内部状態・API検索条件を一致させる。
+探索方法はレベル、バージョン、曲名の3種類とする。空の曲名検索では「全譜面」を表示する。初期sortはSCORE高い順で、記録なしは末尾に置く。URLから復元した未知のバージョンも選択肢に含め、結果欄・内部状態・API検索条件を一致させる。
 
-Level探索の初期Lvは、選択styleの現行・非removed譜面で公開された自己ベストがある最大Lvとする。既存bootstrapのLevel別集計から選び、対象がないstyleではLv1を初期値とする。有効なURLのLv、手動選択、履歴から復元したLvを優先し、ページ内ではSP / DPごとに選択Lvを保持する。初回の全譜面表示は維持し、削除曲の記録は初期Lvの算出に含めない。
+URLで `mode` を省略した場合と未知の値を指定した場合は `mode=level` とする。初期Lvは選択中のプレイスタイルで公開自己ベストがある現行譜面の最大Lvをbootstrapから選び、該当譜面がなければLv.1とする。有効なURLのLv、手動選択、履歴から復元したLvを優先し、ページ内ではSP / DPごとに選択Lvを保持する。レベル探索では公開記録数と、AAA / AA帯 / A以下 / 未記録の内訳を示す。
+
+クイックフィルターは、読み込み済みの譜面をすべて、AAA、FC以上、FLARE IX / EXで切り替える。「続きを見る」で追加取得した譜面にも適用し、選択は共有URLに含めない。該当する譜面が0件なら「フィルターを解除」で全件表示へ戻せる。一覧で譜面を展開すると、曲名全文、アーティスト、初出バージョン、収録終了の情報とフレアスキル枠・算出ポイントを確認できる。`/bests` の各譜面は曲の `flare_category`（`CLASSIC` / `WHITE` / `GOLD` / `null`）を返す。`null` は対象外として表示し、フィールド自体が省略された場合は初出バージョンから補う。算出ポイントを表示するのは、カテゴリ対象の現行譜面に公開FLAREがある場合とする。
 
 sortは固定enumからD1の`ORDER BY`とcursor条件へ対応付け、title、difficulty固定順、`chart_id`までをsecondary keyにする。D1は`limit + 1`件だけ返し、次ページ判定に使う。score / EX SCORE sortでは`best: null`を常に末尾へ置く。cursorはversion、query scope、sort、最終rowの比較keyをbase64urlで表現し、frontendはopaque値として扱う。
 
@@ -43,7 +49,7 @@ Title部分一致はcanonical titleと検索用別名を対象とする。master
 
 Workerは現行・非removed chartの`best_flare_rank`、level、play styleと共有マスタの曲別`flare_category`を使う。GP表示用versionは維持し、現在GPでプレー可能な過去AC曲を含むGP用集計とする。確認済みAC収録歴なし・未解決・GP対象外のカテゴリNULLは正常な除外とする。Lv1〜19 × FLARE I〜EX完成値、CLASSIC / WHITE / GOLD分類、カテゴリTop30、tie-break、TOTAL rank閾値はDesktop #198と同じgolden fixtureで検証する。SP / DPは分離し、対象0件はTOTAL 0、rank NONEとして返す。
 
-各カテゴリは初期状態で上位10件（10件以下なら全対象）を表示する。10件を超えるカテゴリに「全N件を見る」を設け、既存APIのTop30からそのカテゴリの全対象を独立して表示する。Nは実際の対象件数で最大30件。展開前後で順位・並び順・カテゴリ合計・TOTALを変えない。
+合計と次のランクまでの残りポイントを表示し、現在の閾値から次の閾値までの進捗を示す。最高ランクは到達済みと表示する。各カテゴリは初期状態で上位10件（10件以下なら全対象）を表示し、30件に達したカテゴリには30位のポイントを表示する。10件を超えるカテゴリは「全N件を見る」と「折りたたむ」で独立して開閉できる。Nは実際の対象件数で最大30件。展開前後で順位・並び順・カテゴリ合計・TOTALを維持する。
 
 ## HTML bootstrapとrouting
 
@@ -51,33 +57,31 @@ Workerは現行・非removed chartの`best_flare_rank`、level、play styleと�
 
 - Player固有のtitle、description、OGP、queryなしcanonical URL
 - `noindex,follow`
-- Public Player / Overview APIと同じDTOのbootstrap JSON
+- Public Player APIと同じDTOのbootstrap JSON
 
-bootstrap JSONは`<`、`>`、`&`、U+2028、U+2029をescapeし、requestごとのnonceを付けた`application/json` scriptへ格納する。Overviewはbootstrapだけで初期描画し、BestとFlare Skillはview選択時にPublic APIから取得する。
+bootstrap JSONは`<`、`>`、`&`、U+2028、U+2029をescapeし、requestごとのnonceを付けた`application/json` scriptへ格納する。プレイヤーバナーは公開名、プレイスタイル切替、最終更新、URLコピー、「色の見方」、フレアスキルと公開譜面の集計をbootstrapから描画する。自己ベストとフレアスキルの一覧は表示中のビューに応じてPublic APIから取得する。全プレイスタイルで公開記録が0件ならバナーと空状態を表示し、一覧取得を省く。
 
 Worker生成HTMLはstrict CSP、`nosniff`、`no-referrer`、frame拒否、Permissions Policy、`Cache-Control: no-store`を明示する。CSPはselfとrequest nonceだけを許可し、`unsafe-inline`、`unsafe-eval`、外部CDNを必要としない。Viteが挿入するscript・style用nonce placeholderをWorkerでrequest nonceへ置換し、開発時のReact起動scriptと動的styleも同じnonceで許可する。
 
 ## URL stateとresponsive表示
 
-pathはPlayer identity、queryは`style`、`view`、`mode`、`level`、`version`、`q`、`sort`を保持する。pagination cursorは共有URLへ含めない。Overviewはbootstrap、BestとFlare Skillはloading / empty / API errorを独立状態として扱う。
+pathはPlayer identity、queryは`style`、`view`、`mode`、`level`、`version`、`q`、`sort`を扱う。初期ビューは自己ベストで、省略、`view=best`、旧URLの`view=overview`を同じビューへ復元する。共有URLでは自己ベストの`view`を省略し、フレアスキルは`view=flare`を付ける。検索語は空でないとき、sortは既定値と異なるときに付ける。pagination cursorは共有URLへ含めない。自己ベストとフレアスキルはloading / empty / API errorを独立状態として扱う。
 
 最上位タブ、SINGLE / DOUBLE、探索方法、レベル・バージョン・sortの選択変更を履歴に追加し、ブラウザの戻る・進むで条件と対応するデータを復元する。探索条件は別の最上位タブでもqueryに保持する。検索文字の入力は現在の履歴項目とURLを置換し、文字ごとの履歴は増やさない。同じ値の再選択と履歴復元では履歴を追加しない。
 
 Bestの追加取得失敗は一覧の後ろに表示し、既存行と件数・選択条件を保持する。再試行は同じcursorの追加ページを取得し、成功時だけ一度追加する。条件変更時は追加取得の失敗状態を破棄し、古い条件の応答を新しい一覧へ混ぜない。
 
-公開ページの「GP Score Log」ロゴはTOP `/`へ移動する。右上の「マイページ」から`/my/profile`へ進む導線も維持する。
+公開ページの「GP Score Log」ロゴはTOP `/`へ移動する。右上の「マイページ」から`/my/profile`へ進み、フッターから利用ガイドとGitHubを開ける。
 
-desktopではBest tableとFlare3カテゴリ、680px以下では同じ行をcard状に再配置し、Flareは縦積みとする。mobileカードは曲・譜面の下にSCORE／EXを2列、RANK／CLEAR／FLAREを3列でまとめ、項目と順序を保つ。1280／960／390pxで主要操作と情報にページの横scrollを要求しない。
+900pxを超える幅では自己ベストを探索レールと成績表の2ペインに配置し、フレアスキルのカテゴリは3列に並べる。900px以下は縦積みとする。680px以下はレベル・バージョンの候補をセレクトに切り替え、自己ベストを専用カードで表示する。フレアスキルはモバイルで表示カテゴリを切り替えられる。1280 / 768 / 390pxのライト・ダーク表示で、長い曲名や詳細を横スクロールせず読めるようにする。
 
 ## 採用した視覚基準
 
-Issue #260で採用した全10画面の青緑・成績強調・余白を適用する。基準は`data/theme-study-20261021/web/`の`design=proposed`で、現行UIに`proposal.css`・`dark-semantic.css`を重ねたライト／ダーク表示。資料はGit管理外とし、製品のCSSを実装の正本とする。
+公開プレイヤーページの画面構成と操作は、Issue #296 の [Web 正本モック](../wireframe/web-mock.html) と [デザインシステム](../wireframe/design-system.md) を参照する。
 
-トップ、Overview／自己ベスト／Flare Skill、マイプロフィール、App連携確認、公開記録削除、アカウント削除、ログイン失敗、Worker生成404で、CSSの`prefers-color-scheme`により閲覧端末・ブラウザーの明暗へ初期表示から自動追従する。表示中の変更にも追従し、情報がない環境はライト。切替操作、テーマ用URL状態、Cookie／localStorageへの選択値保存は追加しない。Appの保存設定とは独立する。共通の色は`public/theme.css`を利用し、同じoriginのCSS配信と既存CSPを維持する。
+トップ、公開プレイヤーページ、マイプロフィール、App連携確認、公開記録削除、アカウント削除、ログイン失敗、Worker生成404で、CSSの`prefers-color-scheme`により閲覧端末・ブラウザーの明暗へ初期表示から自動追従する。表示中の変更にも追従し、情報がない環境はライト。テーマは端末設定だけを参照し、Appの保存設定とは独立する。共通の色は`public/theme.css`を利用し、同じoriginのCSS配信と既存CSPを維持する。
 
-青緑は通常操作と主要SCORE、EX・集計値は本文色、背景・パネル・補助面・罫線・補助文字・focusは共通の役割に揃える。危険操作と失敗は赤系とし、難易度・FlareRankの色とグラデーションは維持する。ナビ・Flare上部・トップの既存説明領域へ薄い色面を適用し、既存のダウンロード入口を主要操作として強調する。
-
-成績数字はSegoe UI系とtabular-nums、SCOREはDesktop16px／mobile20px、Flare対象の曲名13px・skill14pxとする。既存パネルは6px角丸、内側余白Desktop16〜24px／mobile12〜16px、まとまり間16〜24px。主要操作はDesktop36〜40px／mobile44pxを基準にし、focus・hover・disabledを識別できるようにする。既存の文言、状態、注意、入力・確認条件、認証・削除・配信の条件は維持する。
+進捗は `<progress>`、フレアスキルカテゴリ別内訳とレベル別達成状況の積み上げ表示はSVGの矩形で描画する。色ガイドはダイアログで開閉し、閉じたときに呼び出し元へフォーカスを戻す。補足説明は `<details>` で開き、Escまたは外側の操作で閉じる。
 
 ## Migrationとdeploy
 
