@@ -43,6 +43,11 @@ M4 master DB、M5b jacket reference catalog、正式個人スコアDB、評価�
 - M4 master DB生成: [`design/08_master_db_generation.md`](design/08_master_db_generation.md)
 - M5 master matchとcatalog: [`design/09_master_match_poc.md`](design/09_master_match_poc.md)
 - Web Player identityとApp Credential: [`design/11_web_player_identity.md`](design/11_web_player_identity.md)
+- Web Best同期とshared master: [`design/12_web_best_sync.md`](design/12_web_best_sync.md)
+- Web Player DataとPublic API: [`design/13_web_player_data.md`](design/13_web_player_data.md)
+- Google Account連携と公開Player引き継ぎ: [`design/14_google_player_recovery.md`](design/14_google_player_recovery.md)
+- Webマイプロフィール: [`design/15_web_my_profile.md`](design/15_web_my_profile.md)
+- Web自己歴代Bestの蓄積と同期: [`design/16_web_historical_best.md`](design/16_web_historical_best.md)
 
 ### 履歴と検証記録
 
