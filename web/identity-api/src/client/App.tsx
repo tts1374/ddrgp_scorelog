@@ -3,7 +3,6 @@ import {
   useId,
   useRef,
   useState,
-  type RefObject,
 } from "react";
 import { completedFlareSkill, flareCategory, flareSkillProgress, type FlareCategory } from "../public-domain";
 import { fetchBests, fetchFlareSkill } from "./api";
@@ -55,12 +54,6 @@ function ErrorState({ onRetry }: { onRetry: () => void }) {
 }
 
 const categories = ["CLASSIC", "WHITE", "GOLD"] as const;
-const rankGroups = [
-  ["AAA", "AAA〜A-", "金"], ["B+", "B+〜B-", "水"], ["C+", "C+〜C-", "桃"],
-  ["D+", "D+〜D", "赤"], ["E", "E", "灰"],
-];
-const clears = ["MFC", "PFC", "GFC", "FC", "CLEAR", "FAILED"];
-const flares = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "EX"];
 const ranges = { CLASSIC: "1st〜X3 VS 2ndMIX", WHITE: "2013〜A", GOLD: "A20〜WORLD" };
 const playStyle = { SP: "SINGLE", DP: "DOUBLE" };
 const viewLabels = { best: "自己ベスト", flare: "フレアスキル" };
@@ -110,33 +103,6 @@ function Tabs<T extends string>({ label, name, labels, value, onChange }: {
   </div>;
 }
 
-function InfoPop({ label, children }: { label: string; children: string }) {
-  const pop = useRef<HTMLDetailsElement>(null);
-  const summary = useRef<HTMLElement>(null);
-  useEffect(() => {
-    const closeOutside = (event: MouseEvent) => {
-      const details = pop.current;
-      if (details?.open && event.target instanceof Node && !details.contains(event.target)) details.open = false;
-    };
-    const closeOnEscape = (event: KeyboardEvent) => {
-      const details = pop.current;
-      if (event.key === "Escape" && details?.open && !event.defaultPrevented && !document.querySelector("dialog[open]")) {
-        details.open = false;
-        summary.current?.focus();
-      }
-    };
-    document.addEventListener("click", closeOutside);
-    document.addEventListener("keydown", closeOnEscape);
-    return () => {
-      document.removeEventListener("click", closeOutside);
-      document.removeEventListener("keydown", closeOnEscape);
-    };
-  }, []);
-  return <details className="info-pop" aria-label={label} ref={pop}>
-    <summary aria-label={label} ref={summary}>i</summary><div className="info-pop-body">{children}</div>
-  </details>;
-}
-
 function SegmentedBar({ className, total, segments }: {
   className: string;
   total: number;
@@ -160,67 +126,19 @@ function FlareRankName({ rank }: { rank: StyleSummary["flare_skill"]["rank"] }) 
   </strong>;
 }
 
-function ResultBadge({ value, kind, label, className = "" }: {
+function ResultBadge({ value, kind, className = "" }: {
   value: string | null;
   kind: "rank" | "flare";
-  label?: string;
   className?: string;
 }) {
   if (value === null) return <span className="no-best">—</span>;
-  return <span className={`result-badge ${className}`.trim()} data-kind={kind} data-value={value}>{label ?? (kind === "flare" ? `FLARE ${value}` : value)}</span>;
+  return <span className={`result-badge ${className}`.trim()} data-kind={kind} data-value={value}>{kind === "flare" ? `FLARE ${value}` : value}</span>;
 }
 
 function ClearLamp({ value }: { value: string | null }) {
   if (value === null) return <span className="no-best">—</span>;
   const label = value === "FULL COMBO" ? "FC" : value;
   return <span className="clear-lamp-pill"><span className="clear-lamp" aria-hidden="true" data-value={label} />{label}</span>;
-}
-
-function ColorLegend({ dialogRef, onClose }: { dialogRef: RefObject<HTMLDialogElement | null>; onClose: () => void }) {
-  return <dialog className="color-legend-dialog" ref={dialogRef} role="dialog" aria-modal="true"
-    aria-labelledby="color-legend-modal-title"
-    onCancel={(event) => { event.preventDefault(); onClose(); }}
-    onKeyDown={(event) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        onClose();
-      }
-      // The close button is the sole tab stop inside the dialog.
-      if (event.key === "Tab") {
-        event.preventDefault();
-        event.currentTarget.querySelector("button")?.focus();
-      }
-    }}
-    onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}
-  >
-    <div className="modal-card color-legend">
-      <div className="legend-header">
-        <h2 className="color-legend-title" id="color-legend-modal-title">色の見方</h2>
-        <button className="text-button" type="button" onClick={onClose}>閉じる</button>
-      </div>
-      <dl>
-        <div className="color-legend-group"><dt>RANK</dt><dd className="color-legend-items">
-          {rankGroups.map(([value, label, color]) => <span className="color-legend-item" key={value}>
-            <ResultBadge value={value} kind="rank" label={label} /><span className="player-caption">{color}</span>
-          </span>)}
-        </dd></div>
-        <div className="color-legend-group"><dt>CLEAR</dt><dd className="color-legend-items">
-          {clears.map((clear) => <span className="result-badge" data-kind="clear" data-value={clear} key={clear}>
-            <span className="clear-lamp" aria-hidden="true" data-value={clear} />{clear}
-          </span>)}
-        </dd></div>
-        <div className="color-legend-group"><dt>FLARE</dt><dd className="color-legend-items">
-          {flares.map((flare) => <ResultBadge key={flare} value={flare} kind="flare" label={flare} />)}
-        </dd></div>
-        <div className="color-legend-group"><dt>フレアスキルカテゴリ</dt><dd className="color-legend-items">
-          {categories.map((category) => <span className="color-legend-item" key={category}>
-            <span className="flare-category-swatch" data-flare-category={category.toLowerCase()} aria-hidden="true" />
-            {category}（{ranges[category]}）
-          </span>)}
-        </dd></div>
-      </dl>
-    </div>
-  </dialog>;
 }
 
 function PlayerBanner({ player, selectedStyle, onStyleChange }: {
@@ -230,8 +148,6 @@ function PlayerBanner({ player, selectedStyle, onStyleChange }: {
 }) {
   const [copyMessage, setCopyMessage] = useState("");
   const copyTimeout = useRef<number | undefined>(undefined);
-  const legendTrigger = useRef<HTMLButtonElement>(null);
-  const legend = useRef<HTMLDialogElement>(null);
   const { flare_skill: flare, published_best_count, aaa_count, fc_plus_count } = player.styles[selectedStyle];
   const updatedAt = player.public_bests_updated_at === null ? "まだありません" : dateFormat.format(new Date(player.public_bests_updated_at));
   useEffect(() => () => window.clearTimeout(copyTimeout.current), []);
@@ -257,13 +173,6 @@ function PlayerBanner({ player, selectedStyle, onStyleChange }: {
       <div className="dossier-controls">
         <span className="player-caption">最終更新：{updatedAt}</span>
         <button className="text-button" type="button" onClick={() => void copyUrl()}>URLをコピー</button>
-        <button className="text-button" type="button" ref={legendTrigger} onClick={() => {
-          const dialog = legend.current;
-          if (!dialog) return;
-          if (typeof dialog.showModal === "function") dialog.showModal();
-          else dialog.open = true;
-          dialog.querySelector("button")?.focus();
-        }}>色の見方</button>
         <span className="copy-status player-caption" role="status" aria-live="polite">{copyMessage}</span>
       </div>
     </div>
@@ -282,13 +191,6 @@ function PlayerBanner({ player, selectedStyle, onStyleChange }: {
         <span className="player-caption">AAA {format(aaa_count ?? 0)} · FC+ {format(fc_plus_count ?? 0)}</span>
       </div>
     </div>
-    <ColorLegend dialogRef={legend} onClose={() => {
-      const dialog = legend.current;
-      if (!dialog?.open) return;
-      if (typeof dialog.close === "function") dialog.close();
-      else dialog.open = false;
-      legendTrigger.current?.focus();
-    }} />
   </section>;
 }
 
@@ -304,9 +206,7 @@ function ScopeRail({ state, setState, levels, mobile }: {
   const versionChoices = versions.includes(state.version) ? versions : [state.version, ...versions];
 
   return <aside className="scope-rail">
-    <header className="player-heading"><h2>探し方</h2>
-      <InfoPop label="レベル別進捗について">現行譜面のうち、自己ベストを公開済みの譜面数を表示します。収録終了譜面は集計から除きます。</InfoPop>
-    </header>
+    <h2>探し方</h2>
     <Tabs label="探索方法" name="browse" labels={modeLabels} value={state.mode} onChange={(mode) => setState({ mode })} />
     <div className="scope-options" role="tabpanel" id="browse-panel" aria-labelledby={`browse-tab-${state.mode}`}>
       {state.mode === "level" && (mobile
@@ -330,11 +230,8 @@ function ScopeRail({ state, setState, levels, mobile }: {
           {versionChoices.map((version) => <button type="button" aria-pressed={state.version === version} key={version}
             onClick={() => setState({ version })}>{version}</button>)}
         </div>)}
-      {state.mode === "title" && <>
-        <input className="player-search" type="search" aria-label="曲名" maxLength={100} placeholder="曲名で検索"
-          value={state.q} onChange={(event) => setState({ q: event.target.value })} />
-        <p className="player-caption">入力すると<span className="pane-direction">右の</span>一覧をすぐ絞り込みます。</p>
-      </>}
+      {state.mode === "title" && <input className="player-search" type="search" aria-label="曲名"
+        maxLength={100} placeholder="曲名で検索" value={state.q} onChange={(event) => setState({ q: event.target.value })} />}
     </div>
   </aside>;
 }
@@ -489,9 +386,7 @@ function BestView({ state, setState, levels, mobile, response, loading, error, r
       <div className="scope-summary">
         <div className="scope-summary-top">
           <div>
-            <div className="player-heading"><h2 id="scope-title">{context}</h2>
-              <InfoPop label="自己ベスト一覧について">SCORE / EX SCORE / CLEAR / FLAREは、それぞれの最高記録です。異なるプレーの記録が表示される場合があります。「—」は公開された記録がないことを表し、未プレーを意味しません。</InfoPop>
-            </div>
+            <h2 id="scope-title">{context}</h2>
             <p className="result-count">
               {summary ? `公開記録 ${format(summary.active_published_best_count)} / ${format(summary.active_chart_count)} 譜面`
                 : `${format(items.length)}譜面`}
@@ -519,7 +414,7 @@ function BestView({ state, setState, levels, mobile, response, loading, error, r
           <colgroup><col className="col-song" /><col className="col-chart" /><col className="col-score" />
             <col className="col-ex" /><col className="col-clear" /><col className="col-flare" /></colgroup>
           <thead><tr>
-            <th scope="col">曲名<span>（クリックで詳細）</span></th><th scope="col">譜面</th>
+            <th scope="col">曲名</th><th scope="col">譜面</th>
             <th scope="col">SCORE / RANK</th><th scope="col">EX SCORE</th><th scope="col">CLEAR</th><th scope="col">FLARE</th>
           </tr></thead>
           <tbody>{filtered.length > 0 ? filtered.map((item) => <BestRow item={item} mobile={false} key={item.chart_id} />)
@@ -568,10 +463,6 @@ function FlareView({ state, mobile, response, loading, error, retry }: {
             : "最高ランク到達済み"}</span>
         </div>
         <progress className="progress-track" aria-labelledby="flare-progress-label" max={span} value={progress} />
-        <div className="player-heading">
-          <span className="player-caption">CLASSIC / WHITE / GOLD 各上位30譜面の合計から算出</span>
-          <InfoPop label="フレアスキル対象楽曲について">GPで公開された自己ベストのFLARE実績から、現在GPでプレー可能な過去AC曲を含めて算出します。ローカルアプリや公式の値とは異なる場合があります。</InfoPop>
-        </div>
       </div>
     </div>
     {mobile && <div className="filter-chips flare-filter" role="group" aria-label="フレアスキルカテゴリ">
@@ -750,9 +641,6 @@ export function PlayerApp({ player }: { player: PublicPlayer }) {
       <PlayerBanner player={player} selectedStyle={state.style} onStyleChange={(style) => setState({ style })} />
       <div className="dossier-toolbar">
         <Tabs label="Player Data" name="view" labels={viewLabels} value={state.view} onChange={(view) => setState({ view })} />
-        {!mobile && hasAnyBest && <span className="player-caption">{state.view === "best"
-          ? <><span className="pane-direction">左の</span>レベル進捗から譜面を切り替えられます</>
-          : "カテゴリ別上位30譜面の内訳を表示しています"}</span>}
       </div>
       <div role="tabpanel" id="view-panel" aria-labelledby={`view-tab-${state.view}`}>
         {!hasAnyBest ? <section className="state-screen"><div className="state-content">

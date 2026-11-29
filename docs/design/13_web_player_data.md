@@ -33,7 +33,7 @@ Public APIは認証不要だがsame-origin UI用とし、wildcard CORSを付与�
 
 RANKはD1へ保存せず、Desktopと同じscore境界からWorkerで導出する。SCORE、EX SCORE、CLEAR、FLAREは譜面ごとの独立Bestであり、1回のRESULTを表さない。
 
-スコアは本文色の等幅数字で表示し、RANKを横に添える。CLEARは中立色のピルと成績色のランプを使い、`FULL COMBO`を`FC`と表示する。自己ベストとフレアスキルの各一覧で同じFLARE値には同じ配色を使う。「色の見方」でRANK、CLEAR、FLARE、フレアスキルカテゴリの色と値を確認できる。
+自己ベスト一覧の先頭列の見出しは「曲名」とする。スコアは本文色の等幅数字で表示し、RANKを横に添える。CLEARは中立色のピルと成績色のランプを使い、`FULL COMBO`を`FC`と表示する。自己ベストとフレアスキルの各一覧で同じFLARE値には同じ配色を使う。
 
 探索方法はレベル、バージョン、曲名の3種類とする。空の曲名検索では「全譜面」を表示する。初期sortはSCORE高い順で、記録なしは末尾に置く。URLから復元した未知のバージョンも選択肢に含め、結果欄・内部状態・API検索条件を一致させる。
 
@@ -59,7 +59,7 @@ Workerは現行・非removed chartの`best_flare_rank`、level、play styleと�
 - `noindex,follow`
 - Public Player APIと同じDTOのbootstrap JSON
 
-bootstrap JSONは`<`、`>`、`&`、U+2028、U+2029をescapeし、requestごとのnonceを付けた`application/json` scriptへ格納する。プレイヤーバナーは公開名、プレイスタイル切替、最終更新、URLコピー、「色の見方」、フレアスキルと公開譜面の集計をbootstrapから描画する。自己ベストとフレアスキルの一覧は表示中のビューに応じてPublic APIから取得する。全プレイスタイルで公開記録が0件ならバナーと空状態を表示し、一覧取得を省く。
+bootstrap JSONは`<`、`>`、`&`、U+2028、U+2029をescapeし、requestごとのnonceを付けた`application/json` scriptへ格納する。プレイヤーバナーには公開名、`SINGLE` / `DOUBLE` の切替、`最終更新`、`URLをコピー`、フレアスキルの集計、公開譜面数と `AAA` / `FC+` の件数を表示する。自己ベストとフレアスキルの一覧は表示中のビューに応じてPublic APIから取得する。全プレイスタイルで公開記録が0件ならバナーと空状態を表示し、一覧取得を省く。
 
 Worker生成HTMLはstrict CSP、`nosniff`、`no-referrer`、frame拒否、Permissions Policy、`Cache-Control: no-store`を明示する。CSPはselfとrequest nonceだけを許可し、`unsafe-inline`、`unsafe-eval`、外部CDNを必要としない。Viteが挿入するscript・style用nonce placeholderをWorkerでrequest nonceへ置換し、開発時のReact起動scriptと動的styleも同じnonceで許可する。
 
@@ -71,17 +71,17 @@ pathはPlayer identity、queryは`style`、`view`、`mode`、`level`、`version`
 
 Bestの追加取得失敗は一覧の後ろに表示し、既存行と件数・選択条件を保持する。再試行は同じcursorの追加ページを取得し、成功時だけ一度追加する。条件変更時は追加取得の失敗状態を破棄し、古い条件の応答を新しい一覧へ混ぜない。
 
-公開ページの「GP Score Log」ロゴはTOP `/`へ移動する。右上の「マイページ」から`/my/profile`へ進み、フッターから利用ガイドとGitHubを開ける。
+公開ページの「GP Score Log」ロゴはTOP `/`へ移動する。右上の「マイページ」から`/my/profile`へ進み、フッターからGitHubを開ける。フッターの「利用ガイド」では公開記録と集計の見方を確認できる。[Web 公開ページの見方](../user-guide.md)
 
 900pxを超える幅では自己ベストを探索レールと成績表の2ペインに配置し、フレアスキルのカテゴリは3列に並べる。900px以下は縦積みとする。680px以下はレベル・バージョンの候補をセレクトに切り替え、自己ベストを専用カードで表示する。フレアスキルはモバイルで表示カテゴリを切り替えられる。1280 / 768 / 390pxのライト・ダーク表示で、長い曲名や詳細を横スクロールせず読めるようにする。
 
 ## 採用した視覚基準
 
-公開プレイヤーページの画面構成と操作は、Issue #296 の [Web 正本モック](../wireframe/web-mock.html) と [デザインシステム](../wireframe/design-system.md) を参照する。
+公開プレイヤーページのレイアウトと配色は、Issue #296 の設計資料を参照する。[Web 正本モック](../wireframe/web-mock.html)、[デザインシステム](../wireframe/design-system.md)
 
 トップ、公開プレイヤーページ、マイプロフィール、App連携確認、公開記録削除、アカウント削除、ログイン失敗、Worker生成404で、CSSの`prefers-color-scheme`により閲覧端末・ブラウザーの明暗へ初期表示から自動追従する。表示中の変更にも追従し、情報がない環境はライト。テーマは端末設定だけを参照し、Appの保存設定とは独立する。共通の色は`public/theme.css`を利用し、同じoriginのCSS配信と既存CSPを維持する。
 
-進捗は `<progress>`、フレアスキルカテゴリ別内訳とレベル別達成状況の積み上げ表示はSVGの矩形で描画する。色ガイドはダイアログで開閉し、閉じたときに呼び出し元へフォーカスを戻す。補足説明は `<details>` で開き、Escまたは外側の操作で閉じる。
+進捗は `<progress>`、フレアスキルカテゴリ別内訳とレベル別達成状況の積み上げ表示はSVGの矩形で描画する。
 
 ## Migrationとdeploy
 

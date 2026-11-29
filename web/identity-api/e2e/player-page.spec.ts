@@ -151,7 +151,7 @@ test("existing player without public records returns 200 and skips the list requ
 
 for (const width of [1280, 768, 390]) {
   for (const scheme of ["light", "dark"] as const) {
-    test(`${width}px ${scheme} fits long titles, result columns, popovers, dialog and Flare panels`, async ({ page }) => {
+    test(`${width}px ${scheme} fits long titles, best results and Flare panels`, async ({ page }) => {
       await page.setViewportSize({ width, height: 844 });
       await page.emulateMedia({ colorScheme: scheme });
       await mockBootstrap(page, (data) => {
@@ -186,6 +186,7 @@ for (const width of [1280, 768, 390]) {
         await expect(rows.first()).toHaveCSS("border-inline-start-color", "rgb(39, 168, 90)");
         await expect(page.getByRole("link", { name: "マイページ" })).toHaveCSS("align-items", "center");
       } else {
+        await expect(page.getByRole("columnheader", { name: "曲名", exact: true })).toBeVisible();
         const firstRow = rows.first();
         await expect(firstRow.locator(".diff-bar")).toHaveCSS("width", "4px");
         await expect(firstRow.locator(".diff-bar")).toHaveCSS("background-color", "rgb(39, 168, 90)");
@@ -209,46 +210,6 @@ for (const width of [1280, 768, 390]) {
         await expect(rows.locator(`.rank-inline[data-value="${rank}"]`)).toHaveCSS("color", color);
       }
       await noOverflow(page);
-
-      for (const label of ["レベル別進捗について", "自己ベスト一覧について"]) {
-        const summary = page.locator(`summary[aria-label="${label}"]`);
-        await summary.press("Space");
-        await expect(summary.locator("..")).toHaveAttribute("open", "");
-        const popup = await summary.locator("../div").boundingBox();
-        expect(popup?.x).toBeGreaterThanOrEqual(0);
-        expect(popup!.x + popup!.width).toBeLessThanOrEqual(width);
-        expect(popup!.y).toBeGreaterThanOrEqual(0);
-        expect(popup!.y + popup!.height).toBeLessThanOrEqual(844);
-        await noOverflow(page);
-        if (scheme === "dark" && (width === 1280 || width === 390) && label === "自己ベスト一覧について") {
-          await page.screenshot({ path: `../../logs/issue-296-${width}-dark-popover.png`, caret: "initial" });
-        }
-        await summary.press("Escape");
-        await expect(summary.locator("..")).not.toHaveAttribute("open", "");
-        await expect(summary).toBeFocused();
-      }
-
-      const guide = page.getByRole("button", { name: "色の見方" });
-      await guide.click();
-      const dialog = page.getByRole("dialog", { name: "色の見方" });
-      const close = dialog.getByRole("button", { name: "閉じる" });
-      await expect(close).toBeFocused();
-      await expect(dialog.locator("dt")).toHaveText(["RANK", "CLEAR", "FLARE", "フレアスキルカテゴリ"]);
-      await expect(dialog.locator('.result-badge[data-kind="clear"] > .clear-lamp')).toHaveCount(6);
-      await expect(dialog.getByText("水", { exact: true })).toBeVisible();
-      await page.keyboard.press("Tab");
-      await expect(close).toBeFocused();
-      await page.keyboard.press("Shift+Tab");
-      await expect(close).toBeFocused();
-      await noOverflow(page);
-      await page.screenshot({ path: `../../logs/issue-296-${width}-${scheme}-legend.png`, caret: "initial" });
-      await page.keyboard.press("Escape");
-      await expect(dialog).toHaveCount(0);
-      await expect(guide).toBeFocused();
-      await guide.click();
-      await page.mouse.click(1, 1);
-      await expect(dialog).toHaveCount(0);
-      await expect(guide).toBeFocused();
 
       const first = rows.first().locator(".row-expand-trigger");
       const second = rows.nth(1).locator(".row-expand-trigger");
@@ -335,12 +296,8 @@ for (const width of [1280, 768, 390]) {
         await expect(white.locator(".flare-target-row")).toHaveCount(17);
         await filter.getByRole("button", { name: "すべて" }).click();
       }
-      const flareInfo = page.locator('summary[aria-label="フレアスキル対象楽曲について"]');
-      await flareInfo.click();
-      await expect(flareInfo.locator("..")).toHaveAttribute("open", "");
       await noOverflow(page);
-      await flareInfo.press("Escape");
-      await expect(flareInfo).toBeFocused();
+      await expect(page.locator(".public-player-page [style]")).toHaveCount(0);
       await page.evaluate(() => window.scrollTo(0, 0));
       await page.screenshot({ path: `../../logs/issue-296-${width}-${scheme}-flare.png`, caret: "initial" });
     });
@@ -454,17 +411,20 @@ for (const width of [1280, 390]) {
 
 test.describe("touch", () => {
   test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
-  test("opens and dismisses popovers and the color guide by tapping", async ({ page }) => {
+  test("switches style and views and expands a mobile chart by tapping", async ({ page }) => {
+    await mockBrowse(page);
     await page.goto(player);
-    const summary = page.locator('summary[aria-label="自己ベスト一覧について"]');
-    await summary.tap();
-    await expect(summary.locator("..")).toHaveAttribute("open", "");
-    await page.getByRole("heading", { name: "2TEN" }).tap();
-    await expect(summary.locator("..")).not.toHaveAttribute("open", "");
-    const guide = page.getByRole("button", { name: "色の見方" });
-    await guide.tap();
-    await page.getByRole("button", { name: "閉じる" }).tap();
-    await expect(guide).toBeFocused();
+    const double = page.getByRole("button", { name: "DOUBLE" });
+    await double.tap();
+    await expect(double).toHaveAttribute("aria-pressed", "true");
+    await page.getByRole("tab", { name: "曲名" }).tap();
+    const chart = page.locator(".mobile-best-card").first();
+    await expect(chart.locator(".music-title")).toHaveText(`DP ${longTitles[0]}`);
+    await chart.locator(".row-expand-trigger").tap();
+    await expect(chart.locator(".mobile-detail")).toBeVisible();
+    await noOverflow(page);
+    await page.getByRole("tab", { name: "フレアスキル" }).tap();
+    await expect(page.getByRole("heading", { name: "DOUBLE フレアスキルランク" })).toBeVisible();
     await noOverflow(page);
   });
 });

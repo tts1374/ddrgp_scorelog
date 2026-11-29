@@ -92,6 +92,11 @@ describe("PlayerApp", () => {
       expect(within(screen.getByRole("list", { name: "レベル別達成状況" })).getAllByRole("listitem").map((item) =>
         item.textContent)).toEqual(["AAA 1", "AA帯 1", "A以下 0", "未記録 2"]);
       expect(await screen.findByRole("button", { name: "Recorded" })).toBeInTheDocument();
+      expect(screen.getByRole("columnheader", { name: "曲名" })).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "利用ガイド" })).toHaveAttribute(
+        "href", "https://github.com/tts1374/ddrgp_scorelog/blob/main/docs/user-guide.md",
+      );
+      expect(screen.getByRole("link", { name: "GitHub" })).toHaveAttribute("href", "https://github.com/tts1374/ddrgp_scorelog");
       expect(fetchMock).toHaveBeenCalledExactlyOnceWith(
         "/api/v1/public/players/p_test/bests?style=SP&mode=level&sort=score_desc&level=17", expect.anything(),
       );
@@ -297,49 +302,6 @@ describe("PlayerApp", () => {
     await waitFor(() => expect(status).toHaveTextContent("公開URLをコピーしました"));
     fireEvent.click(button);
     await waitFor(() => expect(status).toHaveTextContent("URLをコピーできませんでした"));
-  });
-
-  it("opens the color legend, traps focus and restores it after Escape", () => {
-    render(<PlayerApp player={emptyPlayer} />);
-    const trigger = screen.getByRole("button", { name: "色の見方" });
-    fireEvent.click(trigger);
-    const dialog = screen.getByRole("dialog", { name: "色の見方" });
-    expect(dialog.querySelectorAll("dt")).toHaveLength(4);
-    const close = within(dialog).getByRole("button", { name: "閉じる" });
-    expect(close).toHaveFocus();
-    fireEvent.keyDown(close, { key: "Tab", shiftKey: true });
-    expect(close).toHaveFocus();
-    fireEvent.keyDown(close, { key: "Escape" });
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(trigger).toHaveFocus();
-  });
-
-  it("opens native information popovers and closes them on Escape or outside click", async () => {
-    mockBests();
-    render(<PlayerApp player={player} />);
-    const summary = document.querySelector<HTMLElement>('summary[aria-label="自己ベスト一覧について"]')!;
-    const details = summary.closest("details")!;
-    fireEvent.click(summary);
-    expect(details.open).toBe(true);
-    expect(within(details).getByText(/「—」は公開された記録がないことを表し、未プレーを意味しません/)).toBeInTheDocument();
-    fireEvent.keyDown(summary, { key: "Escape" });
-    expect(details.open).toBe(false);
-    expect(summary).toHaveFocus();
-    fireEvent.click(summary);
-    fireEvent.click(screen.getByRole("heading", { name: "2TEN" }));
-    expect(details.open).toBe(false);
-    const guide = screen.getByRole("button", { name: "色の見方" });
-    fireEvent.click(guide);
-    const dialog = screen.getByRole("dialog");
-    details.open = true;
-    fireEvent.keyDown(document, { key: "Escape" });
-    expect(details.open).toBe(true);
-    fireEvent.keyDown(within(dialog).getByRole("button", { name: "閉じる" }), { key: "Escape" });
-    expect(details.open).toBe(true);
-    expect(guide).toHaveFocus();
-    fireEvent.keyDown(summary, { key: "Escape" });
-    expect(details.open).toBe(false);
-    await screen.findByText("条件に一致する自己ベストの対象譜面はありません");
   });
 
   it("shows next-rank progress and expands and collapses Flare categories independently", async () => {
