@@ -23,7 +23,15 @@ Public APIは認証不要だがsame-origin UI用とし、wildcard CORSを付与�
 
 プレイスタイル別の `styles[style]` には、`published_best_count` と同じ公開譜面集合で通常スコア990,000点以上の `aaa_count`、CLEARがMFC / PFC / GFC / FCの `fc_plus_count` を返す。収録終了譜面に残る公開記録も含み、該当記録がなければ0とする。
 
-`styles[style].levels[]` は現行譜面の集計で、`aaa_count`（990,000点以上）、`aa_count`（890,000点以上990,000点未満）、`a_or_below_count`（890,000点未満）の合計が `active_published_best_count` と一致する。未記録の譜面数は `active_chart_count - active_published_best_count` で求める。これらの追加項目はPlayer APIとHTML bootstrapに含める。
+`styles[style].levels[]` は現行譜面の `active_chart_count` と `active_published_best_count` に加え、公開記録を以下の区分で数える。Player APIとHTML bootstrapは同じ集計を返す。
+
+| 項目 | 内訳 |
+| --- | --- |
+| `rank_counts` | `aaa`（990,000点以上）、`aa_plus`（950,000〜989,999点）、`aa`（890,000〜949,999点）、`a`（790,000〜889,999点）、`b_or_below`（790,000点未満） |
+| `clear_counts` | `mfc`、`pfc`、`gfc`、`fc`（FC / FULL COMBO）、`clear`、`failed` |
+| `flare_counts` | `ex`、`ix`、`viii`、`vii`、`i_to_vi`（I〜VI） |
+
+`rank_counts` と `clear_counts` の合計はそれぞれ `active_published_best_count` と一致する。`flare_counts` の合計は `active_published_best_count` 以下で、`active_published_best_count` は `active_chart_count` 以下となる。
 
 ## Best表示集合
 
@@ -37,9 +45,17 @@ RANKはD1へ保存せず、Desktopと同じscore境界からWorkerで導出す�
 
 探索方法はレベル、バージョン、曲名の3種類とする。空の曲名検索では「全譜面」を表示する。初期sortはSCORE高い順で、記録なしは末尾に置く。URLから復元した未知のバージョンも選択肢に含め、結果欄・内部状態・API検索条件を一致させる。
 
-URLで `mode` を省略した場合と未知の値を指定した場合は `mode=level` とする。初期Lvは選択中のプレイスタイルで公開自己ベストがある現行譜面の最大Lvをbootstrapから選び、該当譜面がなければLv.1とする。有効なURLのLv、手動選択、履歴から復元したLvを優先し、ページ内ではSP / DPごとに選択Lvを保持する。レベル探索では公開記録数と、AAA / AA帯 / A以下 / 未記録の内訳を示す。
+URLで `mode` を省略した場合と未知の値を指定した場合は `mode=level` とする。初期Lvは選択中のプレイスタイルで公開自己ベストがある現行譜面の最大Lvをbootstrapから選び、該当譜面がなければLv.1とする。有効なURLのLv、手動選択、履歴から復元したLvを優先し、ページ内ではSP / DPごとに選択Lvを保持する。
 
-クイックフィルターは、読み込み済みの譜面をすべて、AAA、FC以上、FLARE IX / EXで切り替える。「続きを見る」で追加取得した譜面にも適用し、選択は共有URLに含めない。該当する譜面が0件なら「フィルターを解除」で全件表示へ戻せる。一覧で譜面を展開すると、曲名全文、アーティスト、初出バージョン、収録終了の情報とフレアスキル枠・算出ポイントを確認できる。`/bests` の各譜面は曲の `flare_category`（`CLASSIC` / `WHITE` / `GOLD` / `null`）を返す。`null` は対象外として表示し、フィールド自体が省略された場合は初出バージョンから補う。算出ポイントを表示するのは、カテゴリ対象の現行譜面に公開FLAREがある場合とする。
+レベル探索では公開記録数を表示し、バー直上のタブで達成内訳を切り替える。初期表示はRANKとし、タブの選択はページ内の状態として、レベルやプレイスタイルを変えたときも保持する。タブの選択に伴うURL・履歴・ブラウザー保存領域への書き込みは行わない。
+
+- RANKは AAA / AA+ / AA〜AA- / A+〜A- / B+〜D / 未記録。
+- CLEARは MFC / PFC / GFC / FC / CLEAR / FAILED / 未記録。
+- FLAREは EX / IX / VIII / VII / I〜VI / 未取得。
+
+未記録は現行譜面数から公開記録数を引いた値。未取得は現行譜面数からFLAREを取得した譜面数を引いた値で、公開記録のない譜面と、公開記録にFLAREがない譜面を含む。
+
+一覧で譜面を展開すると、曲名全文、アーティスト、初出バージョン、収録終了の情報とフレアスキル枠・算出ポイントを確認できる。`/bests` の各譜面は曲の `flare_category`（`CLASSIC` / `WHITE` / `GOLD` / `null`）を返す。`null` は対象外として表示し、フィールド自体が省略された場合は初出バージョンから補う。算出ポイントを表示するのは、カテゴリ対象の現行譜面に公開FLAREがある場合とする。
 
 sortは固定enumからD1の`ORDER BY`とcursor条件へ対応付け、title、difficulty固定順、`chart_id`までをsecondary keyにする。D1は`limit + 1`件だけ返し、次ページ判定に使う。score / EX SCORE sortでは`best: null`を常に末尾へ置く。cursorはversion、query scope、sort、最終rowの比較keyをbase64urlで表現し、frontendはopaque値として扱う。
 

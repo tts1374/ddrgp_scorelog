@@ -21,9 +21,9 @@ export interface PublicPlayer {
       level: number;
       active_chart_count: number;
       active_published_best_count: number;
-      aaa_count?: number;
-      aa_count?: number;
-      a_or_below_count?: number;
+      rank_counts?: { aaa: number; aa_plus: number; aa: number; a: number; b_or_below: number };
+      clear_counts?: { mfc: number; pfc: number; gfc: number; fc: number; clear: number; failed: number };
+      flare_counts?: { ex: number; ix: number; viii: number; vii: number; i_to_vi: number };
     }>;
     flare_skill: FlareSummary;
   }>;

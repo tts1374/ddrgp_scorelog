@@ -3,6 +3,7 @@ import {
   useId,
   useRef,
   useState,
+  type ReactNode,
 } from "react";
 import { completedFlareSkill, flareCategory, flareSkillProgress, type FlareCategory } from "../public-domain";
 import { fetchBests, fetchFlareSkill } from "./api";
@@ -58,8 +59,8 @@ const ranges = { CLASSIC: "1st〜X3 VS 2ndMIX", WHITE: "2013〜A", GOLD: "A20〜
 const playStyle = { SP: "SINGLE", DP: "DOUBLE" };
 const viewLabels = { best: "自己ベスト", flare: "フレアスキル" };
 const modeLabels = { level: "レベル", version: "バージョン", title: "曲名" };
-const quickFilters = { all: "すべて", aaa: "AAA のみ", fc: "FC 以上", flare9: "FLARE IX / EX" };
-type QuickFilter = keyof typeof quickFilters;
+const attainmentLabels = { rank: "RANK", clear: "CLEAR", flare: "FLARE" };
+type BarMode = keyof typeof attainmentLabels;
 type StyleSummary = PublicPlayer["styles"]["SP"];
 const format = (value: number) => numberFormat.format(value);
 
@@ -103,13 +104,15 @@ function Tabs<T extends string>({ label, name, labels, value, onChange }: {
   </div>;
 }
 
-function SegmentedBar({ className, total, segments }: {
+function SegmentedBar({ className, total, segments, children }: {
   className: string;
   total: number;
   segments: Array<{ amount: number; color: string }>;
+  children?: ReactNode;
 }) {
   let offset = 0;
   return <svg className={className} viewBox="0 0 100 9" preserveAspectRatio="none" aria-hidden="true">
+    {children}
     {segments.map(({ amount, color }) => {
       const width = total > 0 ? amount / total * 100 : 0;
       const x = offset;
@@ -330,27 +333,64 @@ function BestRow({ item, mobile }: { item: PublicBestItem; mobile: boolean }) {
   </>;
 }
 
-function LevelAttainment({ level }: { level: StyleSummary["levels"][number] | undefined }) {
-  const segments = [
-    { label: "AAA", color: "segment-aaa", amount: level?.aaa_count ?? 0 },
-    { label: "AA帯", color: "segment-aa", amount: level?.aa_count ?? 0 },
-    { label: "A以下", color: "segment-a-below", amount: level?.a_or_below_count ?? 0 },
-    { label: "未記録", color: "segment-unplayed", amount: (level?.active_chart_count ?? 0) - (level?.active_published_best_count ?? 0) },
+function LevelAttainment({ level, barMode, onBarModeChange }: {
+  level: StyleSummary["levels"][number] | undefined;
+  barMode: BarMode;
+  onBarModeChange: (mode: BarMode) => void;
+}) {
+  const total = level?.active_chart_count ?? 0;
+  const unrecorded = { label: "未記録", color: "segment-missing", amount: Math.max(0, total - (level?.active_published_best_count ?? 0)) };
+  const rank = level?.rank_counts;
+  const clear = level?.clear_counts;
+  const flare = level?.flare_counts;
+  const flareSegments = [
+    { label: "EX", color: "segment-ex", amount: flare?.ex ?? 0 },
+    { label: "IX", color: "segment-ix", amount: flare?.ix ?? 0 },
+    { label: "VIII", color: "segment-viii", amount: flare?.viii ?? 0 },
+    { label: "VII", color: "segment-vii", amount: flare?.vii ?? 0 },
+    { label: "I〜VI", color: "segment-i-to-vi", amount: flare?.i_to_vi ?? 0 },
   ];
-  return <div className="level-attainment">
-    <SegmentedBar className="attainment-bar" total={level?.active_chart_count ?? 0} segments={segments} />
-    <ul className="attainment-legend" aria-label="レベル別達成状況">
-      {segments.map(({ label, color, amount }) => <li key={label}><span className={color} aria-hidden="true" />{label} {format(amount)}</li>)}
-    </ul>
-  </div>;
-}
+  const segments = {
+    rank: [
+      { label: "AAA", color: "segment-aaa", amount: rank?.aaa ?? 0 },
+      { label: "AA+", color: "segment-aa-plus", amount: rank?.aa_plus ?? 0 },
+      { label: "AA〜AA-", color: "segment-aa", amount: rank?.aa ?? 0 },
+      { label: "A+〜A-", color: "segment-a", amount: rank?.a ?? 0 },
+      { label: "B+〜D", color: "segment-b-or-below", amount: rank?.b_or_below ?? 0 },
+      unrecorded,
+    ],
+    clear: [
+      { label: "MFC", color: "segment-mfc", amount: clear?.mfc ?? 0 },
+      { label: "PFC", color: "segment-pfc", amount: clear?.pfc ?? 0 },
+      { label: "GFC", color: "segment-gfc", amount: clear?.gfc ?? 0 },
+      { label: "FC", color: "segment-fc", amount: clear?.fc ?? 0 },
+      { label: "CLEAR", color: "segment-clear", amount: clear?.clear ?? 0 },
+      { label: "FAILED", color: "segment-failed", amount: clear?.failed ?? 0 },
+      unrecorded,
+    ],
+    flare: [...flareSegments, {
+      label: "未取得", color: "segment-missing",
+      amount: Math.max(0, total - flareSegments.reduce((sum, segment) => sum + segment.amount, 0)),
+    }],
+  }[barMode];
 
-function matchesFilter(item: PublicBestItem, filter: QuickFilter): boolean {
-  if (filter === "all") return true;
-  if (!item.best) return false;
-  if (filter === "aaa") return item.best.rank === "AAA";
-  if (filter === "fc") return ["MFC", "PFC", "GFC", "FC", "FULL COMBO"].includes(item.best.clear_type);
-  return item.best.flare_rank === "IX" || item.best.flare_rank === "EX";
+  return <div className="level-attainment" data-mode={barMode}>
+    <Tabs label="レベル別達成状況の種別" name="attainment" labels={attainmentLabels} value={barMode} onChange={onBarModeChange} />
+    <div role="tabpanel" id="attainment-panel" aria-labelledby={`attainment-tab-${barMode}`}>
+      <SegmentedBar className="attainment-bar" total={total} segments={segments}>
+        <defs><linearGradient id="attainment-rainbow" x1="0" y1="0" x2="1" y2="0" gradientUnits="objectBoundingBox">
+          <stop className="rainbow-stop-1" offset="0%" />
+          <stop className="rainbow-stop-2" offset="25%" />
+          <stop className="rainbow-stop-3" offset="50%" />
+          <stop className="rainbow-stop-4" offset="75%" />
+          <stop className="rainbow-stop-5" offset="100%" />
+        </linearGradient></defs>
+      </SegmentedBar>
+      <ul className="attainment-legend" aria-label="レベル別達成状況">
+        {segments.map(({ label, color, amount }) => <li key={label}><span className={color} aria-hidden="true" />{label} {format(amount)}</li>)}
+      </ul>
+    </div>
+  </div>;
 }
 
 function BestView({ state, setState, levels, mobile, response, loading, error, retry, loadMore, loadingMore, moreError }: {
@@ -366,19 +406,15 @@ function BestView({ state, setState, levels, mobile, response, loading, error, r
   loadingMore: boolean;
   moreError: boolean;
 }) {
-  const [filter, setFilter] = useState<QuickFilter>("all");
+  const [barMode, setBarMode] = useState<BarMode>("rank");
   const level = levels.find((row) => row.level === state.level);
   const summary = (state.mode === "level" ? level : undefined) ?? response?.summary;
   const query = state.q.trim();
   const context = state.mode === "level" ? `Lv.${state.level}`
     : state.mode === "version" ? state.version : query ? `「${query}」` : "全譜面";
   const items = response?.items ?? [];
-  const filtered = items.filter((item) => matchesFilter(item, filter));
   const hasMore = response?.next_cursor != null;
-  const empty = filter === "all" ? "条件に一致する自己ベストの対象譜面はありません" : <>
-    <span>読み込み済みの譜面に該当する記録はありません</span>
-    <button type="button" className="text-button" onClick={() => setFilter("all")}>フィルターを解除</button>
-  </>;
+  const empty = "条件に一致する自己ベストの対象譜面はありません";
 
   return <div className="bests-workspace">
     <ScopeRail state={state} setState={setState} levels={levels} mobile={mobile} />
@@ -390,7 +426,6 @@ function BestView({ state, setState, levels, mobile, response, loading, error, r
             <p className="result-count">
               {summary ? `公開記録 ${format(summary.active_published_best_count)} / ${format(summary.active_chart_count)} 譜面`
                 : `${format(items.length)}譜面`}
-              {filter !== "all" && <span>表示中 {format(filtered.length)} / {format(items.length)}件</span>}
             </p>
           </div>
           <label className="player-sort">並び順<select className="player-select" aria-label="並び順"
@@ -400,16 +435,11 @@ function BestView({ state, setState, levels, mobile, response, loading, error, r
             <option value="level_asc">レベル 昇順</option>
           </select></label>
         </div>
-        {state.mode === "level" && <LevelAttainment level={level} />}
-        <div className="filter-chips" role="group" aria-label="クイックフィルター">
-          {(Object.keys(quickFilters) as QuickFilter[]).map((choice) => <button type="button"
-            key={choice} aria-pressed={filter === choice} onClick={() => setFilter(choice)}>{quickFilters[choice]}</button>)}
-        </div>
-        {filter !== "all" && hasMore && <p className="player-caption">読み込み済みの譜面を絞り込んでいます。「続きを見る」で追加できます。</p>}
+        {state.mode === "level" && <LevelAttainment level={level} barMode={barMode} onBarModeChange={setBarMode} />}
       </div>
       {loading ? <LoadingState label="自己ベストを読み込んでいます" /> : error ? <ErrorState onRetry={retry} /> : <>
         {mobile ? <div className="mobile-best-list">
-          {filtered.length > 0 ? filtered.map((item) => <BestRow item={item} mobile key={item.chart_id} />) : <div className="empty-row">{empty}</div>}
+          {items.length > 0 ? items.map((item) => <BestRow item={item} mobile key={item.chart_id} />) : <div className="empty-row">{empty}</div>}
         </div> : <div className="table-card"><table className="w-table">
           <colgroup><col className="col-song" /><col className="col-chart" /><col className="col-score" />
             <col className="col-ex" /><col className="col-clear" /><col className="col-flare" /></colgroup>
@@ -417,7 +447,7 @@ function BestView({ state, setState, levels, mobile, response, loading, error, r
             <th scope="col">曲名</th><th scope="col">譜面</th>
             <th scope="col">SCORE / RANK</th><th scope="col">EX SCORE</th><th scope="col">CLEAR</th><th scope="col">FLARE</th>
           </tr></thead>
-          <tbody>{filtered.length > 0 ? filtered.map((item) => <BestRow item={item} mobile={false} key={item.chart_id} />)
+          <tbody>{items.length > 0 ? items.map((item) => <BestRow item={item} mobile={false} key={item.chart_id} />)
             : <tr className="empty-row"><td colSpan={6}>{empty}</td></tr>}</tbody>
         </table></div>}
         {hasMore && <div className="load-more">

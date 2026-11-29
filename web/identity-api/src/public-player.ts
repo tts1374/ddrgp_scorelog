@@ -36,9 +36,22 @@ interface LevelAggregateRow {
   level: number;
   active_chart_count: number;
   active_published_best_count: number;
-  aaa_count: number;
-  aa_count: number;
-  a_or_below_count: number;
+  rank_aaa: number;
+  rank_aa_plus: number;
+  rank_aa: number;
+  rank_a: number;
+  rank_b_or_below: number;
+  clear_mfc: number;
+  clear_pfc: number;
+  clear_gfc: number;
+  clear_fc: number;
+  clear_clear: number;
+  clear_failed: number;
+  flare_ex: number;
+  flare_ix: number;
+  flare_viii: number;
+  flare_vii: number;
+  flare_i_to_vi: number;
 }
 
 interface FlareRow {
@@ -70,9 +83,9 @@ interface PublicPlayerStyleSummaryV1 {
     level: number;
     active_chart_count: number;
     active_published_best_count: number;
-    aaa_count: number;
-    aa_count: number;
-    a_or_below_count: number;
+    rank_counts: { aaa: number; aa_plus: number; aa: number; a: number; b_or_below: number };
+    clear_counts: { mfc: number; pfc: number; gfc: number; fc: number; clear: number; failed: number };
+    flare_counts: { ex: number; ix: number; viii: number; vii: number; i_to_vi: number };
   }>;
   flare_skill: ReturnType<typeof publicFlareSummary>;
 }
@@ -213,9 +226,22 @@ export async function loadPublicPlayer(
               c.level,
               COUNT(*) AS active_chart_count,
               SUM(CASE WHEN b.chart_id IS NOT NULL THEN 1 ELSE 0 END) AS active_published_best_count,
-              SUM(CASE WHEN b.chart_id IS NOT NULL AND b.best_score >= 990000 THEN 1 ELSE 0 END) AS aaa_count,
-              SUM(CASE WHEN b.chart_id IS NOT NULL AND b.best_score >= 890000 AND b.best_score < 990000 THEN 1 ELSE 0 END) AS aa_count,
-              SUM(CASE WHEN b.chart_id IS NOT NULL AND b.best_score < 890000 THEN 1 ELSE 0 END) AS a_or_below_count
+              SUM(CASE WHEN b.chart_id IS NOT NULL AND b.best_score >= 990000 THEN 1 ELSE 0 END) AS rank_aaa,
+              SUM(CASE WHEN b.chart_id IS NOT NULL AND b.best_score >= 950000 AND b.best_score < 990000 THEN 1 ELSE 0 END) AS rank_aa_plus,
+              SUM(CASE WHEN b.chart_id IS NOT NULL AND b.best_score >= 890000 AND b.best_score < 950000 THEN 1 ELSE 0 END) AS rank_aa,
+              SUM(CASE WHEN b.chart_id IS NOT NULL AND b.best_score >= 790000 AND b.best_score < 890000 THEN 1 ELSE 0 END) AS rank_a,
+              SUM(CASE WHEN b.chart_id IS NOT NULL AND b.best_score < 790000 THEN 1 ELSE 0 END) AS rank_b_or_below,
+              SUM(CASE WHEN b.chart_id IS NOT NULL AND b.best_clear_type = 'MFC' THEN 1 ELSE 0 END) AS clear_mfc,
+              SUM(CASE WHEN b.chart_id IS NOT NULL AND b.best_clear_type = 'PFC' THEN 1 ELSE 0 END) AS clear_pfc,
+              SUM(CASE WHEN b.chart_id IS NOT NULL AND b.best_clear_type = 'GFC' THEN 1 ELSE 0 END) AS clear_gfc,
+              SUM(CASE WHEN b.chart_id IS NOT NULL AND b.best_clear_type IN ('FC', 'FULL COMBO') THEN 1 ELSE 0 END) AS clear_fc,
+              SUM(CASE WHEN b.chart_id IS NOT NULL AND b.best_clear_type = 'CLEAR' THEN 1 ELSE 0 END) AS clear_clear,
+              SUM(CASE WHEN b.chart_id IS NOT NULL AND b.best_clear_type = 'FAILED' THEN 1 ELSE 0 END) AS clear_failed,
+              SUM(CASE WHEN b.chart_id IS NOT NULL AND b.best_flare_rank = 'EX' THEN 1 ELSE 0 END) AS flare_ex,
+              SUM(CASE WHEN b.chart_id IS NOT NULL AND b.best_flare_rank = 'IX' THEN 1 ELSE 0 END) AS flare_ix,
+              SUM(CASE WHEN b.chart_id IS NOT NULL AND b.best_flare_rank = 'VIII' THEN 1 ELSE 0 END) AS flare_viii,
+              SUM(CASE WHEN b.chart_id IS NOT NULL AND b.best_flare_rank = 'VII' THEN 1 ELSE 0 END) AS flare_vii,
+              SUM(CASE WHEN b.chart_id IS NOT NULL AND b.best_flare_rank IN ('I', 'II', 'III', 'IV', 'V', 'VI') THEN 1 ELSE 0 END) AS flare_i_to_vi
        FROM charts c
        LEFT JOIN player_chart_bests b
          ON b.chart_id = c.chart_id AND b.player_id = ?1
@@ -262,9 +288,28 @@ export async function loadPublicPlayer(
           level: Number(row.level),
           active_chart_count: Number(row.active_chart_count),
           active_published_best_count: Number(row.active_published_best_count),
-          aaa_count: Number(row.aaa_count),
-          aa_count: Number(row.aa_count),
-          a_or_below_count: Number(row.a_or_below_count),
+          rank_counts: {
+            aaa: Number(row.rank_aaa),
+            aa_plus: Number(row.rank_aa_plus),
+            aa: Number(row.rank_aa),
+            a: Number(row.rank_a),
+            b_or_below: Number(row.rank_b_or_below),
+          },
+          clear_counts: {
+            mfc: Number(row.clear_mfc),
+            pfc: Number(row.clear_pfc),
+            gfc: Number(row.clear_gfc),
+            fc: Number(row.clear_fc),
+            clear: Number(row.clear_clear),
+            failed: Number(row.clear_failed),
+          },
+          flare_counts: {
+            ex: Number(row.flare_ex),
+            ix: Number(row.flare_ix),
+            viii: Number(row.flare_viii),
+            vii: Number(row.flare_vii),
+            i_to_vi: Number(row.flare_i_to_vi),
+          },
         })),
       flare_skill: publicFlareSummary(flare),
     } satisfies PublicPlayerStyleSummaryV1];

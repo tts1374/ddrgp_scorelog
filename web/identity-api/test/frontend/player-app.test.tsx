@@ -16,7 +16,9 @@ function bestPage(items: PublicBestItem[], nextCursor: string | null = null) {
 const goldBest = { score: 990000, ex_score: 1250, rank: "AAA", clear_type: "PFC", flare_rank: "IX" } as const;
 const level = (value: number, done: number) => ({
   level: value, active_chart_count: 4, active_published_best_count: done,
-  aaa_count: done > 0 ? 1 : 0, aa_count: Math.max(0, done - 1), a_or_below_count: 0,
+  rank_counts: { aaa: Math.min(1, done), aa_plus: 0, aa: Math.max(0, done - 1), a: 0, b_or_below: 0 },
+  clear_counts: { mfc: 0, pfc: Math.min(1, done), gfc: 0, fc: Math.max(0, done - 1), clear: 0, failed: 0 },
+  flare_counts: { ex: 0, ix: Math.min(1, done), viii: 0, vii: 0, i_to_vi: 0 },
 });
 
 function summary(bestCount: number, levels: ReturnType<typeof level>[] = [level(17, bestCount)]) {
@@ -90,7 +92,7 @@ describe("PlayerApp", () => {
         button.querySelector("strong")?.textContent)).toEqual(["Lv.19", "Lv.17", "Lv.5"]);
       expect(screen.getByText("公開記録 2 / 4 譜面")).toBeInTheDocument();
       expect(within(screen.getByRole("list", { name: "レベル別達成状況" })).getAllByRole("listitem").map((item) =>
-        item.textContent)).toEqual(["AAA 1", "AA帯 1", "A以下 0", "未記録 2"]);
+        item.textContent)).toEqual(["AAA 1", "AA+ 0", "AA〜AA- 1", "A+〜A- 0", "B+〜D 0", "未記録 2"]);
       expect(await screen.findByRole("button", { name: "Recorded" })).toBeInTheDocument();
       expect(screen.getByRole("columnheader", { name: "曲名" })).toBeInTheDocument();
       expect(screen.getByRole("link", { name: "利用ガイド" })).toHaveAttribute(
@@ -155,38 +157,56 @@ describe("PlayerApp", () => {
     expect(await screen.findByRole("button", { name: "Version result" })).toBeInTheDocument();
   });
 
-  it("filters loaded charts by rank, clear and flare without changing the URL or query", async () => {
-    const fetchMock = vi.fn(() => Promise.resolve(bestPage([
-      bestItem("AAA PFC", { best: goldBest }),
-      bestItem("Full Combo", { best: { ...goldBest, rank: "AA", clear_type: "FULL COMBO", flare_rank: "V" } }),
-      bestItem("Flare EX", { best: { ...goldBest, rank: "AA", clear_type: "CLEAR", flare_rank: "EX" } }),
-      bestItem("Missing record"),
-    ], "page-2")));
-    vi.stubGlobal("fetch", fetchMock);
+  it("switches level breakdowns locally and retains the selected breakdown across levels and styles", async () => {
+    const fetchMock = mockBests([bestItem("Recorded", { best: goldBest }), bestItem("Missing record")]);
     render(<PlayerApp player={player} />);
-    const url = location.href;
-    await screen.findByRole("button", { name: "Missing record" });
-    for (const [filter, titles] of [
-      ["AAA のみ", ["AAA PFC"]],
-      ["FC 以上", ["AAA PFC", "Full Combo"]],
-      ["FLARE IX / EX", ["AAA PFC", "Flare EX"]],
-      ["すべて", ["AAA PFC", "Full Combo", "Flare EX", "Missing record"]],
-    ] as const) {
-      fireEvent.click(screen.getByRole("button", { name: filter }));
-      expect(screen.getByRole("button", { name: filter })).toHaveAttribute("aria-pressed", "true");
-      expect(Array.from(document.querySelectorAll(".music-title"), (node) => node.textContent)).toEqual(titles);
-      if (filter !== "すべて") {
-        expect(screen.getByText(`表示中 ${titles.length} / 4件`)).toBeInTheDocument();
-        expect(screen.getByText(/読み込み済みの譜面を絞り込んでいます/)).toBeInTheDocument();
-      }
-    }
-    expect(location.href).toBe(url);
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    const missing = screen.getByRole("button", { name: "Missing record" }).closest("tr")!;
+    const missing = (await screen.findByRole("button", { name: "Missing record" })).closest("tr")!;
     expect(within(missing).getAllByText("—")).toHaveLength(4);
     expect(missing.querySelector(".result-badge")).toBeNull();
-  });
+    expect(screen.queryByRole("group", { name: "クイックフィルター" })).not.toBeInTheDocument();
 
+    const url = location.href;
+    const historyLength = history.length;
+    const tabs = within(screen.getByRole("tablist", { name: "レベル別達成状況の種別" }));
+    const rank = tabs.getByRole("tab", { name: "RANK" });
+    const clear = tabs.getByRole("tab", { name: "CLEAR" });
+    const flare = tabs.getByRole("tab", { name: "FLARE" });
+    const expectBreakdown = (name: string, labels: string[], widths: string[]) => {
+      const panel = screen.getByRole("tabpanel", { name });
+      expect(within(panel).getAllByRole("listitem").map((item) => item.textContent)).toEqual(labels);
+      expect([...panel.querySelectorAll("rect")].map((rect) => rect.getAttribute("width"))).toEqual(widths);
+    };
+    expect(rank).toHaveAttribute("aria-selected", "true");
+    expectBreakdown("RANK", ["AAA 1", "AA+ 0", "AA〜AA- 1", "A+〜A- 0", "B+〜D 0", "未記録 2"],
+      ["25", "0", "25", "0", "0", "50"]);
+    fireEvent.click(clear);
+    expectBreakdown("CLEAR", ["MFC 0", "PFC 1", "GFC 0", "FC 1", "CLEAR 0", "FAILED 0", "未記録 2"],
+      ["0", "25", "0", "25", "0", "0", "50"]);
+    fireEvent.keyDown(clear, { key: "ArrowRight" });
+    expect(flare).toHaveFocus();
+    expectBreakdown("FLARE", ["EX 0", "IX 1", "VIII 0", "VII 0", "I〜VI 0", "未取得 3"],
+      ["0", "25", "0", "0", "0", "75"]);
+    fireEvent.keyDown(flare, { key: "Home" });
+    expect(rank).toHaveFocus();
+    fireEvent.keyDown(rank, { key: "End" });
+    expect(flare).toHaveFocus();
+    expect(location.href).toBe(url);
+    expect(history.length).toBe(historyLength);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(activeLevel(19));
+    expect(flare).toHaveAttribute("aria-selected", "true");
+    expectBreakdown("FLARE", ["EX 0", "IX 0", "VIII 0", "VII 0", "I〜VI 0", "未取得 4"],
+      ["0", "0", "0", "0", "0", "100"]);
+    fireEvent.click(screen.getByRole("button", { name: "DOUBLE" }));
+    expect(flare).toHaveAttribute("aria-selected", "true");
+    for (const mode of ["バージョン", "曲名"]) {
+      fireEvent.click(screen.getByRole("tab", { name: mode }));
+      expect(screen.queryByRole("tablist", { name: "レベル別達成状況の種別" })).not.toBeInTheDocument();
+      expect(document.querySelector(".attainment-bar")).toBeNull();
+    }
+    await screen.findByRole("button", { name: "Recorded" });
+  });
   it("expands rows with master category points and suppresses points on removed charts", async () => {
     const title = "50th Memorial Songs -二人の時 ～under the cherry blossoms～-";
     mockBests([

@@ -158,7 +158,12 @@ for (const width of [1280, 768, 390]) {
         data.display_name = longName;
         data.styles.SP.levels = [
           { level: 19, active_chart_count: 10, active_published_best_count: 0 },
-          { level: 15, active_chart_count: 12, active_published_best_count: 7, aaa_count: 2, aa_count: 4, a_or_below_count: 1 },
+          {
+            level: 15, active_chart_count: 12, active_published_best_count: 8,
+            rank_counts: { aaa: 2, aa_plus: 2, aa: 2, a: 1, b_or_below: 1 },
+            clear_counts: { mfc: 1, pfc: 2, gfc: 1, fc: 1, clear: 2, failed: 1 },
+            flare_counts: { ex: 1, ix: 1, viii: 1, vii: 1, i_to_vi: 2 },
+          },
           { level: 9, active_chart_count: 10, active_published_best_count: 6 },
         ];
       });
@@ -168,11 +173,43 @@ for (const width of [1280, 768, 390]) {
       const rowSelector = mobile ? ".mobile-best-card" : ".score-row";
       const rows = page.locator(rowSelector);
       await expect(page.locator(".music-title").nth(1)).toHaveText(longTitles[1]);
-      await expect(page.getByRole("list", { name: "レベル別達成状況" }).getByRole("listitem"))
-        .toHaveText(["AAA 2", "AA帯 4", "A以下 1", "未記録 5"]);
+      const breakdownTabs = page.getByRole("tablist", { name: "レベル別達成状況の種別" });
+      const rankTab = breakdownTabs.getByRole("tab", { name: "RANK" });
+      const clearTab = breakdownTabs.getByRole("tab", { name: "CLEAR" });
+      const flareTab = breakdownTabs.getByRole("tab", { name: "FLARE" });
+      const legend = page.getByRole("list", { name: "レベル別達成状況" }).getByRole("listitem");
+      const levelUrl = page.url();
+      await expect(rankTab).toHaveAttribute("aria-selected", "true");
+      await expect(rankTab).toHaveCSS("min-height", mobile ? "44px" : "28px");
+      await expect(legend).toHaveText(["AAA 2", "AA+ 2", "AA〜AA- 2", "A+〜A- 1", "B+〜D 1", "未記録 4"]);
+      await expect(page.locator(".attainment-bar rect.segment-aaa"))
+        .toHaveCSS("fill", scheme === "dark" ? "rgb(250, 204, 21)" : "rgb(234, 179, 8)");
+      await expect(page.locator(".public-player-page [style]")).toHaveCount(0);
       await noOverflow(page);
+      if (mobile) await page.locator(".scope-summary").evaluate((summary) => summary.scrollIntoView({ block: "center" }));
+      await expect(legend.last()).toBeInViewport();
       await page.screenshot({ path: `../../logs/issue-296-${width}-${scheme}-level.png`, caret: "initial" });
+      await clearTab.click();
+      await expect(legend).toHaveText(["MFC 1", "PFC 2", "GFC 1", "FC 1", "CLEAR 2", "FAILED 1", "未記録 4"]);
+      await expect(page.locator(".attainment-bar rect.segment-mfc")).toHaveCSS("fill", /#attainment-rainbow/);
+      await expect(page.locator(".attainment-legend .segment-mfc")).toHaveCSS("border-radius", "50%");
+      await expect(page.locator(".public-player-page [style]")).toHaveCount(0);
+      await noOverflow(page);
+      await expect(legend.last()).toBeInViewport();
+      if (width !== 768) await page.screenshot({ path: `../../logs/issue-296-${width}-${scheme}-clear.png`, caret: "initial" });
+      await clearTab.press("ArrowRight");
+      await expect(flareTab).toBeFocused();
+      await expect(flareTab).toHaveAttribute("aria-selected", "true");
+      await expect(legend).toHaveText(["EX 1", "IX 1", "VIII 1", "VII 1", "I〜VI 2", "未取得 6"]);
+      await expect(page.locator(".attainment-bar rect.segment-ex")).toHaveCSS("fill", /#attainment-rainbow/);
+      await expect(page.locator(".public-player-page [style]")).toHaveCount(0);
+      await noOverflow(page);
+      expect(page.url()).toBe(levelUrl);
+      await expect(legend.last()).toBeInViewport();
+      if (width !== 768) await page.screenshot({ path: `../../logs/issue-296-${width}-${scheme}-flare.png`, caret: "initial" });
       await page.getByRole("tab", { name: "曲名" }).click();
+      await expect(breakdownTabs).toHaveCount(0);
+      await expect(page.getByRole("group", { name: "クイックフィルター" })).toHaveCount(0);
       await expect(rows).toHaveCount(paletteItems.length);
       await expect(page.getByRole("heading", { name: longName })).toBeVisible();
       await expect(page.locator(mobile ? "table.w-table" : ".mobile-best-card")).toHaveCount(0);
@@ -235,23 +272,9 @@ for (const width of [1280, 768, 390]) {
       else await rows.first().evaluate((row) => window.scrollBy(0, row.getBoundingClientRect().top - 140));
       await page.screenshot({ path: `../../logs/issue-296-${width}-${scheme}-bests.png`, caret: "initial" });
 
-      const filters = page.getByRole("group", { name: "クイックフィルター" });
-      await filters.getByRole("button", { name: "AAA のみ" }).click();
-      await expect(rows).toHaveCount(1);
-      await filters.getByRole("button", { name: "FC 以上" }).click();
-      await expect(rows).toHaveCount(paletteItems.filter((item) => item.best && clears.slice(0, 4).includes(item.best.clear_type)).length);
-      await filters.getByRole("button", { name: "FLARE IX / EX" }).click();
-      await expect(rows).toHaveCount(2);
-      await filters.getByRole("button", { name: "すべて" }).click();
-      await expect(rows).toHaveCount(paletteItems.length);
       const search = page.getByRole("searchbox", { name: "曲名" });
       await search.fill(longTitles[1]);
       await expect(rows).toHaveCount(1);
-      await filters.getByRole("button", { name: "AAA のみ" }).click();
-      await expect(rows).toHaveCount(0);
-      await page.getByRole("button", { name: "フィルターを解除" }).click();
-      await expect(rows).toHaveCount(1);
-      await expect(filters.getByRole("button", { name: "すべて" })).toHaveAttribute("aria-pressed", "true");
       await search.fill("");
       await expect(rows).toHaveCount(paletteItems.length);
       const flareColors = async (selector: string) => page.locator(selector).evaluateAll((badges) =>
@@ -299,7 +322,10 @@ for (const width of [1280, 768, 390]) {
       await noOverflow(page);
       await expect(page.locator(".public-player-page [style]")).toHaveCount(0);
       await page.evaluate(() => window.scrollTo(0, 0));
-      await page.screenshot({ path: `../../logs/issue-296-${width}-${scheme}-flare.png`, caret: "initial" });
+      const flareViewFile = width === 768 ? "flare" : "flare-view";
+      await page.screenshot({ path: `../../logs/issue-296-${width}-${scheme}-${flareViewFile}.png`, caret: "initial" });
+      expect(await page.evaluate(() => ({ local: localStorage.length, session: sessionStorage.length }))).toEqual({ local: 0, session: 0 });
+      expect((await page.context().cookies()).some((cookie) => /theme|appearance/i.test(cookie.name))).toBe(false);
     });
   }
 }

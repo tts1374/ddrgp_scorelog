@@ -203,21 +203,47 @@ p.player-caption { margin: 8px 0 0; }
 .player-sort { display: flex; flex-shrink: 0; gap: 8px; align-items: center; color: var(--muted); font-size: 12px; white-space: nowrap; }
 .result-count { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 4px 0 0; color: var(--muted); font-size: 12px; }
 .level-attainment { margin-top: 12px; }
+.attainment-tabs { width: fit-content; margin-bottom: 8px; }
+.attainment-tabs button { min-height: 28px; padding: 4px 12px; }
 .attainment-bar { height: 9px; }
-.attainment-bar .segment-aaa { fill: #eab308; }
-.attainment-bar .segment-aa { fill: #38bdf8; }
-.attainment-bar .segment-a-below { fill: #4ade80; }
-.attainment-bar .segment-unplayed { fill: var(--border); }
+.attainment-bar rect { fill: var(--segment-color); }
+.attainment-bar :is(.segment-mfc, .segment-ex) { fill: url(#attainment-rainbow); }
+.level-attainment .segment-aaa { --segment-color: #eab308; }
+.level-attainment .segment-aa-plus { --segment-color: #16a34a; }
+.level-attainment .segment-aa { --segment-color: #0284c7; }
+.level-attainment .segment-a { --segment-color: #8b5cf6; }
+.level-attainment .segment-b-or-below { --segment-color: #e11d48; }
+@media (prefers-color-scheme: dark) {
+  .level-attainment .segment-aaa { --segment-color: #facc15; }
+  .level-attainment .segment-aa-plus { --segment-color: #4ade80; }
+  .level-attainment .segment-aa { --segment-color: #38bdf8; }
+  .level-attainment .segment-a { --segment-color: #a78bfa; }
+  .level-attainment .segment-b-or-below { --segment-color: #fb7185; }
+}
+.level-attainment .segment-missing { --segment-color: var(--border); }
+.level-attainment .segment-mfc { --segment-color: var(--lamp-mfc); }
+.level-attainment .segment-pfc { --segment-color: var(--lamp-pfc); }
+.level-attainment .segment-gfc { --segment-color: var(--lamp-gfc); }
+.level-attainment .segment-fc { --segment-color: var(--lamp-fc); }
+.level-attainment .segment-clear { --segment-color: var(--lamp-clear); }
+.level-attainment .segment-failed { --segment-color: var(--lamp-failed); }
+.level-attainment .segment-ex { --segment-color: linear-gradient(135deg, #f87171 0%, #facc15 25%, #4ade80 50%, #38bdf8 75%, #c084fc 100%); }
+.level-attainment .segment-ix { --segment-color: var(--badge-gold-border); }
+.level-attainment .segment-viii { --segment-color: var(--badge-silver-border); }
+.level-attainment .segment-vii { --segment-color: var(--badge-bronze-border); }
+.level-attainment .segment-i-to-vi { --segment-color: var(--badge-blue-border); }
+.attainment-bar .rainbow-stop-1 { stop-color: #f87171; }
+.attainment-bar .rainbow-stop-2 { stop-color: #facc15; }
+.attainment-bar .rainbow-stop-3 { stop-color: #4ade80; }
+.attainment-bar .rainbow-stop-4 { stop-color: #38bdf8; }
+.attainment-bar .rainbow-stop-5 { stop-color: #c084fc; }
 .attainment-legend {
   display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 8px 0 0; padding: 0;
   list-style: none; color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums;
 }
 .attainment-legend li { display: flex; align-items: center; gap: 5px; }
-.attainment-legend li span { width: 8px; height: 8px; border-radius: 2px; }
-.attainment-legend .segment-aaa { background: #eab308; }
-.attainment-legend .segment-aa { background: #38bdf8; }
-.attainment-legend .segment-a-below { background: #4ade80; }
-.attainment-legend .segment-unplayed { background: var(--border); }
+.attainment-legend li span { width: 8px; height: 8px; border-radius: 2px; background: var(--segment-color); }
+.level-attainment[data-mode="clear"] .attainment-legend li span:not(.segment-missing) { border-radius: 50%; }
 .filter-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
 .filter-chips button {
   min-height: 31px; padding: 4px 10px; border: 1px solid var(--border-strong); border-radius: 99px;
@@ -284,7 +310,6 @@ p.player-caption { margin: 8px 0 0; }
 .load-more p { margin: 0; color: var(--danger-text); font-size: 12px; }
 .public-player-page .empty-row { margin: 0; color: var(--muted); text-align: center; }
 .public-player-page .empty-row td, .public-player-page :is(div, p).empty-row { padding: 24px 12px; }
-.empty-row > .text-button, .empty-row td > .text-button { display: flex; width: fit-content; margin: 10px auto 0; }
 
 .mobile-best-list { display: grid; gap: 10px; }
 .mobile-best-card { display: grid; justify-items: start; gap: 6px; border-inline-start: 4px solid var(--difficulty-color); }
@@ -356,6 +381,7 @@ p.player-caption { margin: 8px 0 0; }
   .dossier-banner { gap: 14px; padding: 14px; }
   .dossier-kpi, .dossier-kpi:first-child { flex: 1 1 125px; min-width: 0; padding-inline: 9px; }
   .style-switch button, .player-tabs button, .player-select, .player-search { min-height: 44px; }
+  .attainment-tabs { display: grid; width: 100%; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .view-tabs, .view-tabs button { flex: 1; }
   .bests-workspace .browse-tabs { width: auto; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .bests-workspace .browse-tabs button { padding-inline: 4px; }
