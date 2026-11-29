@@ -2039,10 +2039,14 @@ public sealed class LocalizationViewTests(LocalizationApplicationFixture applica
                 AssertRightAlignedHeaders(grid, 3, 4, 7, 8);
                 var failedGoalChart = vm.ChartBests.Single(item => item.SongTitle == rice);
                 AssertFailedLampFits(grid, failedGoalChart);
+                var secondaryBrush = Assert.IsAssignableFrom<Brush>(window.FindResource("TextSecondaryBrush"));
+                var primaryBrush = Assert.IsAssignableFrom<Brush>(window.FindResource("TextPrimaryBrush"));
+                var accentBrush = Assert.IsAssignableFrom<Brush>(window.FindResource("AccentPrimaryBrush"));
+                var goalRow = Assert.IsType<DataGridRow>(grid.ItemContainerGenerator.ContainerFromItem(failedGoalChart));
+                AssertNumberTypography(goalRow, "GoalRemainingScoreDisplay", 13, FontWeights.Bold, accentBrush, TextAlignment.Right);
                 window.BestLevelModeButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 DrainDispatcher(window.Dispatcher);
 
-                var numberStyle = window.FindResource("ScorebookNumberStyle");
                 var rankStyle = window.FindResource("InlineRankStyle");
                 var clearStyle = window.FindResource("ClearLampPillStyle");
                 var flareStyle = window.FindResource("FlareBadgeStyle");
@@ -2060,9 +2064,11 @@ public sealed class LocalizationViewTests(LocalizationApplicationFixture applica
                         var left = cell.TranslatePoint(new Point(), grid).X;
                         Assert.InRange(left + cell.ActualWidth, 1, grid.ActualWidth);
                     });
-                    Assert.Contains(FindVisualChildren<TextBlock>(row),
-                        block => block.Text == chart.BestScoreDisplay && ReferenceEquals(numberStyle, block.Style) &&
-                                 Typography.GetNumeralAlignment(block) == FontNumeralAlignment.Tabular);
+                    AssertNumberTypography(row, "BestScoreDisplay", 15, FontWeights.Bold, primaryBrush);
+                    AssertNumberTypography(row, "LevelDisplay", 12, FontWeights.SemiBold, secondaryBrush);
+                    AssertNumberTypography(row, "BestExScoreDisplay", 12, FontWeights.SemiBold, secondaryBrush, TextAlignment.Right);
+                    AssertNumberTypography(row, "PlayCount", 12, FontWeights.Normal, secondaryBrush, TextAlignment.Right);
+                    AssertNumberTypography(row, "LastPlayedAtDisplay", 12, FontWeights.Normal, secondaryBrush, TextAlignment.Right);
                     Assert.Contains(FindVisualChildren<TextBlock>(row),
                         block => block.Text == chart.RankDisplay && ReferenceEquals(rankStyle, block.Style));
                     Assert.Contains(FindVisualChildren<Border>(row),
@@ -2084,12 +2090,29 @@ public sealed class LocalizationViewTests(LocalizationApplicationFixture applica
                     Assert.Equal(TextTrimming.None, window.ChartDetailTitleText.TextTrimming);
                     Assert.Equal(0, window.ChartDetailScrollViewer.ScrollableWidth);
                     Assert.Equal(width == 1280 ? 0 : 1, Grid.GetRow(window.ChartDetailLatestCard));
+                    Assert.Equal(36, window.ChartDetailScoreValue.FontSize);
+                    Assert.Equal(30, window.ChartDetailExValue.FontSize);
                     foreach (var value in new[] { window.ChartDetailScoreValue, window.ChartDetailExValue })
                     {
                         Assert.Equal("Segoe UI Variable Display, Segoe UI, Yu Gothic UI", value.FontFamily.Source);
                         Assert.Equal(FontWeights.Bold, value.FontWeight);
                         Assert.Equal(FontNumeralAlignment.Tabular, Typography.GetNumeralAlignment(value));
-                        Assert.Same(window.FindResource("TextPrimaryBrush"), value.Foreground);
+                        Assert.Same(primaryBrush, value.Foreground);
+                    }
+                    AssertNumberTypography(window.ChartDetailScrollViewer, "ChartDetailChartMetadata", 13, FontWeights.SemiBold, secondaryBrush);
+                    AssertNumberTypography(window.ChartDetailScoreCard, "ChartDetailScoreBestAtDisplay", 12, FontWeights.Normal, secondaryBrush);
+                    AssertNumberTypography(window.ChartDetailExCard, "ChartDetailExScoreBestAtDisplay", 12, FontWeights.Normal, secondaryBrush);
+                    AssertNumberTypography(window.ChartDetailLatestCard, "ChartDetailLatestPlay.Play.PlayedAtDisplay", 12, FontWeights.Normal, secondaryBrush);
+                    foreach (var deltaPath in new[] { "ChartDetailLatestPlay.ScoreBestDeltaDisplay", "ChartDetailLatestPlay.ExScoreBestDeltaDisplay" })
+                    {
+                        var delta = FindTextBinding(window.ChartDetailLatestCard, deltaPath);
+                        var chipContent = Assert.IsType<StackPanel>(delta.Parent);
+                        var chip = Assert.IsType<Border>(chipContent.Parent);
+                        Assert.Same(window.FindResource("HomeDeltaChipStyle"), chip.Style);
+                        AssertNumberTypography(chipContent, deltaPath, 12, FontWeights.Bold, TextElement.GetForeground(chip));
+                        var label = Assert.Single(chipContent.Children.OfType<TextBlock>(), block => block != delta);
+                        Assert.Equal(delta.FontWeight, label.FontWeight);
+                        Assert.Same(delta.Foreground, label.Foreground);
                     }
                     var clearLamp = Assert.Single(FindVisualChildren<Border>(window.ChartDetailExCard),
                         badge => ReferenceEquals(clearStyle, badge.Style) && badge.IsVisible);
@@ -2103,6 +2126,13 @@ public sealed class LocalizationViewTests(LocalizationApplicationFixture applica
                     Assert.Contains(FindVisualChildren<TextBlock>(window.ChartDetailScrollViewer),
                         block => block.Text == Localization.Get("● 自己ベスト更新"));
                     AssertRightAlignedHeaders(window.ChartDetailHistoryGrid, 2, 5, 6);
+                    var historyGrid = window.ChartDetailHistoryGrid;
+                    var historyRow = Assert.IsType<DataGridRow>(historyGrid.ItemContainerGenerator.ContainerFromIndex(0));
+                    var date = AssertNumberTypography(historyRow, "Play.PlayedAtDisplay", 12, FontWeights.Normal, secondaryBrush);
+                    Assert.Equal(TextWrapping.Wrap, date.TextWrapping);
+                    Assert.Equal(date.Text, date.ToolTip);
+                    AssertNumberTypography(historyRow, "ScoreDisplay", 14, FontWeights.Bold, primaryBrush);
+                    AssertNumberTypography(historyRow, "ExScoreDisplay", 13, FontWeights.Normal, secondaryBrush, TextAlignment.Right);
 
                     var graphLabels = window.ChartDetailGraphCanvas.Children.OfType<TextBlock>().ToArray();
                     Assert.All(graphLabels, label => Assert.Equal(FontNumeralAlignment.Tabular, Typography.GetNumeralAlignment(label)));
@@ -2141,6 +2171,26 @@ public sealed class LocalizationViewTests(LocalizationApplicationFixture applica
                 ThemeManager.Apply(UserSettings.LightTheme);
             }
         });
+    }
+
+    private static TextBlock FindTextBinding(DependencyObject root, string path) =>
+        Assert.Single(FindVisualChildren<TextBlock>(root),
+            block => BindingOperations.GetBinding(block, TextBlock.TextProperty)?.Path.Path == path);
+
+    private static TextBlock AssertNumberTypography(
+        DependencyObject root, string path, double fontSize, FontWeight weight, Brush foreground, TextAlignment? alignment = null)
+    {
+        var text = FindTextBinding(root, path);
+        Assert.Equal("Segoe UI Variable Text, Segoe UI, Yu Gothic UI", text.FontFamily.Source);
+        Assert.Equal(FontNumeralAlignment.Tabular, Typography.GetNumeralAlignment(text));
+        Assert.Equal(fontSize, text.FontSize);
+        Assert.Equal(weight, text.FontWeight);
+        Assert.Same(foreground, text.Foreground);
+        if (alignment is { } expectedAlignment)
+        {
+            Assert.Equal(expectedAlignment, text.TextAlignment);
+        }
+        return text;
     }
 
     private static void AssertRightAlignedHeaders(DataGrid grid, params int[] columns)

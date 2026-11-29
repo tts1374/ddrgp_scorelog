@@ -342,15 +342,17 @@
             </Setter>
         </Style>
 
-        <Style x:Key="ChartTableNumberStyle" TargetType="TextBlock" BasedOn="{StaticResource ScorebookNumberStyle}">
+        <Style x:Key="ChartSecondaryNumberStyle" TargetType="TextBlock" BasedOn="{StaticResource ScorebookNumberStyle}">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="Normal" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+
+        <Style x:Key="ChartTableNumberStyle" TargetType="TextBlock" BasedOn="{StaticResource ChartSecondaryNumberStyle}">
             <Setter Property="TextAlignment" Value="Right" />
             <Setter Property="VerticalAlignment" Value="Center" />
             <Setter Property="TextTrimming" Value="CharacterEllipsis" />
             <Setter Property="ToolTip" Value="{Binding Text, RelativeSource={RelativeSource Self}}" />
-        </Style>
-
-        <Style x:Key="ChartTableSecondaryNumberStyle" TargetType="TextBlock" BasedOn="{StaticResource ChartTableNumberStyle}">
-            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
         </Style>
 
         <Style x:Key="ChartNumberHeaderStyle" TargetType="DataGridColumnHeader" BasedOn="{StaticResource {x:Type DataGridColumnHeader}}">
@@ -1811,7 +1813,8 @@
                                                         <Border Style="{StaticResource DifficultyBadgeStyle}">
                                                             <TextBlock Text="{Binding DifficultyShortDisplay}" Style="{StaticResource DifficultyBadgeTextStyle}" />
                                                         </Border>
-                                                        <TextBlock Text="{Binding LevelDisplay}" Style="{StaticResource ScorebookNumberStyle}" VerticalAlignment="Center" Margin="5,0,0,0" />
+                                                        <TextBlock Text="{Binding LevelDisplay}" Style="{StaticResource ScorebookNumberStyle}" FontSize="12"
+                                                                   Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="5,0,0,0" />
                                                     </StackPanel>
                                                 </DataTemplate>
                                             </DataGridTemplateColumn.CellTemplate>
@@ -1838,20 +1841,26 @@
                                             <DataGridTextColumn.ElementStyle>
                                                 <Style TargetType="TextBlock" BasedOn="{StaticResource ChartTableNumberStyle}">
                                                     <Setter Property="Foreground" Value="{DynamicResource AccentPrimaryBrush}" />
+                                                    <Setter Property="FontSize" Value="13" />
                                                     <Setter Property="FontWeight" Value="Bold" />
                                                     <Setter Property="TextWrapping" Value="Wrap" />
                                                     <Setter Property="TextTrimming" Value="None" />
                                                 </Style>
                                             </DataGridTextColumn.ElementStyle>
                                         </DataGridTextColumn>
-                                        <DataGridTextColumn Header="EX" Binding="{Binding BestExScoreDisplay, Mode=OneWay}" Width="62" HeaderStyle="{StaticResource ChartNumberHeaderStyle}"
-                                                            ElementStyle="{StaticResource ChartTableSecondaryNumberStyle}" />
+                                        <DataGridTextColumn Header="EX" Binding="{Binding BestExScoreDisplay, Mode=OneWay}" Width="62" HeaderStyle="{StaticResource ChartNumberHeaderStyle}">
+                                            <DataGridTextColumn.ElementStyle>
+                                                <Style TargetType="TextBlock" BasedOn="{StaticResource ChartTableNumberStyle}">
+                                                    <Setter Property="FontWeight" Value="SemiBold" />
+                                                </Style>
+                                            </DataGridTextColumn.ElementStyle>
+                                        </DataGridTextColumn>
                                         <DataGridTemplateColumn Header="CLEAR" Width="94" CellTemplate="{StaticResource ChartClearLampTemplate}" />
                                         <DataGridTemplateColumn Header="FLARE" Width="58" CellTemplate="{StaticResource ChartFlareBadgeTemplate}" />
                                         <DataGridTextColumn Header="回数" Binding="{Binding PlayCount, Mode=OneWay, StringFormat=N0}" Width="54" HeaderStyle="{StaticResource ChartNumberHeaderStyle}"
                                                             ElementStyle="{StaticResource ChartTableNumberStyle}" />
                                         <DataGridTextColumn Header="最終プレー" Binding="{Binding LastPlayedAtDisplay, Mode=OneWay}" Width="104"
-                                                            ElementStyle="{StaticResource ChartTableSecondaryNumberStyle}" HeaderStyle="{StaticResource ChartLastNumberHeaderStyle}" />
+                                                            ElementStyle="{StaticResource ChartTableNumberStyle}" HeaderStyle="{StaticResource ChartLastNumberHeaderStyle}" />
                                     </DataGrid.Columns>
                                 </DataGrid>
                             </Border>
@@ -1878,7 +1887,8 @@
                                             <Border Style="{StaticResource DifficultyBadgeStyle}" DataContext="{Binding ChartDetailChart}" Margin="0,0,8,0">
                                                 <TextBlock Text="{Binding DifficultyDisplay}" Style="{StaticResource DifficultyBadgeTextStyle}" />
                                             </Border>
-                                            <TextBlock Text="{Binding ChartDetailChartMetadata}" Style="{StaticResource ScorebookNumberStyle}" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                                            <TextBlock Text="{Binding ChartDetailChartMetadata}" Style="{StaticResource ScorebookNumberStyle}" FontSize="13"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" />
                                         </WrapPanel>
                                     </StackPanel>
                                 </Grid>
@@ -1900,15 +1910,15 @@
                                                 <TextBlock x:Name="ChartDetailScoreValue" Text="{Binding ChartDetailBestScoreDisplay}" Style="{StaticResource ScorebookDisplayNumberStyle}" FontSize="36" />
                                                 <TextBlock Text="{Binding ChartDetailRankDisplay}" Tag="{Binding ChartDetailRankBadgeGroup}" Style="{StaticResource InlineRankStyle}" Visibility="{Binding ChartDetailRankBadgeVisibility}" FontSize="20" VerticalAlignment="Center" Margin="8,0,0,0" />
                                             </WrapPanel>
-                                            <TextBlock Text="{Binding ChartDetailScoreBestAtDisplay}" Style="{StaticResource ScorebookNumberStyle}" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                                            <TextBlock Text="{Binding ChartDetailScoreBestAtDisplay}" Style="{StaticResource ChartSecondaryNumberStyle}" TextWrapping="Wrap" />
                                         </StackPanel>
                                     </Border>
                                     <Border x:Name="ChartDetailExCard" Grid.Column="1" Style="{StaticResource CardStyle}" CornerRadius="12" Padding="12" Margin="0,0,8,0">
                                         <StackPanel>
                                             <TextBlock Text="{DynamicResource EX SCOREの自己ベスト}" Style="{StaticResource ScorebookCaptionStyle}" TextWrapping="Wrap" />
                                             <TextBlock x:Name="ChartDetailExValue" Text="{Binding ChartDetailBestExScoreDisplay}" Style="{StaticResource ScorebookDisplayNumberStyle}"
-                                                       FontSize="36" Margin="0,4,0,0" />
-                                            <TextBlock Text="{Binding ChartDetailExScoreBestAtDisplay}" Style="{StaticResource ScorebookNumberStyle}" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                                                       FontSize="30" Margin="0,4,0,0" />
+                                            <TextBlock Text="{Binding ChartDetailExScoreBestAtDisplay}" Style="{StaticResource ChartSecondaryNumberStyle}" TextWrapping="Wrap" />
                                             <WrapPanel Margin="0,6,0,0">
                                                 <ContentControl Content="{Binding ChartDetailChart}" ContentTemplate="{StaticResource ChartClearLampTemplate}" Margin="0,0,6,0" />
                                                 <ContentControl Content="{Binding ChartDetailChart}" ContentTemplate="{StaticResource ChartCardFlareBadgeTemplate}" />
@@ -1925,8 +1935,7 @@
                                                 <TextBlock Text="{Binding ChartDetailFullComboCount, StringFormat=N0}" Style="{StaticResource ScorebookNumberStyle}" />
                                             </WrapPanel>
                                             <Border Height="1" Background="{DynamicResource BorderDefaultBrush}" Margin="0,7,0,7" />
-                                            <TextBlock Text="{Binding ChartDetailLatestPlay.Play.PlayedAtDisplay}" Style="{StaticResource ScorebookNumberStyle}"
-                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            <TextBlock Text="{Binding ChartDetailLatestPlay.Play.PlayedAtDisplay}" Style="{StaticResource ChartSecondaryNumberStyle}" />
                                             <WrapPanel Margin="0,4,0,0">
                                                 <TextBlock Text="{Binding ChartDetailLatestPlay.ScoreDisplay}" Style="{StaticResource ScorebookNumberStyle}" FontWeight="Bold" VerticalAlignment="Center" />
                                                 <TextBlock Text="{Binding ChartDetailLatestPlay.RankDisplay}" Tag="{Binding ChartDetailLatestPlay.RankBadgeGroup}" Style="{StaticResource InlineRankStyle}" Margin="6,0,12,0" VerticalAlignment="Center" />
@@ -1940,13 +1949,13 @@
                                                     <Border Style="{StaticResource HomeDeltaChipStyle}" Tag="{Binding ChartDetailLatestPlay.ScoreBestDeltaGroup}" Margin="0,0,6,4">
                                                         <StackPanel Orientation="Horizontal">
                                                             <TextBlock Text="SCORE" Margin="0,0,5,0" />
-                                                            <TextBlock Text="{Binding ChartDetailLatestPlay.ScoreBestDeltaDisplay}" Style="{StaticResource ScorebookNumberStyle}" Foreground="{Binding Path=(TextElement.Foreground), RelativeSource={RelativeSource AncestorType=Border}}" />
+                                                            <TextBlock Text="{Binding ChartDetailLatestPlay.ScoreBestDeltaDisplay}" Typography.NumeralAlignment="Tabular" />
                                                         </StackPanel>
                                                     </Border>
                                                     <Border Style="{StaticResource HomeDeltaChipStyle}" Tag="{Binding ChartDetailLatestPlay.ExScoreBestDeltaGroup}" Margin="0,0,0,4">
                                                         <StackPanel Orientation="Horizontal">
                                                             <TextBlock Text="EX" Margin="0,0,5,0" />
-                                                            <TextBlock Text="{Binding ChartDetailLatestPlay.ExScoreBestDeltaDisplay}" Style="{StaticResource ScorebookNumberStyle}" Foreground="{Binding Path=(TextElement.Foreground), RelativeSource={RelativeSource AncestorType=Border}}" />
+                                                            <TextBlock Text="{Binding ChartDetailLatestPlay.ExScoreBestDeltaDisplay}" Typography.NumeralAlignment="Tabular" />
                                                         </StackPanel>
                                                     </Border>
                                             </WrapPanel>
@@ -2007,7 +2016,7 @@
                                             <DataGrid.Columns>
                                                 <DataGridTextColumn Header="日時" Binding="{Binding Play.PlayedAtDisplay, Mode=OneWay}" Width="1.65*">
                                                     <DataGridTextColumn.ElementStyle>
-                                                        <Style TargetType="TextBlock" BasedOn="{StaticResource ScorebookNumberStyle}">
+                                                        <Style TargetType="TextBlock" BasedOn="{StaticResource ChartSecondaryNumberStyle}">
                                                             <Setter Property="TextWrapping" Value="Wrap" />
                                                             <Setter Property="VerticalAlignment" Value="Center" />
                                                             <Setter Property="ToolTip" Value="{Binding Play.PlayedAtDisplay}" />
@@ -2018,14 +2027,20 @@
                                                     <DataGridTemplateColumn.CellTemplate>
                                                         <DataTemplate>
                                                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                                                <TextBlock Text="{Binding ScoreDisplay}" Style="{StaticResource ScorebookNumberStyle}" FontWeight="Bold" />
+                                                                <TextBlock Text="{Binding ScoreDisplay}" Style="{StaticResource ScorebookNumberStyle}" FontSize="14" FontWeight="Bold" />
                                                                 <TextBlock Text="{Binding RankDisplay}" Tag="{Binding RankBadgeGroup}" Style="{StaticResource InlineRankStyle}" Margin="7,0,0,0" VerticalAlignment="Center" Visibility="{Binding HasRank, Converter={StaticResource ChartBooleanVisibility}}" />
                                                             </StackPanel>
                                                         </DataTemplate>
                                                     </DataGridTemplateColumn.CellTemplate>
                                                 </DataGridTemplateColumn>
                                                 <DataGridTextColumn Header="EX SCORE" Binding="{Binding ExScoreDisplay, Mode=OneWay}" Width="0.9*"
-                                                                    ElementStyle="{StaticResource ChartTableNumberStyle}" HeaderStyle="{StaticResource ChartNumberHeaderStyle}" />
+                                                                    HeaderStyle="{StaticResource ChartNumberHeaderStyle}">
+                                                    <DataGridTextColumn.ElementStyle>
+                                                        <Style TargetType="TextBlock" BasedOn="{StaticResource ChartTableNumberStyle}">
+                                                            <Setter Property="FontSize" Value="13" />
+                                                        </Style>
+                                                    </DataGridTextColumn.ElementStyle>
+                                                </DataGridTextColumn>
                                                 <DataGridTemplateColumn Header="CLEAR" Width="0.85*" MinWidth="94" CellTemplate="{StaticResource ChartClearLampTemplate}" />
                                                 <DataGridTemplateColumn Header="FLARE" Width="0.7*" CellTemplate="{StaticResource ChartFlareBadgeTemplate}" />
                                                 <DataGridTemplateColumn Header="SCORE差" Width="1.05*" HeaderStyle="{StaticResource ChartNumberHeaderStyle}">
