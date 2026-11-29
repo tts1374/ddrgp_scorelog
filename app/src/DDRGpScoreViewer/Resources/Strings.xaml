@@ -576,6 +576,8 @@
     <sys:String x:Key="記録を見る">記録を見る</sys:String>
     <sys:String x:Key="管理">管理</sys:String>
     <sys:String x:Key="記録の管理">記録の管理</sys:String>
+    <sys:String x:Key="この譜面の詳細・推移を見る →">この譜面の詳細・推移を見る →</sys:String>
+    <sys:String x:Key="← プレー履歴に戻る">← プレー履歴に戻る</sys:String>
     <sys:String x:Key="← ホームに戻る">← ホームに戻る</sys:String>
     <sys:String x:Key="最近のプレー">最近のプレー</sys:String>
     <sys:String x:Key="AAA {0:N0} 到達（+{1:N0}）">AAA {0:N0} 到達（+{1:N0}）</sys:String>

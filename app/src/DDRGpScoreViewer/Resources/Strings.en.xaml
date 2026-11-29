@@ -584,6 +584,8 @@
     <sys:String x:Key="記録を見る">Your scores</sys:String>
     <sys:String x:Key="管理">Manage</sys:String>
     <sys:String x:Key="記録の管理">Manage records</sys:String>
+    <sys:String x:Key="この譜面の詳細・推移を見る →">Chart details &amp; progress&#x00A0;→</sys:String>
+    <sys:String x:Key="← プレー履歴に戻る">← Back to Play History</sys:String>
     <sys:String x:Key="← ホームに戻る">← Back to Home</sys:String>
     <sys:String x:Key="最近のプレー">Recent plays</sys:String>
     <sys:String x:Key="AAA {0:N0} 到達（+{1:N0}）">AAA {0:N0} reached (+{1:N0})</sys:String>

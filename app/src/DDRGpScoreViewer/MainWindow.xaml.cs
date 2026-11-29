@@ -584,8 +584,8 @@ public partial class MainWindow : System.Windows.Window
         Grid.SetRow(WebSettingsCard, compact ? 1 : 0);
         Grid.SetColumn(ImageImportCard, compact ? 0 : 1);
         Grid.SetRow(ImageImportCard, compact ? 1 : 0);
-        LocalSettingsPanel.Margin = compact ? new Thickness(0, 0, 0, 16) : new Thickness(0, 0, 24, 0);
-        RecordStoragePanel.Margin = compact ? new Thickness(0) : new Thickness(0, 0, 24, 0);
+        LocalSettingsPanel.Margin = compact ? new Thickness(0, 0, 0, 16) : new Thickness(0, 0, 16, 0);
+        RecordStoragePanel.Margin = compact ? new Thickness(0) : new Thickness(0, 0, 16, 0);
     }
 
     private void ApplyBestResponsiveLayout(double windowWidth)
@@ -671,7 +671,7 @@ public partial class MainWindow : System.Windows.Window
     {
         if (sender is WpfButton { DataContext: HomePlayItem play } && viewModel.SelectHistoryPlayFromHome(play))
         {
-            ShowHistoryPage(keepHomeOrigin: true);
+            ShowHistoryPage(keepOrigin: true);
             QueueHistorySelectionVisibility();
         }
     }
@@ -685,6 +685,12 @@ public partial class MainWindow : System.Windows.Window
         else if (viewModel.BackOrigin == MainViewModel.NavigationOrigin.PersonalBests)
         {
             ShowBestPage();
+        }
+        else if (viewModel.BackOrigin == MainViewModel.NavigationOrigin.PlayHistory)
+        {
+            viewModel.ReturnToHistory();
+            ShowHistoryPage(keepOrigin: true);
+            QueueHistorySelectionVisibility();
         }
     }
 
@@ -706,17 +712,15 @@ public partial class MainWindow : System.Windows.Window
         {
             return;
         }
-        var compact = windowWidth <= 1200;
-        HistoryLayoutGrid.ColumnDefinitions[1].Width = new GridLength(compact ? 0 : 280);
-        HistoryLayoutGrid.RowDefinitions[0].Height = new GridLength(compact ? 1.4 : 1, GridUnitType.Star);
+        var compact = windowWidth <= 1100;
+        HistoryLayoutGrid.ColumnDefinitions[1].Width = new GridLength(compact ? 0 : 272);
+        HistoryLayoutGrid.RowDefinitions[0].Height = new GridLength(compact ? 1.1 : 1, GridUnitType.Star);
         HistoryLayoutGrid.RowDefinitions[1].Height = compact
             ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
         Grid.SetColumn(HistoryDetailPanel, compact ? 0 : 1);
         Grid.SetRow(HistoryDetailPanel, compact ? 1 : 0);
-        HistoryDetailPanel.Margin = compact ? new Thickness(0, 14, 0, 0) : new Thickness(24, 0, 0, 0);
+        HistoryDetailPanel.Margin = compact ? new Thickness(0, 14, 0, 0) : new Thickness(16, 0, 0, 0);
         HistoryDetailPanel.Padding = new Thickness(compact ? 12 : 16);
-        HistoryDetailPanel.BorderThickness = new Thickness(1);
-        RecentPlayGrid.Tag = compact ? "Compact" : "Wide";
         RecentPlayGrid.RowHeight = compact ? 40 : 48;
         HistoryDetailGrid.ColumnDefinitions[0].Width = new GridLength(1.1, GridUnitType.Star);
         HistoryDetailGrid.ColumnDefinitions[1].Width = compact ? new GridLength(1.2, GridUnitType.Star) : new GridLength(0);
@@ -729,9 +733,8 @@ public partial class MainWindow : System.Windows.Window
         HistoryJudgmentPanel.Margin = compact ? new Thickness(0, 0, 20, 0) : new Thickness(0, 24, 0, 0);
         HistoryTimestampPanel.Margin = compact ? new Thickness(0) : new Thickness(0, 18, 0, 0);
         HistoryJudgments.Tag = compact ? 2 : 1;
-        HistoryScorePanel.Orientation = compact ? WpfOrientation.Horizontal : WpfOrientation.Vertical;
+        HistoryScoreRow.Margin = HistoryResultBadges.Margin = new Thickness(0, compact ? 6 : 9, 0, 0);
         HistoryScoreText.FontSize = compact ? 32 : 36;
-        HistoryExScoreText.Margin = compact ? new Thickness(8, 0, 0, 4) : new Thickness(0, 2, 0, 0);
     }
 
     private void ShowHome_Click(object sender, RoutedEventArgs e) => ShowHomePage();
@@ -1488,8 +1491,12 @@ public partial class MainWindow : System.Windows.Window
         PageSubtitle.Text = "";
         ChartDetailScrollViewer.ScrollToTop();
         Localization.ApplyToWindow(this);
-        SelectNavigation(viewModel.BackOrigin == MainViewModel.NavigationOrigin.Home
-            ? HomeNavigation : BestNavigation);
+        SelectNavigation(viewModel.BackOrigin switch
+        {
+            MainViewModel.NavigationOrigin.Home => HomeNavigation,
+            MainViewModel.NavigationOrigin.PlayHistory => HistoryNavigation,
+            _ => BestNavigation,
+        });
         UpdateChartDetailGraphModeButtons();
         Dispatcher.BeginInvoke(
             DispatcherPriority.Background,
@@ -1600,9 +1607,17 @@ public partial class MainWindow : System.Windows.Window
 
     private void ShowHistory_Click(object sender, RoutedEventArgs e) => ShowHistoryPage();
 
-    private void ShowHistoryPage(bool keepHomeOrigin = false)
+    private void HistoryChartDetail_Click(object sender, RoutedEventArgs e)
     {
-        if (!keepHomeOrigin)
+        if (viewModel.OpenSelectedHistoryChart())
+        {
+            ShowChartDetail();
+        }
+    }
+
+    private void ShowHistoryPage(bool keepOrigin = false)
+    {
+        if (!keepOrigin)
         {
             viewModel.ClearNavigationOrigin();
         }

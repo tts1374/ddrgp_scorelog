@@ -36,6 +36,35 @@ public sealed class MainViewModelTests
     }
 
     [Fact]
+    public void History_chart_uses_the_selected_play_and_keeps_the_history_origin()
+    {
+        using var fixture = new DatabaseFixture();
+        fixture.AddMasterSongAndChart("another-song", "A different chart", "Artist", "another-chart",
+            playStyle: "DOUBLE", difficulty: "CHALLENGE", level: 19);
+        fixture.AddPlay("newer", "2026-11-28T12:00:00+09:00", 950_000, 1200);
+        fixture.AddPlay("older", "2026-11-28T11:00:00+09:00", 914_500, 1000,
+            "another-song", "another-chart");
+        var viewModel = new MainViewModel(new ScoreViewerRepository());
+        viewModel.Load(fixture.ScorePath, fixture.MasterPath, fixture.CatalogPath, persist: false);
+        viewModel.SelectedPlay = null;
+        Assert.False(viewModel.OpenSelectedHistoryChart());
+
+        var play = viewModel.Plays.Last();
+        Assert.True(viewModel.SelectHistoryPlayFromHome(new HomePlayItem(play, null, null)));
+        Assert.Equal("SINGLE", viewModel.BestPlayStyleFilter);
+        Assert.True(viewModel.OpenSelectedHistoryChart());
+        Assert.Equal(MainViewModel.NavigationOrigin.PlayHistory, viewModel.BackOrigin);
+        Assert.Equal("another-chart", viewModel.ChartDetailChart?.ChartId);
+        Assert.Equal("older", Assert.Single(viewModel.ChartDetailHistory).Play.PlayId);
+        Assert.Null(viewModel.SelectedChartBest);
+
+        viewModel.ReturnToHistory();
+        Assert.Equal(MainViewModel.NavigationOrigin.Home, viewModel.BackOrigin);
+        Assert.Same(play, viewModel.SelectedPlay);
+        Assert.Equal("SINGLE", viewModel.BestPlayStyleFilter);
+    }
+
+    [Fact]
     public void Load_projects_home_summary_recent_plays_and_best_updates()
     {
         using var fixture = new DatabaseFixture();

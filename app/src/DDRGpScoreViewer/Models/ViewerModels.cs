@@ -33,7 +33,7 @@ public sealed record PlayHistoryItem(
     public string CompactPlayedAtDisplay => HomeTimestampFormatter.Format(PlayedAt);
     public string HistoryDateDisplay => ViewerTimestampFormatter.Format(PlayedAt, "yyyy/MM/dd");
     public string HistoryTimeDisplay => ViewerTimestampFormatter.Format(PlayedAt, "HH:mm");
-    public string HistoryChartDisplay => $"{PlayStyleDisplay} {Difficulty switch
+    public string DifficultyShortDisplay => Difficulty switch
     {
         "BEGINNER" => "BGN",
         "BASIC" => "BAS",
@@ -41,7 +41,7 @@ public sealed record PlayHistoryItem(
         "EXPERT" => "EXP",
         "CHALLENGE" => "CHA",
         _ => Difficulty,
-    }}";
+    };
     public string SavedAtDisplay => FormatTimestamp(SavedAt);
     public string PlayStyleDisplay => PlayStyle switch
     {
@@ -73,8 +73,8 @@ public sealed record PlayHistoryItem(
         new("PERFECT", Perfect),
         new("GREAT", Great),
         new("GOOD", Good),
+        new("O.K.", Ok),
         new("MISS", Miss),
-        new("MAX COMBO", MaxCombo),
     ];
     public string MasterReferenceStatus => MasterReferenceMissing
         ? Localization.Format("参照情報なし（song_id: {0} / chart_id: {1}）", SongId, ChartId)
@@ -92,7 +92,10 @@ public sealed record PlayHistoryItem(
         ViewerTimestampFormatter.Format(value, "yyyy/MM/dd HH:mm:ss");
 }
 
-public sealed record JudgementBreakdownItem(string Label, int Value);
+public sealed record JudgementBreakdownItem(string Label, int? Value)
+{
+    public string ValueDisplay => Value?.ToString("N0") ?? "—";
+}
 
 public sealed record BestConditionChip(string FilterProperty, string Display)
 {
