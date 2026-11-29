@@ -1,18 +1,20 @@
 import {
   useEffect,
+  useId,
   useRef,
   useState,
+  type ReactNode,
 } from "react";
+import { completedFlareSkill, flareCategory, flareSkillProgress, type FlareCategory } from "../public-domain";
 import { fetchBests, fetchFlareSkill } from "./api";
 import type {
-  BrowseMode,
   Difficulty,
   PageState,
   PublicBestItem,
   PublicBestsResponse,
   PublicFlareResponse,
   PublicPlayer,
-  ViewName,
+  PublicStyle,
 } from "./types";
 import { defaultLevel, pageStateSearch, readPageState } from "./url-state";
 
@@ -52,99 +54,350 @@ function ErrorState({ onRetry }: { onRetry: () => void }) {
   </div></div>;
 }
 
-function InfoTip({ label, children }: { label: string; children: string }) {
-  return <button className="info-tip" type="button" aria-label={label} data-tip={children}>i</button>;
+const categories = ["CLASSIC", "WHITE", "GOLD"] as const;
+const ranges = { CLASSIC: "1st〜X3 VS 2ndMIX", WHITE: "2013〜A", GOLD: "A20〜WORLD" };
+const playStyle = { SP: "SINGLE", DP: "DOUBLE" };
+const viewLabels = { best: "自己ベスト", flare: "フレアスキル" };
+const modeLabels = { level: "レベル", version: "バージョン", title: "曲名" };
+const attainmentLabels = { rank: "RANK", clear: "CLEAR", flare: "FLARE" };
+type BarMode = keyof typeof attainmentLabels;
+type StyleSummary = PublicPlayer["styles"]["SP"];
+const format = (value: number) => numberFormat.format(value);
+
+function useMediaQuery(query: string): boolean {
+  const [matches, setMatches] = useState(() => window.matchMedia?.(query).matches ?? false);
+  useEffect(() => {
+    const media = window.matchMedia?.(query);
+    if (!media) return;
+    const update = () => setMatches(media.matches);
+    media.addEventListener("change", update);
+    update();
+    return () => media.removeEventListener("change", update);
+  }, [query]);
+  return matches;
 }
 
-function FlareSummaryView({ summary }: { summary: PublicPlayer["styles"]["SP"]["flare_skill"] }) {
-  return <>
-    <div className="flare-summary">
-      <div className="flare-summary-block">
-        <span className="flare-summary-label">TOTAL FLARE SKILL RANK</span>
-        <strong className="flare-rank-name" data-rank={summary.rank.main}>
-          <span className="flare-rank-main">{summary.rank.main}</span>
-          {summary.rank.sub !== null ? <span className="flare-rank-sub">{summary.rank.sub}</span> : null}
-        </strong>
-        <span className="flare-rank-ja">{rankJapanese[summary.rank.main] ?? summary.rank.main}</span>
-      </div>
-      <div className="flare-summary-block">
-        <span className="flare-summary-label">TOTAL FLARE SKILL</span>
-        <strong className="flare-total-value">{numberFormat.format(summary.total)}</strong>
-        <span className="flare-metric-note">3カテゴリのTARGET合計</span>
-      </div>
-    </div>
-    <div className="flare-category-summary">
-      {(["CLASSIC", "WHITE", "GOLD"] as const).map((category) => <div className="flare-category-stat" key={category}>
-        <span className="flare-category-label">{category}</span>
-        <strong className="flare-category-value">{numberFormat.format(summary.categories[category].total)}</strong>
-      </div>)}
-    </div>
-  </>;
-}
-
-function Overview({ player, state, openView }: {
-  player: PublicPlayer;
-  state: PageState;
-  openView: (view: ViewName) => void;
+function Tabs<T extends string>({ label, name, labels, value, onChange }: {
+  label: string;
+  name: string;
+  labels: Record<T, string>;
+  value: T;
+  onChange: (value: T) => void;
 }) {
-  const summary = player.styles[state.style];
-  return <section className="view-panel" aria-labelledby="overview-heading">
-    <div className="section-heading"><div className="heading-with-info">
-      <h2 id="overview-heading">{state.style === "SP" ? "SINGLE" : "DOUBLE"} Flare Skill</h2>
-      <InfoTip label="公開フレアスキルについて">GPで公開された自己ベストのFLARE実績から、現在GPでプレー可能な過去AC曲を含めて算出します。ローカルアプリや公式の値とは異なる場合があります。</InfoTip>
-      <button className="text-button" type="button" onClick={() => openView("flare")}>対象楽曲を見る</button>
-    </div></div>
-    <FlareSummaryView summary={summary.flare_skill} />
-    <div className="overview-best-row">
-      <div className="overview-best-count"><span className="overview-best-label">自己ベスト譜面数</span>
-        <strong className="overview-best-value">{numberFormat.format(summary.published_best_count)}</strong></div>
-      <button className="text-button" type="button" onClick={() => openView("best")}>自己ベストを見る</button>
-    </div>
-    <div className="overview-grid"><section className="plain-panel">
-      <div className="plain-panel-header"><div className="heading-with-info"><h3>Level別の自己ベスト</h3>
-        <InfoTip label="Level別の自己ベスト集計について">数値は公開された自己ベストあり / 現行譜面です。収録終了譜面は母数に含みません。</InfoTip>
-      </div></div>
-      <div className="level-overview">
-        {summary.levels.map((level) => <div className="level-overview-row" key={level.level}>
-          <span className="level-label">Lv.{level.level}</span>
-          <progress className="progress-track" aria-label={`Lv.${level.level} ${level.active_published_best_count} / ${level.active_chart_count}`} max={level.active_chart_count || 1} value={level.active_published_best_count} />
-          <span className="level-count">{level.active_published_best_count} / {level.active_chart_count}</span>
-        </div>)}
+  const options = Object.keys(labels) as T[];
+  return <div className={`${name}-tabs player-tabs`} role="tablist" aria-label={label}>
+    {options.map((option, index) => <button key={option} type="button" role="tab"
+      id={`${name}-tab-${option}`} aria-controls={`${name}-panel`}
+      aria-selected={value === option} tabIndex={value === option ? 0 : -1}
+      onClick={() => onChange(option)}
+      onKeyDown={(event) => {
+        const last = options.length - 1;
+        const next = { ArrowLeft: index === 0 ? last : index - 1,
+          ArrowRight: index === last ? 0 : index + 1, Home: 0, End: last }[event.key];
+        if (next === undefined) return;
+        event.preventDefault();
+        const tab = options[next];
+        document.getElementById(`${name}-tab-${tab}`)?.focus();
+        onChange(tab);
+      }}
+    >{labels[option]}</button>)}
+  </div>;
+}
+
+function SegmentedBar({ className, total, segments, children }: {
+  className: string;
+  total: number;
+  segments: Array<{ amount: number; color: string }>;
+  children?: ReactNode;
+}) {
+  let offset = 0;
+  return <svg className={className} viewBox="0 0 100 9" preserveAspectRatio="none" aria-hidden="true">
+    {children}
+    {segments.map(({ amount, color }) => {
+      const width = total > 0 ? amount / total * 100 : 0;
+      const x = offset;
+      offset += width;
+      return <rect key={color} x={x} y={0} width={width} height={9} className={color} />;
+    })}
+  </svg>;
+}
+
+function FlareRankName({ rank }: { rank: StyleSummary["flare_skill"]["rank"] }) {
+  return <strong className="flare-rank-name" data-rank={rank.main}>
+    <span className="flare-rank-main">{rank.main}</span>
+    {rank.sub && <span className="flare-rank-sub">{rank.sub}</span>}
+  </strong>;
+}
+
+function ResultBadge({ value, kind, className = "" }: {
+  value: string | null;
+  kind: "rank" | "flare";
+  className?: string;
+}) {
+  if (value === null) return <span className="no-best">—</span>;
+  return <span className={`result-badge ${className}`.trim()} data-kind={kind} data-value={value}>{kind === "flare" ? `FLARE ${value}` : value}</span>;
+}
+
+function ClearLamp({ value }: { value: string | null }) {
+  if (value === null) return <span className="no-best">—</span>;
+  const label = value === "FULL COMBO" ? "FC" : value;
+  return <span className="clear-lamp-pill"><span className="clear-lamp" aria-hidden="true" data-value={label} />{label}</span>;
+}
+
+function PlayerBanner({ player, selectedStyle, onStyleChange }: {
+  player: PublicPlayer;
+  selectedStyle: PublicStyle;
+  onStyleChange: (style: PublicStyle) => void;
+}) {
+  const [copyMessage, setCopyMessage] = useState("");
+  const copyTimeout = useRef<number | undefined>(undefined);
+  const { flare_skill: flare, published_best_count, aaa_count, fc_plus_count } = player.styles[selectedStyle];
+  const updatedAt = player.public_bests_updated_at === null ? "まだありません" : dateFormat.format(new Date(player.public_bests_updated_at));
+  useEffect(() => () => window.clearTimeout(copyTimeout.current), []);
+
+  const copyUrl = async () => {
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error("Clipboard unavailable");
+      await navigator.clipboard.writeText(window.location.href);
+      setCopyMessage("公開URLをコピーしました");
+    } catch {
+      setCopyMessage("URLをコピーできませんでした");
+    }
+    window.clearTimeout(copyTimeout.current);
+    copyTimeout.current = window.setTimeout(() => setCopyMessage(""), 3500);
+  };
+  return <section className="dossier-banner" aria-labelledby="player-name">
+    <div className="dossier-identity">
+      <h1 className="dossier-name" id="player-name">{player.display_name}</h1>
+      <div className="style-switch" role="group" aria-label="プレイスタイル">
+        {(["SP", "DP"] as const).map((value) => <button type="button" aria-pressed={selectedStyle === value}
+          key={value} onClick={() => onStyleChange(value)}>{playStyle[value]}</button>)}
       </div>
-    </section></div>
+      <div className="dossier-controls">
+        <span className="player-caption">最終更新：{updatedAt}</span>
+        <button className="text-button" type="button" onClick={() => void copyUrl()}>URLをコピー</button>
+        <span className="copy-status player-caption" role="status" aria-live="polite">{copyMessage}</span>
+      </div>
+    </div>
+    <div className="dossier-kpis">
+      <div className="dossier-kpi">
+        <span className="player-caption">フレアスキル</span>
+        <div className="kpi-flare-value"><FlareRankName rank={flare.rank} /><strong>{format(flare.total)}</strong></div>
+        <SegmentedBar className="category-mini-bar" total={flare.total} segments={categories.map((category) => ({
+          color: `segment-${category.toLowerCase()}`, amount: flare.categories[category].total,
+        }))} />
+        <span className="player-caption">{categories.map((category) => `${category[0]} ${format(flare.categories[category].total)}`).join(" · ")}</span>
+      </div>
+      <div className="dossier-kpi">
+        <span className="player-caption">公開譜面</span>
+        <strong className="kpi-chart-count">{format(published_best_count)}</strong>
+        <span className="player-caption">AAA {format(aaa_count ?? 0)} · FC+ {format(fc_plus_count ?? 0)}</span>
+      </div>
+    </div>
   </section>;
 }
 
-function ResultBadge({ value, kind }: { value: string | null; kind: "rank" | "clear" | "flare" }) {
-  if (value === null) return <span className="no-best">—</span>;
-  return <span className="result-badge" data-kind={kind} data-value={value}>{value}</span>;
-}
-
-function BestRow({ item }: { item: PublicBestItem }) {
-  return <tr>
-    <td className="music-cell" data-label="Music"><div className="music-stack">
-      <span className="music-title">{item.title}</span><span className="music-artist">{item.artist}</span>
-    </div></td>
-    <td className="chart-cell" data-label="Chart"><div className="chart-stack">
-      <span className={`difficulty-badge ${difficultyClasses[item.difficulty]}`}>{item.difficulty}</span>
-      <span className="chart-meta">Lv.{item.level}</span>
-      {item.is_removed ? <span className="availability-badge">収録終了</span> : null}
-    </div></td>
-    <td className="score-cell" data-label="SCORE"><span className={item.best === null ? "no-best" : "score-number"}>
-      {item.best === null ? "—" : numberFormat.format(item.best.score)}
-    </span></td>
-    <td className="ex-cell" data-label="EX SCORE"><span className={item.best === null ? "no-best" : "ex-number"}>
-      {item.best === null ? "—" : numberFormat.format(item.best.ex_score)}
-    </span></td>
-    <td data-label="RANK"><ResultBadge kind="rank" value={item.best?.rank ?? null} /></td>
-    <td data-label="CLEAR"><ResultBadge kind="clear" value={item.best?.clear_type ?? null} /></td>
-    <td data-label="FLARE"><ResultBadge kind="flare" value={item.best?.flare_rank ?? null} /></td>
-  </tr>;
-}
-
-function BestView({ state, setState, response, loading, error, retry, loadMore, loadingMore, moreError }: {
+function ScopeRail({ state, setState, levels, mobile }: {
   state: PageState;
   setState: (patch: Partial<PageState>) => void;
+  levels: StyleSummary["levels"];
+  mobile: boolean;
+}) {
+  const levelChoices = levels.some((row) => row.level === state.level)
+    ? [...levels] : [...levels, { level: state.level, active_chart_count: 0, active_published_best_count: 0 }];
+  levelChoices.sort((a, b) => b.level - a.level);
+  const versionChoices = versions.includes(state.version) ? versions : [state.version, ...versions];
+
+  return <aside className="scope-rail">
+    <h2>探し方</h2>
+    <Tabs label="探索方法" name="browse" labels={modeLabels} value={state.mode} onChange={(mode) => setState({ mode })} />
+    <div className="scope-options" role="tabpanel" id="browse-panel" aria-labelledby={`browse-tab-${state.mode}`}>
+      {state.mode === "level" && (mobile
+        ? <select className="player-select" aria-label="レベル" value={state.level} onChange={(event) => setState({ level: Number(event.target.value) })}>
+          {levelChoices.map(({ level, active_chart_count: total, active_published_best_count: done }) => <option value={level} key={level}>Lv.{level}（{done} / {total} 譜面）</option>)}
+        </select>
+        : <div className="level-rail-list" role="group" aria-label="レベル">
+          {levelChoices.map(({ level, active_chart_count: total, active_published_best_count: done }) => <button
+            type="button" aria-pressed={state.level === level} aria-label={`Lv.${level}（${done} / ${total} 譜面）`}
+            key={level} onClick={() => setState({ level })}
+          >
+            <strong>Lv.{level}</strong><progress className="progress-track" aria-hidden="true" max={total || 1} value={done} />
+            <span className="level-count">{done}/{total}</span>
+          </button>)}
+        </div>)}
+      {state.mode === "version" && (mobile
+        ? <select className="player-select" aria-label="バージョン" value={state.version} onChange={(event) => setState({ version: event.target.value })}>
+          {versionChoices.map((version) => <option key={version}>{version}</option>)}
+        </select>
+        : <div className="ver-rail-list" role="group" aria-label="バージョン">
+          {versionChoices.map((version) => <button type="button" aria-pressed={state.version === version} key={version}
+            onClick={() => setState({ version })}>{version}</button>)}
+        </div>)}
+      {state.mode === "title" && <input className="player-search" type="search" aria-label="曲名"
+        maxLength={100} placeholder="曲名で検索" value={state.q} onChange={(event) => setState({ q: event.target.value })} />}
+    </div>
+  </aside>;
+}
+
+function ChartLabel({ item }: { item: Pick<PublicBestItem, "difficulty" | "level" | "is_removed"> }) {
+  return <span className="chart-label">
+    <span className={`difficulty-badge ${difficultyClasses[item.difficulty]}`}>{difficultyClasses[item.difficulty].slice(5).toUpperCase()}</span>
+    <span className="chart-meta">Lv.{item.level}</span>
+    {item.is_removed && <span className="availability-badge">収録終了</span>}
+  </span>;
+}
+
+function ScoreRank({ best }: { best: PublicBestItem["best"] }) {
+  return <span className="score-rank">
+    {best ? <>
+      <strong className="score-number">{format(best.score)}</strong>
+      <ResultBadge kind="rank" className="rank-inline" value={best.rank} />
+    </> : <span className="no-best">—</span>}
+  </span>;
+}
+
+function BestDetails({ item, category, points, mobile = false }: {
+  item: PublicBestItem;
+  category: FlareCategory | null;
+  points: number | null;
+  mobile?: boolean;
+}) {
+  return <div className="best-details">
+    {!mobile && <>
+      <strong className="detail-title">{item.title}</strong>
+      <span>{item.artist}</span>
+    </>}
+    <span>初出：{item.version}</span>
+    {item.is_removed && <span>収録終了</span>}
+    <span>フレアスキル枠：{category ?? "対象外"}</span>
+    <span>算出ポイント：{points === null ? "—" : `${format(points)} pt`}</span>
+  </div>;
+}
+
+function BestRow({ item, mobile }: { item: PublicBestItem; mobile: boolean }) {
+  const [open, setOpen] = useState(false);
+  const drawerId = useId();
+  const category = item.flare_category !== undefined ? item.flare_category : flareCategory(item.version);
+  const rank = item.best?.flare_rank;
+  const points = !item.is_removed && rank && category !== null ? completedFlareSkill(item.level, rank) : null;
+  const exScore = item.best ? <strong className="ex-number">{format(item.best.ex_score)}</strong> : <span className="no-best">—</span>;
+  const clear = <ClearLamp value={item.best?.clear_type ?? null} />;
+  const flare = <ResultBadge kind="flare" value={rank ?? null} />;
+  const toggle = () => setOpen((current) => !current);
+
+  if (mobile) return <article className="mobile-best-card" data-difficulty={item.difficulty}>
+    <strong className="music-title">{item.title}</strong>
+    <span className="music-artist">{item.artist} · {item.version}</span>
+    <ChartLabel item={item} />
+    <div className="mobile-score-grid">
+      <div><span className="player-caption">SCORE / RANK</span><ScoreRank best={item.best} /></div>
+      <div><span className="player-caption">EX SCORE</span>
+        <span className="mobile-ex-value">{exScore}
+          <span className="player-caption"> · {points === null ? "—" : `${format(points)} pt`}</span>
+        </span>
+      </div>
+    </div>
+    <div className="mobile-result-line">
+      <div className="mobile-result-badges">{clear}{flare}</div>
+      <button type="button" className="text-button row-expand-trigger" aria-label={`${item.title}の詳細`}
+        aria-expanded={open} aria-controls={drawerId} onClick={toggle}>詳細 {open ? "−" : "＋"}</button>
+    </div>
+    <div className="mobile-detail" id={drawerId} hidden={!open}>
+      {open && <BestDetails item={item} category={category} points={points} mobile />}
+    </div>
+  </article>;
+
+  return <>
+    <tr className="score-row" data-expanded={open} data-difficulty={item.difficulty} onClick={(event) => {
+      if (!(event.target instanceof Element && event.target.closest("button"))) toggle();
+    }}>
+      <td><div className="score-song">
+        <span className="diff-bar" aria-hidden="true" />
+        <div className="score-song-stack">
+          <button type="button" className="row-expand-trigger" aria-expanded={open} aria-controls={drawerId} onClick={toggle}>
+            <span className="music-title" title={item.title}>{item.title}</span>
+            <span aria-hidden="true">{open ? "−" : "＋"}</span>
+          </button>
+          <span className="music-artist" title={item.artist}>{item.artist}</span>
+        </div>
+      </div></td>
+      <td><ChartLabel item={item} /></td>
+      <td><ScoreRank best={item.best} /></td>
+      <td>{exScore}</td>
+      <td>{clear}</td>
+      <td>{flare}</td>
+    </tr>
+    <tr className="detail-drawer" id={drawerId} hidden={!open}><td colSpan={6}>
+      {open && <BestDetails item={item} category={category} points={points} />}
+    </td></tr>
+  </>;
+}
+
+function LevelAttainment({ level, barMode, onBarModeChange }: {
+  level: StyleSummary["levels"][number] | undefined;
+  barMode: BarMode;
+  onBarModeChange: (mode: BarMode) => void;
+}) {
+  const total = level?.active_chart_count ?? 0;
+  const unrecorded = { label: "未記録", color: "segment-missing", amount: Math.max(0, total - (level?.active_published_best_count ?? 0)) };
+  const rank = level?.rank_counts;
+  const clear = level?.clear_counts;
+  const flare = level?.flare_counts;
+  const flareSegments = [
+    { label: "EX", color: "segment-ex", amount: flare?.ex ?? 0 },
+    { label: "IX", color: "segment-ix", amount: flare?.ix ?? 0 },
+    { label: "VIII", color: "segment-viii", amount: flare?.viii ?? 0 },
+    { label: "VII", color: "segment-vii", amount: flare?.vii ?? 0 },
+    { label: "I〜VI", color: "segment-i-to-vi", amount: flare?.i_to_vi ?? 0 },
+  ];
+  const segments = {
+    rank: [
+      { label: "AAA", color: "segment-aaa", amount: rank?.aaa ?? 0 },
+      { label: "AA+", color: "segment-aa-plus", amount: rank?.aa_plus ?? 0 },
+      { label: "AA〜AA-", color: "segment-aa", amount: rank?.aa ?? 0 },
+      { label: "A+〜A-", color: "segment-a", amount: rank?.a ?? 0 },
+      { label: "B+〜D", color: "segment-b-or-below", amount: rank?.b_or_below ?? 0 },
+      unrecorded,
+    ],
+    clear: [
+      { label: "MFC", color: "segment-mfc", amount: clear?.mfc ?? 0 },
+      { label: "PFC", color: "segment-pfc", amount: clear?.pfc ?? 0 },
+      { label: "GFC", color: "segment-gfc", amount: clear?.gfc ?? 0 },
+      { label: "FC", color: "segment-fc", amount: clear?.fc ?? 0 },
+      { label: "CLEAR", color: "segment-clear", amount: clear?.clear ?? 0 },
+      { label: "FAILED", color: "segment-failed", amount: clear?.failed ?? 0 },
+      unrecorded,
+    ],
+    flare: [...flareSegments, {
+      label: "未取得", color: "segment-missing",
+      amount: Math.max(0, total - flareSegments.reduce((sum, segment) => sum + segment.amount, 0)),
+    }],
+  }[barMode];
+
+  return <div className="level-attainment" data-mode={barMode}>
+    <Tabs label="レベル別達成状況の種別" name="attainment" labels={attainmentLabels} value={barMode} onChange={onBarModeChange} />
+    <div role="tabpanel" id="attainment-panel" aria-labelledby={`attainment-tab-${barMode}`}>
+      <SegmentedBar className="attainment-bar" total={total} segments={segments}>
+        <defs><linearGradient id="attainment-rainbow" x1="0" y1="0" x2="1" y2="0" gradientUnits="objectBoundingBox">
+          <stop className="rainbow-stop-1" offset="0%" />
+          <stop className="rainbow-stop-2" offset="25%" />
+          <stop className="rainbow-stop-3" offset="50%" />
+          <stop className="rainbow-stop-4" offset="75%" />
+          <stop className="rainbow-stop-5" offset="100%" />
+        </linearGradient></defs>
+      </SegmentedBar>
+      <ul className="attainment-legend" aria-label="レベル別達成状況">
+        {segments.map(({ label, color, amount }) => <li key={label}><span className={color} aria-hidden="true" />{label} {format(amount)}</li>)}
+      </ul>
+    </div>
+  </div>;
+}
+
+function BestView({ state, setState, levels, mobile, response, loading, error, retry, loadMore, loadingMore, moreError }: {
+  state: PageState;
+  setState: (patch: Partial<PageState>) => void;
+  levels: StyleSummary["levels"];
+  mobile: boolean;
   response: PublicBestsResponse | null;
   loading: boolean;
   error: boolean;
@@ -153,89 +406,141 @@ function BestView({ state, setState, response, loading, error, retry, loadMore, 
   loadingMore: boolean;
   moreError: boolean;
 }) {
-  const context = state.mode === "level" ? `・Lv.${state.level}` : state.mode === "version" ? `・${state.version}` : state.q.trim() ? `・「${state.q.trim()}」` : "・全譜面";
-  return <section className="view-panel" aria-label="自己ベスト">
-    <div className="browse-card"><div className="browse-top"><h2>自己ベストを探す</h2>
-      <div className="browse-tabs" role="tablist" aria-label="探索方法">
-        {(["level", "version", "title"] as BrowseMode[]).map((mode) => <button
-          className={`browse-tab ${state.mode === mode ? "active" : ""}`} type="button" role="tab"
-          aria-selected={state.mode === mode} key={mode} onClick={() => setState({ mode })}
-        >{{ level: "レベルから", version: "バージョンから", title: "曲名から" }[mode]}</button>)}
-      </div></div>
-      <div className="browse-controls">
-        {state.mode === "level" ? <label className="control-field">レベル<select className="control-select" value={state.level} onChange={(event) => setState({ level: Number(event.target.value) })}>
-          {Array.from({ length: 19 }, (_, index) => index + 1).map((level) => <option value={level} key={level}>Lv.{level}</option>)}
-        </select></label> : null}
-        {state.mode === "version" ? <label className="control-field">バージョン<select className="control-select" value={state.version} onChange={(event) => setState({ version: event.target.value })}>
-          {!versions.includes(state.version) ? <option>{state.version}</option> : null}
-          {versions.map((version) => <option key={version}>{version}</option>)}
-        </select></label> : null}
-        {state.mode === "title" ? <label className="control-field">曲名<input className="search-input" type="search" maxLength={100} placeholder="例：MAX" value={state.q} onChange={(event) => setState({ q: event.target.value })} /></label> : null}
+  const [barMode, setBarMode] = useState<BarMode>("rank");
+  const level = levels.find((row) => row.level === state.level);
+  const summary = (state.mode === "level" ? level : undefined) ?? response?.summary;
+  const query = state.q.trim();
+  const context = state.mode === "level" ? `Lv.${state.level}`
+    : state.mode === "version" ? state.version : query ? `「${query}」` : "全譜面";
+  const items = response?.items ?? [];
+  const hasMore = response?.next_cursor != null;
+  const empty = "条件に一致する自己ベストの対象譜面はありません";
+
+  return <div className="bests-workspace">
+    <ScopeRail state={state} setState={setState} levels={levels} mobile={mobile} />
+    <section className="best-results" aria-labelledby="scope-title">
+      <div className="scope-summary">
+        <div className="scope-summary-top">
+          <div>
+            <h2 id="scope-title">{context}</h2>
+            <p className="result-count">
+              {summary ? `公開記録 ${format(summary.active_published_best_count)} / ${format(summary.active_chart_count)} 譜面`
+                : `${format(items.length)}譜面`}
+            </p>
+          </div>
+          <label className="player-sort">並び順<select className="player-select" aria-label="並び順"
+            value={state.sort} onChange={(event) => setState({ sort: event.target.value as PageState["sort"] })}>
+            <option value="score_desc">SCORE 高い順</option><option value="score_asc">SCORE 低い順</option>
+            <option value="ex_score_desc">EX SCORE 高い順</option><option value="title_asc">曲名 昇順</option>
+            <option value="level_asc">レベル 昇順</option>
+          </select></label>
+        </div>
+        {state.mode === "level" && <LevelAttainment level={level} barMode={barMode} onBarModeChange={setBarMode} />}
       </div>
-    </div>
-    {response?.summary !== null && response?.summary !== undefined ? <div className="progress-summary">
-      <div className="progress-summary-item"><span className="progress-summary-label">対象譜面（現行）</span><strong className="progress-summary-value">{response.summary.active_chart_count}</strong></div>
-      <div className="progress-summary-item"><span className="progress-summary-label">自己ベストあり</span><strong className="progress-summary-value">{response.summary.active_published_best_count}</strong></div>
-      <div className="progress-summary-item"><span className="progress-summary-label">自己ベストなし</span><strong className="progress-summary-value">{response.summary.active_chart_count - response.summary.active_published_best_count}</strong></div>
-    </div> : null}
-    <div className="results-bar"><div className="inline-with-info"><p className="result-count"><strong>{response?.items.length ?? 0}譜面</strong> {context}</p>
-      <InfoTip label="自己ベスト一覧について">SCORE / EX SCORE / CLEAR / FLAREは、それぞれの最高記録です。異なるプレーの記録が表示される場合があります。「—」は公開された記録がないことを表し、未プレーを意味しません。</InfoTip>
-    </div><label className="sort-control">並び順<select className="control-select" value={state.sort} onChange={(event) => setState({ sort: event.target.value as PageState["sort"] })}>
-      <option value="score_desc">SCORE 高い順</option><option value="score_asc">SCORE 低い順</option>
-      <option value="ex_score_desc">EX SCORE 高い順</option><option value="title_asc">曲名 昇順</option><option value="level_asc">レベル 昇順</option>
-    </select></label></div>
-    {loading ? <LoadingState label="自己ベストを読み込んでいます" /> : error ? <ErrorState onRetry={retry} /> : <>
-      <div className="best-table-wrap"><table className="best-table"><thead><tr>
-        <th>Music</th><th>Chart</th><th>SCORE</th><th>EX SCORE</th><th>RANK</th><th>CLEAR</th><th>FLARE</th>
-      </tr></thead><tbody>
-        {response !== null && response.items.length > 0 ? response.items.map((item) => <BestRow item={item} key={item.chart_id} />) : <tr className="empty-row"><td colSpan={7}>条件に一致する自己ベストの対象譜面はありません</td></tr>}
-      </tbody></table></div>
-      {response?.next_cursor !== null && response?.next_cursor !== undefined ? <div className="load-more">
-        {moreError ? <p role="alert">続きを読み込めませんでした。通信状態を確認して、もう一度お試しください。</p> : null}
-        <button className="text-button" type="button" disabled={loadingMore} onClick={loadMore}>{loadingMore ? "読み込み中…" : moreError ? "続きをもう一度読み込む" : "続きを見る"}</button>
-      </div> : null}
-    </>}
-  </section>;
+      {loading ? <LoadingState label="自己ベストを読み込んでいます" /> : error ? <ErrorState onRetry={retry} /> : <>
+        {mobile ? <div className="mobile-best-list">
+          {items.length > 0 ? items.map((item) => <BestRow item={item} mobile key={item.chart_id} />) : <div className="empty-row">{empty}</div>}
+        </div> : <div className="table-card"><table className="w-table">
+          <colgroup><col className="col-song" /><col className="col-chart" /><col className="col-score" />
+            <col className="col-ex" /><col className="col-clear" /><col className="col-flare" /></colgroup>
+          <thead><tr>
+            <th scope="col">曲名</th><th scope="col">譜面</th>
+            <th scope="col">SCORE / RANK</th><th scope="col">EX SCORE</th><th scope="col">CLEAR</th><th scope="col">FLARE</th>
+          </tr></thead>
+          <tbody>{items.length > 0 ? items.map((item) => <BestRow item={item} mobile={false} key={item.chart_id} />)
+            : <tr className="empty-row"><td colSpan={6}>{empty}</td></tr>}</tbody>
+        </table></div>}
+        {hasMore && <div className="load-more">
+          {moreError && <p role="alert">続きを読み込めませんでした。通信状態を確認して、もう一度お試しください。</p>}
+          <button className="text-button" type="button" disabled={loadingMore} onClick={loadMore}>{loadingMore ? "読み込み中…" : moreError ? "続きをもう一度読み込む" : "続きを見る"}</button>
+        </div>}
+      </>}
+    </section>
+  </div>;
 }
 
-function FlareView({ state, response, loading, error, retry }: {
+function FlareView({ state, mobile, response, loading, error, retry }: {
   state: PageState;
+  mobile: boolean;
   response: PublicFlareResponse | null;
   loading: boolean;
   error: boolean;
   retry: () => void;
 }) {
-  const [expanded, setExpanded] = useState<string[]>([]);
-  if (loading) return <LoadingState label="Flare Skillを読み込んでいます" />;
+  const [expanded, setExpanded] = useState<FlareCategory[]>([]);
+  const [filter, setFilter] = useState<FlareCategory | "all">("all");
+  if (loading) return <LoadingState label="フレアスキルを読み込んでいます" />;
   if (error || response === null) return <ErrorState onRetry={retry} />;
-  const summary = {
-    total: response.total, rank: response.rank,
-    categories: Object.fromEntries(response.categories.map((category) => [category.category, { total: category.total, target_count: category.target_count }])) as PublicPlayer["styles"]["SP"]["flare_skill"]["categories"],
-  };
-  const ranges = { CLASSIC: "1st〜X3 VS 2ndMIX", WHITE: "2013〜A", GOLD: "A20〜WORLD" };
-  return <section className="view-panel" aria-label="Flare Skill">
-    <div className="flare-page-header"><div className="heading-with-info"><h2>{state.style === "SP" ? "SINGLE" : "DOUBLE"} Flare Skill対象楽曲</h2>
-      <InfoTip label="フレアスキル対象楽曲について">GPで公開された自己ベストのFLARE実績から、現在GPでプレー可能な過去AC曲を含めて算出します。ローカルアプリや公式の値とは異なる場合があります。</InfoTip>
-    </div></div>
-    <FlareSummaryView summary={summary} />
-    <div className="flare-category-grid">{response.categories.map((category) => <article className="flare-category-panel" data-flare-category={category.category.toLowerCase()} key={category.category}>
-      <header className="flare-category-header"><div><h3 className="flare-category-title">{category.category}</h3><span className="flare-category-range">{ranges[category.category]}</span></div>
-        <div><div className="flare-category-score">{numberFormat.format(category.total)}</div><span className="flare-category-count">{category.target_count} / 30 TARGET</span></div>
-      </header>
-      <div className="flare-target-list" id={`flare-targets-${category.category}`}>{category.targets.slice(0, expanded.includes(category.category) ? category.targets.length : 10).map((target, index) => <div className="flare-target-row" key={target.chart_id}>
-        <span className="flare-target-rank">{index + 1}</span><div className="flare-target-song"><span className="flare-target-title" title={target.title}>{target.title}</span>
-          <div className="flare-target-meta"><span className={`difficulty-badge ${difficultyClasses[target.difficulty]}`}>{target.difficulty}</span><span className="chart-meta">Lv.{target.level}</span></div>
-        </div><div className="flare-target-result"><ResultBadge kind="flare" value={target.flare_rank} /><strong className="flare-target-skill">{numberFormat.format(target.flare_skill)}</strong></div>
-      </div>)}</div><div className="flare-category-footer">
-        <div>Top {expanded.includes(category.category) ? category.targets.length : Math.min(10, category.targets.length)} / {category.targets.length}譜面</div>
-        {category.targets.length > 10 && !expanded.includes(category.category) ? <button className="text-button" type="button" aria-expanded="false" aria-controls={`flare-targets-${category.category}`} onClick={() => setExpanded((current) => [...current, category.category])}>全{category.targets.length}件を見る</button> : null}
+  const { nextRank, remaining, progress, span } = flareSkillProgress(response.total);
+  const visibleCategories = mobile && filter !== "all"
+    ? response.categories.filter(({ category }) => category === filter) : response.categories;
+
+  return <section aria-label="フレアスキルの内訳">
+    <div className="flare-progress-card">
+      <div>
+        <h2>{playStyle[state.style]} フレアスキルランク</h2>
+        <FlareRankName rank={response.rank} />
+        <span className="player-caption">{rankJapanese[response.rank.main] ?? response.rank.main}</span>
       </div>
-    </article>)}</div>
+      <div className="flare-progress-metric">
+        <div className="flare-progress-header">
+          <div className="flare-progress-total">
+            <span className="player-caption">トータル</span>
+            <strong className="flare-total-value">{format(response.total)}</strong>
+          </div>
+          <span id="flare-progress-label">{nextRank
+            ? `次のランク ${nextRank.main}${nextRank.sub ?? ""} まであと ${format(remaining)} pt`
+            : "最高ランク到達済み"}</span>
+        </div>
+        <progress className="progress-track" aria-labelledby="flare-progress-label" max={span} value={progress} />
+      </div>
+    </div>
+    {mobile && <div className="filter-chips flare-filter" role="group" aria-label="フレアスキルカテゴリ">
+      {(["all", ...categories] as const).map((choice) => <button type="button" key={choice}
+        aria-pressed={filter === choice} onClick={() => setFilter(choice)}>{choice === "all" ? "すべて" : choice}</button>)}
+    </div>}
+    <div className="flare-grid-3">{visibleCategories.map(({ category, total, target_count, targets }) => {
+      const open = expanded.includes(category);
+      const shown = open ? targets : targets.slice(0, 10);
+      const listId = `flare-targets-${category}`;
+      const border = target_count >= 30 ? targets[29] : undefined;
+      return <article className="flare-category-panel" data-flare-category={category.toLowerCase()} key={category}>
+        <header className="flare-category-header">
+          <div><h3 className="flare-category-title">{category}</h3><span className="flare-category-range">{ranges[category]}</span></div>
+          <div><div className="flare-category-score">{format(total)} pt</div>
+            <span className="flare-category-count">{border ? `30位ボーダー ${format(border.flare_skill)} pt` : `${target_count} / 30 譜面`}</span>
+          </div>
+        </header>
+        <div className="flare-target-list" id={listId}>
+          {shown.length === 0 && <p className="empty-row">対象譜面はまだありません</p>}
+          {shown.map((target, index) => <div className="flare-target-row" data-difficulty={target.difficulty} key={target.chart_id}>
+            <span className="flare-target-rank">{index + 1}</span>
+            <div className="flare-target-song">
+              <span className="flare-target-title" title={target.title}>{target.title}</span>
+              <ChartLabel item={{ ...target, is_removed: false }} />
+            </div>
+            <div className="flare-target-result"><ResultBadge kind="flare" value={target.flare_rank} />
+              <strong className="flare-target-skill">{format(target.flare_skill)} pt</strong>
+            </div>
+          </div>)}
+        </div>
+        <footer className="flare-category-footer">
+          <span>上位 {shown.length} / {target_count} 譜面</span>
+          {targets.length > 10 && <button className="text-button" type="button" aria-expanded={open} aria-controls={listId}
+            onClick={() => setExpanded((current) => current.includes(category)
+              ? current.filter((value) => value !== category) : [...current, category])}>
+            {open ? "折りたたむ" : `全${targets.length}件を見る`}
+          </button>}
+        </footer>
+      </article>;
+    })}</div>
   </section>;
 }
 
 export function PlayerApp({ player }: { player: PublicPlayer }) {
   const [state, setPageState] = useState(() => readPageState(window.location.search, player));
+  const mobile = useMediaQuery("(max-width: 680px)");
+  const hasAnyBest = player.styles.SP.published_best_count + player.styles.DP.published_best_count > 0;
   const selectedLevelsRef = useRef({
     SP: defaultLevel(player, "SP"), DP: defaultLevel(player, "DP"), [state.style]: state.level,
   });
@@ -294,7 +599,7 @@ export function PlayerApp({ player }: { player: PublicPlayer }) {
     loadMoreControllerRef.current = null;
     setLoadingMore(false);
     setMoreError(false);
-    if (state.view !== "best") return;
+    if (!hasAnyBest || state.view !== "best") return;
     const controller = new AbortController();
     setBestStatus("loading");
     setBestResponse(null);
@@ -313,11 +618,11 @@ export function PlayerApp({ player }: { player: PublicPlayer }) {
       loadMoreControllerRef.current?.abort();
       loadMoreControllerRef.current = null;
     };
-  }, [player.public_player_id, bestQueryKey, bestRetry, state.view]);
+  }, [player.public_player_id, bestQueryKey, bestRetry, state.view, hasAnyBest]);
 
   useEffect(() => {
     const generation = ++flareGenerationRef.current;
-    if (state.view !== "flare") return;
+    if (!hasAnyBest || state.view !== "flare") return;
     const controller = new AbortController();
     setFlareStatus("loading");
     setFlareResponse(null);
@@ -332,7 +637,7 @@ export function PlayerApp({ player }: { player: PublicPlayer }) {
             !(error instanceof DOMException && error.name === "AbortError")) setFlareStatus("error");
       });
     return () => controller.abort();
-  }, [player.public_player_id, flareRequestKey, flareRetry]);
+  }, [player.public_player_id, flareRequestKey, flareRetry, hasAnyBest]);
 
   const loadMore = async () => {
     if (bestResponse?.next_cursor === null || bestResponse === null ||
@@ -360,19 +665,32 @@ export function PlayerApp({ player }: { player: PublicPlayer }) {
     }
   };
 
-  const hasAnyBest = player.styles.SP.published_best_count + player.styles.DP.published_best_count > 0;
-  const updatedAt = player.public_bests_updated_at === null ? "まだありません" : dateFormat.format(new Date(player.public_bests_updated_at));
-  return <>
+  return <div className="public-player-page">
     <header className="site-header"><div className="site-header-inner"><a className="site-brand" href="/">GP Score Log</a><a className="text-button site-nav-link" href="/my/profile">マイページ</a></div></header>
-    <main className="page-shell"><header className="player-header"><div className="player-title"><h1>{player.display_name}</h1><p>公開データ更新：{updatedAt}</p></div>
-      <div className="style-switch" role="group" aria-label="プレイスタイル">
-        {(["SP", "DP"] as const).map((style) => <button className={state.style === style ? "active" : ""} type="button" aria-pressed={state.style === style} key={style} onClick={() => setState({ style })}>{style === "SP" ? "SINGLE" : "DOUBLE"}</button>)}
-      </div></header>
-      <nav className="primary-tabs" role="tablist" aria-label="Player Data">{(["overview", "best", "flare"] as ViewName[]).map((view) => <button className={`primary-tab ${state.view === view ? "active" : ""}`} type="button" role="tab" aria-selected={state.view === view} key={view} onClick={() => setState({ view })}>{{ overview: "Overview", best: "自己ベスト", flare: "Flare Skill" }[view]}</button>)}</nav>
-      {!hasAnyBest ? <section className="state-screen"><div className="state-content"><h2>自己ベストはまだありません</h2><p>このPlayerの自己ベストが同期されると、Player Dataに表示されます。</p></div></section> : state.view === "overview" ? <Overview player={player} state={state} openView={(view) => setState({ view })} /> : state.view === "best" ? <BestView
-        state={state} setState={setState} response={bestResponse} loading={bestStatus === "loading"} error={bestStatus === "error"}
-        retry={() => setBestRetry((value) => value + 1)} loadMore={() => void loadMore()} loadingMore={loadingMore} moreError={moreError}
-      /> : <FlareView key={state.style} state={state} response={flareResponse} loading={flareStatus === "loading"} error={flareStatus === "error"} retry={() => setFlareRetry((value) => value + 1)} />}
+    <main className="page-shell">
+      <PlayerBanner player={player} selectedStyle={state.style} onStyleChange={(style) => setState({ style })} />
+      <div className="dossier-toolbar">
+        <Tabs label="Player Data" name="view" labels={viewLabels} value={state.view} onChange={(view) => setState({ view })} />
+      </div>
+      <div role="tabpanel" id="view-panel" aria-labelledby={`view-tab-${state.view}`}>
+        {!hasAnyBest ? <section className="state-screen"><div className="state-content">
+          <h2>自己ベストはまだありません</h2><p>このPlayerの自己ベストが同期されると、Player Dataに表示されます。</p>
+        </div></section> : state.view === "best" ? <BestView
+          state={state} setState={setState} levels={player.styles[state.style].levels} mobile={mobile}
+          response={bestResponse} loading={bestStatus === "loading"} error={bestStatus === "error"}
+          retry={() => setBestRetry((value) => value + 1)} loadMore={() => void loadMore()} loadingMore={loadingMore} moreError={moreError}
+        /> : <FlareView key={state.style} state={state} mobile={mobile} response={flareResponse}
+          loading={flareStatus === "loading" || (flareStatus !== "error" && flareResponse?.style !== state.style)}
+          error={flareStatus === "error"}
+          retry={() => setFlareRetry((value) => value + 1)} />}
+      </div>
     </main>
-  </>;
+    <footer className="site-footer"><div className="site-header-inner">
+      <span>GP Score Log</span>
+      <nav aria-label="関連リンク">
+        <a href="https://github.com/tts1374/ddrgp_scorelog/blob/main/docs/user-guide.md">利用ガイド</a>
+        <a href="https://github.com/tts1374/ddrgp_scorelog">GitHub</a>
+      </nav>
+    </div></footer>
+  </div>;
 }

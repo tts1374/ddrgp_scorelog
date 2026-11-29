@@ -5,7 +5,7 @@ const player = "/player/p_e2eeeeeeeeeeeeeeeeeeee";
 const routes = ["/", player, `${player}?view=flare`, "/my/profile", "/player/unknown-theme-player"];
 const background = { light: "rgb(245, 247, 250)", dark: "rgb(11, 15, 23)" };
 const panel = { light: "rgb(255, 255, 255)", dark: "rgb(20, 28, 42)" };
-const accent = { light: "rgb(37, 99, 235)", dark: "rgb(96, 165, 250)" };
+const scoreColor = { light: "rgb(15, 23, 42)", dark: "rgb(241, 245, 249)" };
 const categoryColors = {
   light: ["rgb(201, 124, 78)", "rgb(150, 179, 196)", "rgb(217, 163, 30)"],
   dark: ["rgb(210, 144, 103)", "rgb(185, 201, 209)", "rgb(236, 191, 47)"],
@@ -58,6 +58,8 @@ test("open public, management and 404 pages follow live changes without theme st
       await expect(page.locator("html")).toHaveCSS("color-scheme", scheme);
       if (route === "/my/profile") await expect(page.locator(".management-card").first())
         .toHaveCSS("background-color", panel[scheme]);
+      if (route === player) await expect(page.locator(".mobile-best-card").first())
+        .toHaveCSS("background-color", panel[scheme]);
       if (route.includes("view=flare")) {
         for (const [index, category] of categories.entries()) {
           const card = page.locator(`.flare-category-panel[data-flare-category="${category.toLowerCase()}"]`);
@@ -78,27 +80,26 @@ test("open public, management and 404 pages follow live changes without theme st
   expect(errors).toEqual([]);
 });
 
-test("mobile best cards keep scores in two columns and results in three in both schemes", async ({ page }) => {
+test("mobile best cards keep SCORE and EX side by side with readable results in both schemes", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   for (const scheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: scheme });
     await page.goto(`${player}?view=best`);
     await expect(page.locator(".score-number").first()).toBeVisible();
-    const row = page.locator(".best-table tbody tr").first();
-    const cells = await row.locator("td").evaluateAll(elements => elements.map(element => {
-      const { x, y, width } = element.getBoundingClientRect();
-      return { label: element.getAttribute("data-label"), x, y, width };
+    const row = page.locator(".mobile-best-card").first();
+    await expect(page.locator(".w-table")).toHaveCount(0);
+    const cells = await row.locator(".mobile-score-grid > div").evaluateAll(elements => elements.map(element => {
+      const { x, y } = element.getBoundingClientRect();
+      return { label: element.querySelector("span")?.textContent, x, y };
     }));
-    expect(cells.map(cell => cell.label)).toEqual(["Music", "Chart", "SCORE", "EX SCORE", "RANK", "CLEAR", "FLARE"]);
-    expect(cells[2].y).toBe(cells[3].y);
-    expect(cells[2].x).toBeLessThan(cells[3].x);
-    expect(cells[4].y).toBe(cells[5].y);
-    expect(cells[5].y).toBe(cells[6].y);
-    expect(cells[4].x).toBeLessThan(cells[5].x);
-    expect(cells[5].x).toBeLessThan(cells[6].x);
-    expect(cells[2].width / cells[4].width).toBeCloseTo(1.5);
+    expect(cells.map(cell => cell.label)).toEqual(["SCORE / RANK", "EX SCORE"]);
+    expect(cells[0].y).toBe(cells[1].y);
+    expect(cells[0].x).toBeLessThan(cells[1].x);
+    await expect(row.locator(".rank-inline")).toHaveText("AAA");
+    await expect(row.locator(".clear-lamp-pill")).toHaveText("PFC");
+    await expect(row.locator('.result-badge[data-kind="flare"]')).toHaveText("FLARE IX");
     await expect(row.locator(".score-number")).toHaveCSS("font-size", "20px");
-    await expect(row.locator(".score-number")).toHaveCSS("color", accent[scheme]);
+    await expect(row.locator(".score-number")).toHaveCSS("color", scoreColor[scheme]);
     await expect(row).toHaveCSS("background-color", panel[scheme]);
     await expect(page.getByRole("button", { name: "SINGLE", exact: true })).toHaveCSS("min-height", "44px");
     expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
