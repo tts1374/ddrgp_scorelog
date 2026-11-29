@@ -8,9 +8,9 @@ Player identity、自己歴代Bestの追加・改善同期、公開Player Data�
 
 ## 公開Player Dataの閲覧
 
-公開ページでは記録を「自己ベスト」と表示します。自己ベスト一覧を条件指定なしで開くと、選択したSINGLE / DOUBLEの全譜面をSCORE高い順で表示し、公開記録がない譜面は後ろに置きます。「—」は公開記録がないことを表し、未プレーを意味しません。レベル・バージョン・曲名から絞り込み、並び順を選べます。有効なURLの条件は初期値より優先します。SCORE / EX SCORE / CLEAR / FLAREはそれぞれの最高記録で、異なるプレーの値を表示する場合があります。
+公開ページ（`/player/{public_player_id}`）はプレイヤーバナーと「自己ベスト」「フレアスキル」の2ビューで構成され、記録を「自己ベスト」と表示します。URLで`mode`を省略した場合は`mode=level`として、選択したSINGLE / DOUBLEの現行譜面で公開された自己ベストがある最大Lv（対象がなければLv.1）を初期表示します。バージョンや曲名検索に切り替えられ、空の曲名検索では全譜面を表示します。「—」は公開記録がないことを表し、未プレーを意味しません。有効なURLの条件は初期値より優先し、ページ内ではSINGLE / DOUBLEごとに選択Lvを保持します。削除曲の記録は初期Lvの算出に含めません。SCORE / EX SCORE / CLEAR / FLAREはそれぞれの最高記録で、異なるプレーの値を表示する場合があります。
 
-「レベルから」の初期Lvは、選択したSINGLE / DOUBLEの現行譜面で公開された自己ベストがある最大Lvです。URL指定・手動選択・履歴から復元したLvを優先し、ページ内ではSINGLE / DOUBLEごとに選択Lvを保持します。対象の記録がない場合はLv1を初期値とします。削除曲の記録は初期Lvの算出に含めません。
+レベル探索では、積み上げ達成状況バー直上の`RANK`・`CLEAR`・`FLARE`タブで現行譜面の達成内訳を切り替えられます。
 
 「続きを見る」の通信が失敗しても表示済みの一覧は残り、「続きをもう一度読み込む」で同じ追加ページを再試行できます。Flare Skillは各カテゴリの上位10件を表示し、対象が10件を超えるカテゴリの「全N件を見る」から全対象（最大30件）を確認できます。展開しても集計値は変わりません。
 
@@ -20,7 +20,7 @@ Player identity、自己歴代Bestの追加・改善同期、公開Player Data�
 
 トップ、公開Player Data、管理・確認・失敗画面、HTTP 404は、端末・ブラウザーの明暗設定に初期表示から自動追従し、表示中の変更にも追従します。明暗情報がない場合はライトです。製品内の切替操作や選択値保存はありません。
 
-採用した青緑の操作・SCOREと冷たい中立背景、パネル、補助文字を共通化しています。EX・集計値は本文色、成績バッジはAppと同じ意味群の明暗色を使用します。パネルは6px角丸、内側余白はDesktop16〜24px／mobile12〜16px、主要操作はDesktop36〜40px／mobile44pxを基準とします。Desktopの表・Flare3カテゴリ、680px以下のカード・縦積みを維持し、mobileカードでは曲・譜面の下にSCORE／EXを2列、RANK／CLEAR／FLAREを3列で表示します。詳細は[Web Player Data設計](../../docs/design/13_web_player_data.md)を参照してください。
+`public/theme.css`の青アクセントと冷たい中立背景、パネル、補助文字を共通化しています。SCORE・EX・集計値は本文色、成績バッジ・ランプ・カテゴリ色はAppと同じDDR WORLD公式準拠の明暗色を使用します。パネルは6px角丸、内側余白はDesktop16〜24px／mobile12〜16px、主要操作はDesktop36〜40px／mobile44pxを基準とします。Desktopの表・Flare3カテゴリ、680px以下のカード・縦積みを維持し、mobileカードでは曲・譜面の下にSCORE／EXを2列、RANK／CLEAR／FLAREを3列で表示します。詳細は[Web Player Data設計](../../docs/design/13_web_player_data.md)を参照してください。
 
 ## Local validation
 
@@ -146,4 +146,4 @@ App authorizationのID/request secretは開始Appで固定し、raw request secr
 
 Best payloadに`player_id`とmaster metadataは含めず、認証済みcontextとD1 shared masterから解決します。通常mergeは追加・fieldごとの改善だけ、空集合やLocal削除でWeb Bestを消しません。snapshotは明示比較・確認で取得した10分TTLの一回限り置換許可とrevision checkを使ったatomic replace-setです。公開記録の削除は`/my/profile`から開始します。先にアプリの「Webへの送信を止める」を押し、Webで同じGoogleアカウントを確認してから、公開記録の削除を確定します。削除後にアプリの「Webへの送信を再開する」を押すと、このPCのcapture由来の自己ベストをすべて送り直します。Webからアプリの送信設定は変更しません。公開記録の削除はPlayer、Google連携、App Credential、公開URL、PC内のスコア履歴を保持します。削除と専用proof消費、未完了snapshotの無効化はatomicで行い、同じ消費済みproofの再試行は成功結果を返すだけで、再送済み記録を削除しません。空集合の削除ではrevisionと公開更新日時を変えません。migration `0008_public_best_deletion.sql`は既存OAuth要求を保護し、公開記録削除専用purposeを追加します。詳細は[設計16](../../docs/design/16_web_historical_best.md)を参照してください。
 
-公開URLは`/player/{public_player_id}`です。Player固有metadataとOverview bootstrapをWorkerで安全に注入し、BestとFlare Skillはsame-origin Public APIから取得します。詳細は[`docs/design/13_web_player_data.md`](../../docs/design/13_web_player_data.md)を参照してください。
+公開URLは`/player/{public_player_id}`です。Player固有metadataとPlayer summaryのbootstrap JSONをWorkerで安全に注入し、BestとFlare Skillはsame-origin Public APIから取得します。詳細は[`docs/design/13_web_player_data.md`](../../docs/design/13_web_player_data.md)を参照してください。

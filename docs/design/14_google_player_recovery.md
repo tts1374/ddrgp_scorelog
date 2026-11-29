@@ -1,6 +1,6 @@
 # Google Account連携と公開Player引き継ぎ設計
 
-Issue [#210](https://github.com/tts1374/ddrgp_scorelog/issues/210)の後続実装契約。2026-10-02時点では未実装。本変更は仕様整理であり、OAuth設定変更・機能実装・deployを含まない。後続は[Issue #213](https://github.com/tts1374/ddrgp_scorelog/issues/213)。設計をレビューしてrepositoryへ取り込んだ後に実装する。
+Issue [#210](https://github.com/tts1374/ddrgp_scorelog/issues/210)および[Issue #213](https://github.com/tts1374/ddrgp_scorelog/issues/213)で確定・実装したGoogle Account連携と公開Player引き継ぎの契約正本。
 
 identityは[11](11_web_player_identity.md)、現行同期は[12](12_web_best_sync.md)、公開閲覧は[13](13_web_player_data.md)。Web管理は[15](15_web_my_profile.md)、追加・改善同期は[16](16_web_historical_best.md)、現在のdecisionは[ADR 0012](../adr/0012-purpose-bound-google-identity-confirmation.md)を正本とする。
 

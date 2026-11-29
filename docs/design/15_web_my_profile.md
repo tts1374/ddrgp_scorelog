@@ -1,8 +1,8 @@
 # Webマイプロフィール設計
 
-Issue [#210](https://github.com/tts1374/ddrgp_scorelog/issues/210)の追加決定を、後続実装[Issue #213](https://github.com/tts1374/ddrgp_scorelog/issues/213)の契約として固定する。2026-10-02時点では未実装であり、本変更は設計のみ。
+Issue [#210](https://github.com/tts1374/ddrgp_scorelog/issues/210)および[Issue #213](https://github.com/tts1374/ddrgp_scorelog/issues/213)で確定・実装したWebマイプロフィールの契約正本。
 
-Google identityと既存Playerの関係、App-Web承認、Windows App Credential発行は[Google Account / Player recovery](14_google_player_recovery.md)、自己歴代Bestの蓄積は[16](16_web_historical_best.md)を正本とする。公開ページは[Web Player Data](13_web_player_data.md)、現在の認証・同期・Web管理decisionは[ADR 0012](../adr/0012-purpose-bound-google-identity-confirmation.md)を参照する。画面状態は[wireframe](../wireframe/my-profile-mock.html)で確認する。
+Google identityと既存Playerの関係、App-Web承認、Windows App Credential発行は[Google Account / Player recovery](14_google_player_recovery.md)、自己歴代Bestの蓄積は[16](16_web_historical_best.md)を正本とする。公開ページは[Web Player Data](13_web_player_data.md)、現在の認証・同期・Web管理decisionは[ADR 0012](../adr/0012-purpose-bound-google-identity-confirmation.md)を参照する。視覚構成は[Web 正本モック](../wireframe/web-mock.html)および[画面仕様](../wireframe/screen-spec.md)で確認する。
 
 ## 操作と責務
 

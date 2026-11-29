@@ -1,6 +1,6 @@
 # docs棚卸し
 
-確認日: 2026-09-20
+確認日: 2026-11-29
 
 この文書は、`docs/`配下の資料について、現行の役割、陳腐化リスク、次の扱いを整理した監査記録である。製品仕様や設計契約の正本ではない。整備を完了した資料は分類と対応状況を更新する。
 
@@ -57,6 +57,15 @@
 | `docs/launch-jacket_catalog.ps1` | 移設 | `tools/jacket_catalog_collector/`へ移し、配置場所基準で起動できるPowerShell launcherへ更新 |
 | `docs/launch-jacket_catalog.bat` | 移設 | 同じcollector directoryへダブルクリック用launcherとして移動 |
 
+### UI 刷新後の同期・整理（2026-11-29）
+
+| 対象 | 最終判定 | 根拠と処置 |
+|---|---|---|
+| `docs/user-guide.md`、`README.md`、`app/README.md`、`web/identity-api/README.md` | 現行化 | UI刷新（#292〜#297）後の画面構成・ラベル・初期表示・配色・通知文言へ同期済み |
+| `docs/wireframe/design-system.md`、`docs/wireframe/screen-spec.md` | 現行化 | 製品名統一、重複節整理、Web公開ページ節追加、色の見方の現在扱い明記を実施済み |
+| `docs/README.md`、`docs/design/README.md`、`docs/design/11`〜`16` | 現行化 | Web関連設計への導線追加、旧「未実装」表記と旧モックリンクの解消を実施済み |
+| `docs/wireframe/home-mock.html`、`chart-bests-mock.html`、`chart-detail-mock.html`、`play-history-mock.html`、`flare-skill.html`、`settings-mock.html`、`data-management-mock.html`、`player-data-mock.html`、`my-profile-mock.html`、`screen-mock-shared.css`、`app-theme.css`、`settings-data-mock.css`、`settings-data-mock.js` | 削除 | `app-mock.html` と `web-mock.html` に視覚基準を統合し、他資料からの依存がないため整理削除 |
+
 履歴資料は内容を書き換えず、先頭に履歴・検収記録としての位置づけと現行正本への導線を追加した。launcherはcollector directoryへ移設し、削除したtracked fileはGit履歴から復元できる。
 
 ## 全ファイル一覧
@@ -68,7 +77,7 @@
 | `docs/README.md` | 現行 | プロジェクト全体の文書案内。読者別入口、正本の優先順位、更新ルールを管理する |
 | `docs/requirements.md` | 現行 | 製品要求の正本。実装済みの外部挙動との整合を維持する |
 | `docs/implementation-roadmap.md` | 現行 | current phaseとrelease readinessの正本。release状態の変化時に更新する |
-| `docs/user-guide.md` | 現行 | 通常利用手順の正本。root/app READMEから参照されている |
+| `docs/user-guide.md` | 現行 | 通常利用手順の正本。root/app READMEおよびWeb公開ページから参照されている |
 | `docs/screenshot-collection.md` | 履歴 | 初期のsample収集方針と観察記録。現行評価準備とcapture契約への導線を明示済み |
 | `docs/vision-poc-prep.md` | 現行 | local screenshot素材、基本実行、結果確認、event境界の評価準備 |
 
@@ -88,17 +97,34 @@
 | `docs/design/08_master_db_generation.md` | 現行 | M4 master DB生成契約 |
 | `docs/design/09_master_match_poc.md` | 現行 | M5 master match、M5b catalog、M5c collectorの責務と現行契約 |
 | `docs/design/09_master_match_evaluation_history.md` | 履歴 | M5 jacket matchのlocal評価、曖昧候補、title補助選定の記録 |
-| `docs/design/10_personal_score_db_schema.md` | 現行 | 正式個人スコアDB schema version 3、migration、保存・viewer境界 |
+| `docs/design/10_personal_score_db_schema.md` | 現行 | 正式個人スコアDB schema、transaction、migration、viewer境界 |
+| `docs/design/11_web_player_identity.md` | 現行 | Web Player identityとApp Credentialの初期設計記録・境界正本 |
+| `docs/design/12_web_best_sync.md` | 現行 | capture限定Projection、差分・snapshot同期、D1 replica、安定master identity |
+| `docs/design/13_web_player_data.md` | 現行 | 公開Player Dataページ、Public API V1、HTML bootstrap、responsive表示 |
+| `docs/design/14_google_player_recovery.md` | 現行 | 単一App入口、Google連携・引き継ぎ、Credential activation契約 |
+| `docs/design/15_web_my_profile.md` | 現行 | Google認証済みWeb管理、公開名設定、公開記録・アカウント削除契約 |
+| `docs/design/16_web_historical_best.md` | 現行 | Web自己歴代Bestの追加・改善同期、明示置換、公開記録削除契約 |
 
 ### ADR・checklist・task資料
 
 | ファイル | 分類 | 現在の役割と次の扱い |
 |---|---|---|
-| `docs/adr/0001-foundational-poc-boundaries.md` | 履歴 | Accepted ADR。決定時点のContextを保持し、現行設計への参照を補う |
 | `docs/adr/README.md` | 現行 | ADR番号、Status、対象decision、主要正本のindex |
-| `docs/adr/0002-app-owned-formal-save-boundary.md` | 履歴 | app-owned recognition、formal evidence、confirmed event identityのAccepted decision |
-| `docs/adr/0003-database-responsibility-and-protection.md` | 履歴 | DB責務分離と正式個人スコアDB保護のAccepted decision |
-| `docs/adr/0004-separate-application-and-reference-data-updates.md` | 履歴 | application packageとreference data set更新分離のAccepted decision |
+| `docs/adr/0001-foundational-poc-boundaries.md` | 履歴 | Accepted ADR。初期PoCのFrameInput、confirmed event、local生成物境界 |
+| `docs/adr/0002-app-owned-formal-save-boundary.md` | 履歴 | Accepted ADR。app-owned recognition、formal evidence、confirmed event identity |
+| `docs/adr/0003-database-responsibility-and-protection.md` | 履歴 | Accepted ADR。DB責務分離と正式個人スコアDB保護 |
+| `docs/adr/0004-separate-application-and-reference-data-updates.md` | 履歴 | Accepted ADR。application packageとreference data set更新分離 |
+| `docs/adr/0005-application-owned-user-theme-and-runtime-tokens.md` | 履歴 | Accepted ADR。app-owned user theme設定とsemantic token境界 |
+| `docs/adr/0006-stable-web-player-identity-and-app-credential-boundary.md` | 履歴 | Accepted ADR。不変Web Player identityとApp Credential保護境界 |
+| `docs/adr/0007-local-source-of-truth-and-stable-web-best-replica.md` | 履歴 | Superseded by ADR 0008。初期ローカル正本・Web Best replica decision |
+| `docs/adr/0008-google-player-recovery-and-sync-consent.md` | 履歴 | Superseded by ADR 0010。初期Google recoveryと確認済みsnapshot decision |
+| `docs/adr/0009-google-authenticated-web-profile-management.md` | 履歴 | Superseded by ADR 0011。Google認証済みWeb管理の初期decision |
+| `docs/adr/0010-web-historical-best-and-independent-pc-authorization.md` | 履歴 | Superseded by ADR 0011。Web自己歴代Bestと独立PC権限移行の初期decision |
+| `docs/adr/0011-web-account-registration-and-management.md` | 履歴 | Superseded by ADR 0012。単一App入口とGoogle必須Web管理の統合decision |
+| `docs/adr/0012-purpose-bound-google-identity-confirmation.md` | 履歴 | Accepted ADR。purpose-bound Google identity再確認と短期操作許可境界 |
+| `docs/adr/0013-song-ac-history-reference-data.md` | 履歴 | Accepted ADR。曲版のAC収録歴参照データと既存play再集計 |
+| `docs/adr/0014-formal-timestamps-and-bounded-compatibility.md` | 履歴 | Accepted ADR。正式保存日時のUTC正規化と復元互換性境界 |
+| `docs/checklists/issue-266-workflow-evaluation.md` | 履歴 | Issue #266の開発フロー評価・変更根拠の記録 |
 | `docs/checklists/m0_input_boundary.md` | 履歴 | 完了済みM0の検収記録。現行入力契約と回帰条件への導線を明示済み |
 
 ### 画面仕様・mock・visual asset
@@ -106,17 +132,11 @@
 | ファイル | 分類 | 現在の役割と次の扱い |
 |---|---|---|
 | `docs/wireframe/screen-spec.md` | 現行 | 画面情報、操作、表示条件の正本 |
-| `docs/wireframe/design-system.md` | 現行 | visual表現とcomponentの正本 |
-| `docs/wireframe/home-mock.html` | 現行 | home画面の視覚参考。関連mockから参照される |
-| `docs/wireframe/chart-bests-mock.html` | 現行 | 自己ベスト画面の視覚参考。screen specと関連mockから参照される |
-| `docs/wireframe/chart-detail-mock.html` | 現行 | 楽曲・譜面詳細画面の視覚参考。screen specから参照する |
-| `docs/wireframe/play-history-mock.html` | 現行 | play履歴画面の視覚参考。関連mockから参照される |
-| `docs/wireframe/flare-skill.html` | 現行 | フレアスキル画面の視覚参考 |
-| `docs/wireframe/settings-mock.html` | 現行 | Web Best同期を含む設定画面の唯一の視覚参考 |
-| `docs/wireframe/data-management-mock.html` | 現行 | スクリーンショットインポートを含むdata管理画面の唯一の視覚参考 |
+| `docs/wireframe/design-system.md` | 現行 | visual表現、色、componentの正本 |
+| `docs/wireframe/app-mock.html` | 現行 | Windows App画面全体の視覚正本モック |
+| `docs/wireframe/web-mock.html` | 現行 | Web画面全体の視覚正本モック |
 | `docs/wireframe/jacket-catalog-collector-mock.html` | 現行 | developer collector UIの正本としてtool READMEから参照される |
 | `docs/wireframe/admin-and-collection-status.md` | 履歴 | Issue #75のcollector UI判断と完了条件。現行正本への導線を明示済み |
-| `docs/wireframe/screen-mock-shared.css` | 現行 | 現行アプリの上部navigation、監視状態、配色を複数mockで共有するstyle |
 
 ## 集計
 
@@ -124,9 +144,9 @@
 |---|---:|
 | 現行 | 28 |
 | 要更新 | 0 |
-| 履歴 | 9 |
+| 履歴 | 20 |
 | 整理候補 | 0 |
-| 合計 | 37 |
+| 合計 | 48 |
 
 ## 次回棚卸しの契機
 
