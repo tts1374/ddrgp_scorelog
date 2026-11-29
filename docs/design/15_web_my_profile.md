@@ -7,7 +7,7 @@ Google identityと既存Playerの関係、App-Web承認、Windows App Credential
 ## 操作と責務
 
 - Web管理・引き継ぎの認証はGoogleログインを必須とする。`/player/{public_player_id}`とPublic APIは従来どおりログイン不要。
-- Webに`/my/profile`「マイプロフィール」を追加し、公開名、本人向けGoogleメールアドレス、連携状態、ログアウト/別アカウントでログインを表示する。名前編集は既存`players.display_name`だけ。公開ID/URLは変更しない。
+- Webの`/my/profile`「マイページ」で、公開プレーヤー名、本人向けGoogleメールアドレス、連携状態、ログアウト/別アカウントでログインを表示する。名前編集は既存`players.display_name`だけ。公開ID/URLは変更しない。
 - 新規登録は14のApp入口→WebのGoogleで続ける→Google認証→作成内容の明示確認だけ。通常Webログインで未登録Googleを自動登録しない。解除後の有効App Credentialによる同期は継続できる。
 - Windows未登録画面は単一の「アカウントを作成・引き継ぐ」。完了後は同期ステータス、停止/再開、公開ページ、今すぐ同期、Web連携/プロフィール導線を持つ。公開名の表示と情報更新ボタンはWebへ集約する。App通常画面に名前を表示せず、設定保存や同期再開で名前を送信しない。対象の取り違え防止に必要な確認画面ではWeb由来の名前とURLを表示する。
 - Webの新規作成は既定名`Player`。既存Playerの名前は維持し、Googleの名前/emailから自動生成しない。本人がマイプロフィールで任意の公開名を保存する。
@@ -30,9 +30,11 @@ App未登録/同期OFF/ON、Web新規登録/ログインの入口、登録確認
 
 ### マイプロフィールの表示順
 
-連携済みの `/my/profile` は、公開名の入力と保存、read-only公開URLと「公開ページを開く」を先に配置する。ラベルは「公開名」とし、文字数条件だけを補足する。通常時に同じ名前を繰り返し表示しない。入力が保存済み名と異なる間だけ「保存済み: 名前」を入力の近くに表示し、保存中・保存失敗でも入力との違いを保つ。保存処理中は入力・保存・アカウント操作を無効にし、操作完了まで待てる状態を保つ。既存の入力検証・保存結果確認・セッション期限切れ処理は維持する。
+連携済みの `/my/profile` は 900px を超える幅で 2 カラム、900px 以下では左カラムから順に 1 カラムで表示する。ヘッダーの「GP Score Log」はトップ `/` に移動し、連携済みのマイページでは右側に「公開ページ」を表示する。アプリ操作確認・削除確認・認証エラーでは右側に「マイページへ」を表示する。
 
-Googleアカウントはその下の初期状態で閉じた補助表示にまとめる。展開箇所に本人email、連携状態、管理画面だけに表示される意味、ログアウトとアカウント切替を置く。公開記録削除とアカウント削除の入口はさらに下へ分けて配置し、対象の違いを短く添える。削除の影響・本人確認・キャンセルは既存の専用確認画面で維持する。未ログイン・未登録/未連携の案内と操作は既存どおり。共通のGoogleカード、App連携確認、削除確認画面の表示は変更しない。
+- 左側の「公開ページ」カードに公開中の表示、読み取り専用の公開URL、「URLをコピー」、「公開ページを開く」、「公開プレーヤー名」の入力と保存を置く。名前は 1〜64 文字と案内し、入力が保存済み名と異なる間は「保存済み: 名前」を表示する。保存中は入力・保存・コピー・アカウント操作を無効にし、入力検証・保存結果確認・セッション期限切れ処理を維持する。
+- 左側の「PC アプリとの連携」カードでアプリからの連携と PC 切り替えを案内する。`public_bests_updated_at` が取得できるときは「公開データ更新」を端末の時刻で表示し、値が `null` のときは「まだありません」と表示する。
+- 右側に「Google アカウント」カードを常時表示し、本人email、連携状態、メールアドレスの公開範囲、ログアウト、アカウント切替を案内する。その下の「公開記録・アカウントの削除」カードに、それぞれの削除対象と専用確認画面へのリンク、PC 内のスコア履歴が残ることを表示する。専用画面では本人確認とキャンセルを維持する。
 
 ## Webログイン / session / API
 
@@ -74,7 +76,7 @@ Googleの[Security Bundle](https://developers.google.com/identity/siwg/security-
 | `GET /api/v1/auth/web/google/start` | 通常login、またはserver保存のApp transaction/削除目的にbindingした独立認証待機を開始。既存sessionでの機微操作開始はOrigin/CSRF付きPOSTで目的を先に固定し、GETから任意Player/purposeを採用しない |
 | `GET /api/v1/auth/web/google/callback` | 固定callbackでstate/browser bindingとGoogle code交換・token検証。通常loginはsession、機微操作は必要なsessionとbinding済み操作proofを発行。保存purposeの許可画面へredirectし、callbackだけでは登録/解除/削除しない |
 | `GET /api/v1/account/session` | Web session必須。本人表示email、連携有無、session-bound CSRF token。未連携でも200としてlogout/選び直し可能 |
-| `GET /api/v1/account/profile` | Web session必須。紐付け済みPlayerの公開名・公開ID/URL。内部player_id、Google sub、App Credentialを返さない |
+| `GET /api/v1/account/profile` | Web session必須。紐付け済みPlayerの公開名・公開ID/URLと読み取り専用の `public_bests_updated_at`（更新日時または `null`）を返す。クライアントは更新日時の項目が省略された応答も扱える。内部player_id、Google sub、email、App Credentialを返さない |
 | `PATCH /api/v1/account/profile` | Web session＋Origin＋CSRF。display_nameだけを受け付け、server側でGoogle identityからPlayerを決める。任意Player指定は拒否 |
 | `POST /api/v1/auth/web/logout` | Web session＋Origin＋CSRF。当該sessionだけ失効 |
 

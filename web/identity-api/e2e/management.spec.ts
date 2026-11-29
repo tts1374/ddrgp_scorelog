@@ -1,6 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 
-const profile = { display_name: "DDR GP Player", public_player_id: "p_owner", public_url: "http://127.0.0.1:5173/player/p_owner" };
+const profile = {
+  display_name: "DDR GP Player", public_player_id: "p_owner", public_url: "http://127.0.0.1:5173/player/p_owner",
+  public_bests_updated_at: "2026-11-28T05:26:00.000Z",
+};
 async function mockManagement(page: Page, options: { app?: boolean; delete?: boolean; unlinked?: boolean } = {}) {
   let name = profile.display_name;
   let appStatus = "PENDING";
@@ -24,6 +27,95 @@ async function mockManagement(page: Page, options: { app?: boolean; delete?: boo
     return route.fulfill({ status: 400, json: { error: { code: "UNEXPECTED_TEST_REQUEST" } } });
   });
 }
+
+const managementScreens = [
+  { name: "profile", path: "/my/profile", heading: "マイページ" },
+  { name: "app-connect", path: "/my/app-connect?request=app-test", heading: "このPCへ引き継ぐ" },
+  { name: "public-delete", path: "/my/public-data-delete", heading: "公開記録を削除する" },
+  { name: "account-delete", path: "/my/account-delete", heading: "アカウントを削除する" },
+  { name: "auth-error", path: "/my/auth-error", heading: "ログインを確認できませんでした" },
+];
+
+for (const width of [1280, 768, 390]) {
+  for (const scheme of ["light", "dark"] as const) {
+    test(`management at ${width}px in ${scheme} fits each screen and links to the top`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await page.emulateMedia({ colorScheme: scheme });
+      await mockManagement(page, { app: true });
+      await page.route("**/api/v1/account/bests/deletion-confirmation", route => route.fulfill({ json: { status: "UNCONFIRMED" } }));
+
+      for (const { name, path, heading } of managementScreens) {
+        await test.step(name, async () => {
+          const response = await page.goto(path);
+          expect(response?.status()).toBe(200);
+          expect(response?.headers()["cache-control"]).toContain("no-store");
+          expect(response?.headers()["content-security-policy"]).not.toContain("unsafe-inline");
+          await expect(page.getByRole("heading", { name: heading, level: 1 })).toBeVisible();
+          await expect(page.locator("[style]")).toHaveCount(0);
+          await expect(page.locator("html")).toHaveCSS("color-scheme", scheme);
+          expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+          expect(await page.evaluate(() => [localStorage.length, sessionStorage.length])).toEqual([0, 0]);
+          expect((await page.context().cookies()).some(cookie => /theme|appearance/i.test(cookie.name))).toBe(false);
+          if (name === "profile") {
+            const columns = await page.locator(".mypage-grid").evaluate(element => getComputedStyle(element).gridTemplateColumns.split(" ").length);
+            expect(columns).toBe(width > 900 ? 2 : 1);
+            await expect(page.getByRole("banner").getByRole("link", { name: "公開ページ", exact: true })).toHaveAttribute("href", profile.public_url);
+            if (width <= 500) {
+              const links = await page.locator(".danger-action-item > a").evaluateAll(elements => elements.map(element => ({
+                link: element.getBoundingClientRect().width,
+                container: element.parentElement!.getBoundingClientRect().width,
+              })));
+              expect(links).toHaveLength(2);
+              for (const { link, container } of links) expect(link).toBe(container);
+            }
+          } else {
+            await expect(page.getByRole("banner").getByRole("link", { name: "マイページへ" })).toHaveAttribute("href", "/my/profile");
+          }
+          if (name === "public-delete" || name === "account-delete") {
+            const group = page.locator(".management-danger-card .management-actions");
+            const remove = group.getByRole("button", { name: name === "public-delete" ? "Webの公開記録を削除" : "アカウントを削除する" });
+            const cancel = group.getByRole(name === "public-delete" ? "button" : "link", { name: "キャンセル" });
+            await expect(remove).toBeVisible();
+            await expect(cancel).toBeVisible();
+            const removeBox = (await remove.boundingBox())!;
+            const cancelBox = (await cancel.boundingBox())!;
+            if (width <= 500) {
+              expect(removeBox.width).toBe((await group.boundingBox())!.width);
+              expect(cancelBox.width).toBe(removeBox.width);
+              expect(cancelBox.x).toBe(removeBox.x);
+              expect(cancelBox.y).toBeGreaterThan(removeBox.y);
+            } else {
+              expect(cancelBox.x).toBeGreaterThan(removeBox.x);
+              expect(cancelBox.y).toBe(removeBox.y);
+            }
+          }
+          if (name === "app-connect") await expect(page.locator(".management-code")).toHaveText("482719AB");
+          if (name === "auth-error") {
+            await expect(page).toHaveTitle("ログインを確認できませんでした - GP Score Log");
+            await expect(page.getByRole("main").getByRole("link", { name: "マイページへ" })).toHaveAttribute("href", "/my/profile");
+          }
+          if (name !== "auth-error" && (width !== 768 || name === "profile" || name === "app-connect")) {
+            await page.screenshot({ path: `../../logs/issue-297/${name}-${width}-${scheme}.png`, fullPage: true });
+          }
+          const brand = page.getByRole("link", { name: "GP Score Log", exact: true });
+          await expect(brand).toHaveAttribute("href", "/");
+          await brand.click();
+          await expect(page).toHaveURL(new URL("/", test.info().project.use.baseURL).href);
+          await expect(page.getByRole("heading", { name: "GP Score Log", level: 1 })).toBeVisible();
+        });
+      }
+    });
+  }
+}
+
+test("My Page copies the visible public URL", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await mockManagement(page);
+  await page.goto("/my/profile");
+  await page.getByRole("button", { name: "URLをコピー" }).click();
+  await expect(page.locator('.copy-status[aria-live="polite"]')).toHaveText("公開URLをコピーしました");
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(profile.public_url);
+});
 
 for (const width of [1280, 390]) {
   for (const intent of ["register", "login", "link", "unlink"] as const) {
@@ -67,7 +159,6 @@ for (const width of [1280, 390]) {
       await expect(page.getByText("ログイン後に対象のアカウントと操作内容を表示します。内容を確認してから、操作を確定してください。", { exact: true })).toBeVisible();
       await expect(page.getByText(/初めて利用する場合はアカウントを作成|このPCへ引き継ぎます|前のPCのスコア履歴/)).toHaveCount(0);
       await expect(page.getByRole("button", { name: /^(新規登録|ログイン)$/ })).toHaveCount(0);
-      await page.screenshot({ path: `../../logs/unified-entry-${intent}-${width}.png`, fullPage: true });
       await page.getByRole("button", { name: "Googleで続ける", exact: true }).click();
       await expect(page.getByRole("heading", { name: heading, exact: true })).toBeVisible();
       if (intent === "login") await expect(page.getByText("前のPCのスコア履歴を使う場合は、バックアップから読み込んでください。", { exact: true })).toBeVisible();
@@ -98,11 +189,11 @@ for (const width of [1280, 390]) {
       return route.fulfill({ json: profile });
     });
     await page.goto("/my/profile");
-    await page.getByText("Googleアカウント", { exact: true }).click();
-    const input = page.getByRole("textbox", { name: "公開名", exact: true });
+    const input = page.getByRole("textbox", { name: "公開プレーヤー名", exact: true });
     await input.fill("編集中の名前");
     await page.getByRole("button", { name: "名前を保存", exact: true }).click();
     await expect(page.getByRole("button", { name: "名前を保存", exact: true })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "URLをコピー", exact: true })).toBeDisabled();
     await expect(input).toBeDisabled();
     await expect(page.getByRole("button", { name: "ログアウト", exact: true })).toBeDisabled();
     await expect(page.getByRole("button", { name: "別のアカウントでログイン", exact: true })).toBeDisabled();
@@ -124,28 +215,26 @@ for (const width of [1280, 390]) {
     await mockManagement(page);
     const response = await page.goto("/my/profile");
     expect(response?.headers()["cache-control"]).toContain("no-store");
-    await expect(page).toHaveTitle("マイプロフィール - GP Score Log");
-    await expect(page.getByRole("heading", { name: "マイプロフィール" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "ログアウト", exact: true })).toBeHidden();
+    await expect(page).toHaveTitle("マイページ - GP Score Log");
+    await expect(page.getByRole("heading", { name: "マイページ" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Google アカウント", exact: true })).toBeVisible();
     await expect(page.getByRole("link", { name: "公開ページを開く", exact: true })).toHaveAttribute("href", profile.public_url);
     await expect(page.getByRole("textbox", { name: "公開URL", exact: true })).toHaveValue(profile.public_url);
-    await page.getByText("Googleアカウント", { exact: true }).click();
     await expect(page.getByText("owner@example.com", { exact: true })).toBeVisible();
-    await expect(page.getByText("このメールアドレスは管理画面にだけ表示されます。", { exact: true })).toBeVisible();
+    await expect(page.getByText("このメールアドレスはマイページにだけ表示され、公開ページには出ません。", { exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "ログアウト", exact: true })).toBeEnabled();
     await expect(page.getByRole("button", { name: "別のアカウントでログイン", exact: true })).toBeEnabled();
     await expect(page.getByRole("link", { name: "アカウントを削除する", exact: true })).toHaveAttribute("href", "/my/account-delete");
-    await page.getByRole("textbox", { name: "公開名" }).fill("  2TEN  ");
+    await page.getByRole("textbox", { name: "公開プレーヤー名" }).fill("  2TEN  ");
     await expect(page.getByText(`保存済み: ${profile.display_name}`, { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "名前を保存" }).click();
     await expect(page.getByRole("status")).toHaveText("公開プレーヤー名を保存しました。");
-    await expect(page.getByRole("textbox", { name: "公開名" })).toHaveValue("2TEN");
+    await expect(page.getByRole("textbox", { name: "公開プレーヤー名" })).toHaveValue("2TEN");
     await expect(page.getByText(/^保存済み:/)).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Google連携を解除", exact: true })).toHaveCount(0);
     await expect(page.getByRole("link", { name: "公開記録を削除する", exact: true })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
     expect(errors).toEqual([]);
-    await page.screenshot({ path: `../../logs/management-profile-${width}.png`, fullPage: true });
   });
 }
 test("App comparison starts unchecked, waits for activation, and completes with sync enabled", async ({ page }) => {
@@ -157,7 +246,6 @@ test("App comparison starts unchecked, waits for activation, and completes with 
   await page.getByRole("checkbox", { name: "手元のアプリとコードが一致しています。" }).check();
   await expect(approve).toBeDisabled();
   await page.getByRole("checkbox", { name: "アカウントと、この後に行うことを確認しました。" }).check();
-  await page.screenshot({ path: "../../logs/management-app-confirmation-390.png", fullPage: true });
   await approve.click();
   await expect(page.getByRole("heading", { name: "アプリで完了を確認してください" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "このPCへの引き継ぎが完了しました" })).toBeVisible({ timeout: 15000 });
@@ -171,7 +259,6 @@ test("Web account deletion without App repeats target and requires explicit cons
   await expect(remove).toBeDisabled();
   await expect(page.getByText(profile.display_name, { exact: true })).toBeVisible();
   await expect(page.getByText("PC内のスコア履歴は残ります。", { exact: false })).toBeVisible();
-  await page.screenshot({ path: "../../logs/management-delete-390.png", fullPage: true });
   await page.getByRole("checkbox").check();
   await remove.click();
   await expect(page.getByRole("heading", { name: "アカウントを削除しました" })).toBeVisible();
@@ -199,7 +286,6 @@ test("public-record deletion at mobile width confirms stopped sending and guides
   await expect(remove).toBeEnabled();
   expect(deleted).toBe(false);
   expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
-  await page.screenshot({ path: "../../logs/management-public-delete-390.png", fullPage: true });
   await remove.click();
   await expect(page.getByRole("heading", { name: "公開記録を削除しました" })).toBeVisible();
   await expect(page.getByText("Webへの送信を再開する", { exact: false })).toBeVisible();
@@ -223,7 +309,7 @@ test("cancelling public-record deletion clears its consent and returns to the pr
   await page.goto("/my/public-data-delete");
   await page.getByRole("checkbox").first().check();
   await page.getByRole("button", { name: "キャンセル", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "マイプロフィール", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "マイページ", exact: true })).toBeVisible();
   await page.getByRole("link", { name: "公開記録を削除する", exact: true }).click();
   await expect(page.getByRole("button", { name: "Googleでアカウントを確認", exact: true })).toBeVisible();
   await expect(page.getByRole("checkbox")).toHaveCount(0);
@@ -234,7 +320,7 @@ test("unlinked and cancelled Google states cannot silently approve or create", a
   await mockManagement(page, { unlinked: true, app: true });
   await page.goto("/my/profile");
   await expect(page.getByText("アカウントが登録・連携されていません", { exact: true })).toBeVisible();
-  await expect(page.getByRole("textbox", { name: "公開名" })).toHaveCount(0);
+  await expect(page.getByRole("textbox", { name: "公開プレーヤー名" })).toHaveCount(0);
   await page.goto("/my/app-connect?request=app-test&auth_error=cancelled");
   await expect(page.getByRole("button", { name: "Googleで続ける", exact: true })).toBeVisible();
   await expect(page.getByRole("checkbox")).toHaveCount(0);

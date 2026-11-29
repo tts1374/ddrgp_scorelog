@@ -1,5 +1,6 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { HomePage } from "../../src/client/HomePage";
 import { ManagementApp } from "../../src/client/ManagementApp";
 
 const session = { email: "owner@example.com", google_linked: true, csrf_token: "csrf" };
@@ -22,7 +23,76 @@ function mockApi(extra: (path: string, options: RequestInit) => unknown = () => 
   return fetcher;
 }
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+
+it("introduces GP Score Log, sample results, setup steps and the scope of Web sharing", () => {
+  const { container } = render(<HomePage />);
+  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("GP Score Log");
+  expect(screen.getByRole("link", { name: "アプリをダウンロード" })).toHaveAttribute("href", expect.stringMatching(/\/releases\/latest$/u));
+  expect(screen.getByLabelText("記録されるデータのイメージ")).toHaveTextContent("POSSESSION");
+  const steps = within(screen.getByRole("region", { name: "はじめる手順" }));
+  expect(steps.getAllByRole("listitem")).toHaveLength(3);
+  for (const label of ["アプリを準備する", "普段どおりプレーする", "必要なら Web に公開する"]) expect(steps.getByText(label)).toBeVisible();
+  expect(screen.getByRole("article", { name: "PC アプリでできること" })).toBeVisible();
+  expect(screen.getByRole("article", { name: "Web でできること" })).toHaveTextContent(
+    "Web に送られるのは自動記録した自己ベストのみです。リザルト画像から追加した記録や、バックアップから復元した記録は PC 内に留まります。",
+  );
+  expect(container.querySelectorAll("[style]")).toHaveLength(0);
+});
+
 describe("Web management", () => {
+  it.each([
+    ["/my/profile", "マイページ"],
+    ["/my/app-connect?request=app-request", "アカウントの作成を確認"],
+    ["/my/public-data-delete", "公開記録を削除する"],
+    ["/my/account-delete", "アカウントを削除する"],
+    ["/my/auth-error", "ログインを確認できませんでした"],
+  ])("links the %s brand to the top page", async (path, heading) => {
+    window.history.replaceState(null, "", path);
+    mockApi(endpoint => {
+      if (endpoint === "account/deletion-confirmations/current") return { id: "dc_test", status: "UNCONFIRMED" };
+      if (endpoint === "account/bests/deletion-confirmation") return { status: "UNCONFIRMED" };
+    });
+    render(<ManagementApp />);
+    await screen.findByRole("heading", { name: heading, level: 1 });
+    const header = within(screen.getByRole("banner"));
+    expect(header.getByRole("link", { name: "GP Score Log" })).toHaveAttribute("href", "/");
+    if (path !== "/my/profile") expect(header.getByRole("link", { name: "マイページへ" })).toHaveAttribute("href", "/my/profile");
+  });
+
+  it.each([
+    [false, "公開URLをコピーしました"],
+    [true, "URLをコピーできませんでした"],
+  ])("announces the clipboard result and clears it, rejected=%s", async (rejected, message) => {
+    window.history.replaceState(null, "", "/my/profile");
+    mockApi();
+    const writeText = vi.fn(async () => { if (rejected) throw new Error("Clipboard permission denied"); });
+    vi.stubGlobal("navigator", { clipboard: { writeText } });
+    const { container } = render(<ManagementApp />);
+    const button = await screen.findByRole("button", { name: "URLをコピー" });
+    const liveRegion = container.querySelector('.copy-status[aria-live="polite"]');
+    expect(liveRegion).toBeEmptyDOMElement();
+    vi.useFakeTimers();
+    await act(async () => fireEvent.click(button));
+    expect(writeText).toHaveBeenCalledWith(profile.public_url);
+    expect(liveRegion).toHaveTextContent(message);
+    expect(screen.queryByRole("status")).toBeNull();
+    act(() => vi.advanceTimersByTime(3499));
+    expect(liveRegion).toHaveTextContent(message);
+    act(() => vi.advanceTimersByTime(1));
+    expect(liveRegion).toBeEmptyDOMElement();
+  });
+
+  it.each([
+    [new Date(2026, 10, 28, 14, 26).toISOString(), "2026/11/28 14:26"],
+    [null, "まだありません"],
+  ])("displays the public best update time %s in the app connection card", async (timestamp, expected) => {
+    window.history.replaceState(null, "", "/my/profile");
+    mockApi(path => path === "account/profile" ? { ...profile, public_bests_updated_at: timestamp } : undefined);
+    render(<ManagementApp />);
+    const card = await screen.findByRole("heading", { name: "PC アプリとの連携" });
+    expect(within(card.closest("section")!).getByText(`公開データ更新：${expected}`)).toBeVisible();
+  });
+
   it.each(["link", "unlink"].flatMap(intent => [false, true].map(signedIn => ({ intent, signedIn }))))(
     "$intent initial entry is operation-neutral with signedIn=$signedIn", async ({ intent, signedIn }) => {
       window.history.replaceState(null, "", `/my/app-connect?request=${intent}-request`);
@@ -92,7 +162,7 @@ describe("Web management", () => {
     mockApi(path => path === "account/session" ? new Response(JSON.stringify({ error: { code: "WEB_SESSION_REQUIRED" } }), { status: 401 }) : undefined);
     render(<ManagementApp />);
     expect(await screen.findByRole("link", { name: "Googleでログイン" })).toHaveAttribute("href", "/api/v1/auth/web/google/start");
-    expect(screen.queryByRole("textbox", { name: "公開名" })).toBeNull();
+    expect(screen.queryByRole("textbox", { name: "公開プレーヤー名" })).toBeNull();
   });
   it("unlinked Google can log out but never sees a creation or editing form", async () => {
     window.history.replaceState(null, "", "/my/profile");
@@ -111,7 +181,7 @@ describe("Web management", () => {
       if (path === "account/profile" && saved) return { ...profile, display_name: "新しい名前" };
     });
     render(<ManagementApp />);
-    const input = await screen.findByRole("textbox", { name: "公開名" });
+    const input = await screen.findByRole("textbox", { name: "公開プレーヤー名" });
     fireEvent.change(input, { target: { value: "   " } });
     fireEvent.click(screen.getByRole("button", { name: "名前を保存" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("1〜64文字");
@@ -133,7 +203,7 @@ describe("Web management", () => {
       ? failure ? new Response(JSON.stringify({ error: { code: "SERVICE_UNAVAILABLE" } }), { status: 503 }) : { ...profile, display_name: "編集中" }
       : undefined);
     render(<ManagementApp />);
-    const input = await screen.findByRole("textbox", { name: "公開名" });
+    const input = await screen.findByRole("textbox", { name: "公開プレーヤー名" });
     expect(screen.queryByText(/^保存済み:/u)).toBeNull();
     fireEvent.change(input, { target: { value: "編集中" } });
     fireEvent.click(screen.getByRole("button", { name: "名前を保存" }));
@@ -152,18 +222,20 @@ describe("Web management", () => {
       ? new Response(JSON.stringify({ error: { code: "WEB_SESSION_REQUIRED" } }), { status: 401 })
       : { ...profile, display_name: "<img src=x onerror=alert(1)>" } : undefined);
     render(<ManagementApp />);
-    const input = await screen.findByRole("textbox", { name: "公開名" });
+    const input = await screen.findByRole("textbox", { name: "公開プレーヤー名" });
     expect(document.querySelector("img")).toBeNull();
     fireEvent.change(input, { target: { value: "変更" } });
     fireEvent.click(screen.getByRole("button", { name: "名前を保存" }));
     expect(await screen.findByRole("link", { name: "Googleでログイン" })).toBeVisible();
-    expect(screen.queryByRole("textbox", { name: "公開名" })).toBeNull();
+    expect(screen.queryByRole("textbox", { name: "公開プレーヤー名" })).toBeNull();
   });
   it("requires two unchecked confirmations and keeps APPROVED separate from activation", async () => {
     window.history.replaceState(null, "", "/my/app-connect?request=app-request");
     const fetcher = mockApi(path => path.endsWith("/approve") ? { status: "APPROVED" } : undefined);
     render(<ManagementApp />);
     const button = await screen.findByRole("button", { name: "このアカウントを作成する" });
+    expect(screen.getByText(confirm.comparison_code, { exact: true })).toBeVisible();
+    expect(screen.getByText("操作を始めたアプリにも、同じコードが表示されていることを確認してください。")).toBeVisible();
     const boxes = screen.getAllByRole("checkbox");
     expect(boxes[0]).not.toBeChecked(); expect(boxes[1]).not.toBeChecked(); expect(button).toBeDisabled();
     fireEvent.click(boxes[0]); expect(button).toBeDisabled(); fireEvent.click(boxes[1]); expect(button).toBeEnabled();

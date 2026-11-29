@@ -138,6 +138,44 @@ function specimenMarkup() {
 }
 
 for (const scheme of ["light", "dark"] as const) {
+  test(`${scheme} management danger actions and headings meet AA contrast`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    await stubProfile(page);
+    await page.route("**/api/v1/account/bests/deletion-confirmation", route => route.fulfill({ json: { status: "UNCONFIRMED" } }));
+    await page.route("**/api/v1/account/deletion-confirmations/current", route => route.fulfill({ json: { id: "dc_test", status: "UNCONFIRMED" } }));
+    await page.route("**/api/v1/auth/app-authorizations/**/confirmation", route => route.fulfill({ json: {
+      status: "PENDING", purpose: "unlink", intent: "unlink", registered_google: true,
+      comparison_code: "482719AB", player: { display_name: "Player", public_player_id: "p_fixture" },
+    } }));
+    for (const [route, heading, actions] of [
+      ["/my/profile", "マイページ", 3],
+      ["/my/public-data-delete", "公開記録を削除する", 2],
+      ["/my/account-delete", "アカウントを削除する", 2],
+      ["/my/app-connect?request=theme-test", "Google連携を解除", 1],
+    ] as const) {
+      await page.goto(route);
+      await expect(page.getByRole("heading", { name: heading, level: 1 })).toBeVisible();
+      if (route !== "/my/profile") {
+        await expect(page.locator("button.danger")).toBeDisabled();
+        for (const checkbox of await page.getByRole("checkbox").all()) await checkbox.check();
+        await expect(page.locator("button.danger")).toBeEnabled();
+      }
+      const danger = page.locator(".management-danger-heading, a.danger, button.danger:enabled");
+      await expect(danger).toHaveCount(actions);
+      const colors = await danger.evaluateAll(elements => elements.map(element => {
+        const foreground = getComputedStyle(element).color;
+        let surface: Element | null = element;
+        while (surface) {
+          const fill = getComputedStyle(surface).backgroundColor;
+          if (fill !== "rgba(0, 0, 0, 0)") return { label: element.textContent, foreground, fill };
+          surface = surface.parentElement;
+        }
+        throw new Error("A danger element has no opaque background");
+      }));
+      for (const { label, foreground, fill } of colors) expect(contrast(foreground, fill), label ?? route).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
   test(`${scheme} shared color guide renders distinct FLARE stages and readable badges`, async ({ page }) => {
     await page.setViewportSize({ width: 1100, height: 560 });
     await page.emulateMedia({ colorScheme: scheme });
@@ -201,6 +239,11 @@ for (const scheme of ["light", "dark"] as const) {
       await expect(page.locator(ready).first()).toBeVisible();
       await expect(page.locator("html")).toHaveCSS("background-color", background[scheme]);
       expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
+      const colors = await page.locator(".home-cta-primary, .management-status-pill").evaluateAll(elements => elements.map(element => {
+        const { color, backgroundColor } = getComputedStyle(element);
+        return { label: element.textContent, color, backgroundColor };
+      }));
+      for (const { label, color, backgroundColor } of colors) expect(contrast(color, backgroundColor), label ?? name).toBeGreaterThanOrEqual(4.5);
       if (screenshotDirectory) await page.screenshot({ path: join(screenshotDirectory, `web-${name}-${scheme}.png`), fullPage: true });
     }
   });

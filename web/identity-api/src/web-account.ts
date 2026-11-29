@@ -97,10 +97,10 @@ export async function validOriginCsrf(c: AccountContext, session: WebSession | n
   return allowBrowser && csrf === await csrfValue(c, "browser");
 }
 export async function linkedPlayer(c: AccountContext, session: Pick<WebSession, "issuer" | "sub">) {
-  return c.env.DB.prepare(`SELECT p.id, p.public_player_id, p.display_name, p.created_at, p.updated_at
+  return c.env.DB.prepare(`SELECT p.id, p.public_player_id, p.display_name, p.created_at, p.updated_at, p.public_bests_updated_at
     FROM google_identities g JOIN players p ON p.id = g.player_id WHERE g.issuer = ?1 AND g.sub = ?2`)
     .bind(session.issuer, session.sub).first<{ id: string; public_player_id: string; display_name: string;
-      created_at: string; updated_at: string }>();
+      created_at: string; updated_at: string; public_bests_updated_at: string | null }>();
 }
 export async function readAppAuthorization(c: AccountContext, id: string) {
   return c.env.DB.prepare("SELECT * FROM app_authorizations WHERE id = ?1").bind(id).first<AppAuthorization>();
@@ -341,7 +341,8 @@ export function registerWebAccountRoutes(app: Hono<AppEnvironment>) {
     const player = await linkedPlayer(c, session);
     if (player === null) return accountError(c, "PLAYER_NOT_LINKED");
     return c.json({ public_player_id: player.public_player_id, display_name: player.display_name,
-      public_url: `${configuredOrigin(c)}/player/${player.public_player_id}` });
+      public_url: `${configuredOrigin(c)}/player/${player.public_player_id}`,
+      public_bests_updated_at: player.public_bests_updated_at });
   });
   app.patch("/api/v1/account/profile", async c => {
     const session = await readWebSession(c);
