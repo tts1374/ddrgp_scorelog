@@ -624,11 +624,12 @@ public sealed class LocalizationViewTests(LocalizationApplicationFixture applica
                 window.Show();
                 window.HistoryNavigation.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 DrainDispatcher(window.Dispatcher);
-                window.RecentPlayGrid.Columns[1].Width = 400;
+                var grid = window.RecentPlayGrid;
+                // Force overflow independently of the display size and the other columns' widths.
+                grid.Columns[1].Width = grid.ActualWidth;
                 DrainDispatcher(window.Dispatcher);
                 foreach (var lastIndex in new[] { 49, 99, 100 })
                 {
-                    var grid = window.RecentPlayGrid;
                     grid.SelectedIndex = lastIndex;
                     grid.CurrentCell = new DataGridCellInfo(grid.SelectedItem, grid.Columns.Last());
                     grid.ScrollIntoView(grid.SelectedItem, grid.Columns.Last());
@@ -643,11 +644,8 @@ public sealed class LocalizationViewTests(LocalizationApplicationFixture applica
                     var horizontalBar = FindVisualChildren<System.Windows.Controls.Primitives.ScrollBar>(grid)
                         .Single(bar => bar.Orientation == Orientation.Horizontal);
                     Assert.True(horizontalBar.IsVisible);
-                    if (horizontalBar.IsVisible)
-                    {
-                        Assert.True(row.TranslatePoint(new Point(), grid).Y + row.ActualHeight <=
-                            horizontalBar.TranslatePoint(new Point(), grid).Y + 1);
-                    }
+                    Assert.True(row.TranslatePoint(new Point(), grid).Y + row.ActualHeight <=
+                        horizontalBar.TranslatePoint(new Point(), grid).Y + 1);
                     Assert.Same(window.ViewModel.Plays[lastIndex], window.HistoryDetailGrid.DataContext);
                     Assert.Equal(lastIndex == 49 ? 100 : 101, window.ViewModel.Plays.Count);
                 }
