@@ -4,8 +4,9 @@
 
 ## Project Rules
 
-- スクリーンショット、`samples/screenshots/metadata.csv`、PoC出力、解析ログ、実入力JSON、ローカルDBをGit管理しない。
-- 生成物は原則 `data/` または `logs/` 配下へ出力する。
+- スクリーンショット、`samples/screenshots/metadata.csv`、PoC出力、解析ログ、実入力JSON、ローカルDB、一時作業物（`tmp/`）をGit管理しない。
+- アプリ・ツールの固定生成物は既存仕様の `data/` または `logs/` 配下へ出力し、現役データ（`data/jacket_catalog_collector/`、`data/settings/`、`data/web-sync/`、`data/secrets/`、`data/production-deploy/` 等）の配下へ一時作業フォルダ（`.work/` 等）を混入させない。
+- Issue・PR 単位の一時検証、使い捨てスクリプト、チェックアウト複製、一時ビルド・監査出力は `tmp/` 配下へ隔離し、タスク完了後に削除する。公開済みリリースの `data/releases/<version>/`・`data/release-build/<version>/` は GitHub Release 公開確認後に削除してよい。
 - 既存の未コミット変更、ローカル素材、生成物を保護し、今回の変更へ混入させない。
 - 画像解析PoCは軽量に保ち、まずローカルで再現できる1コマンド実行を優先する。
 - 公開操作、CLI、永続化形式、ユーザー手順または判定契約を変えた場合だけ、関連docsを同期する。内部実装だけの変更ではdocs更新を必須にしない。
