@@ -273,6 +273,11 @@
         <Setter Property="FontFamily" Value="Segoe UI Variable Display, Segoe UI, Yu Gothic UI" />
         <Setter Property="FontWeight" Value="Bold" />
     </Style>
+    <Style x:Key="ScorebookSecondaryNumberStyle" TargetType="TextBlock" BasedOn="{StaticResource ScorebookNumberStyle}">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontWeight" Value="Normal" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+    </Style>
 
     <Style TargetType="DataGridCell">
         <Setter Property="Padding" Value="10,5" />
@@ -919,7 +924,7 @@
         <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
         <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Expander">
             <StackPanel>
-                <ToggleButton x:Name="HeaderSite" Foreground="{TemplateBinding Foreground}" Content="{TemplateBinding Header}" ContentTemplate="{TemplateBinding HeaderTemplate}" IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}" Style="{StaticResource ExpanderHeaderStyle}" HorizontalContentAlignment="Left" />
+                <ToggleButton x:Name="HeaderSite" MinHeight="{TemplateBinding MinHeight}" Foreground="{TemplateBinding Foreground}" Content="{TemplateBinding Header}" ContentTemplate="{TemplateBinding HeaderTemplate}" IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}" Style="{StaticResource ExpanderHeaderStyle}" HorizontalContentAlignment="Left" />
                 <ContentPresenter x:Name="ExpandSite" ContentSource="Content" Visibility="Collapsed" />
             </StackPanel>
             <ControlTemplate.Triggers><Trigger Property="IsExpanded" Value="True"><Setter TargetName="ExpandSite" Property="Visibility" Value="Visible" /></Trigger></ControlTemplate.Triggers>

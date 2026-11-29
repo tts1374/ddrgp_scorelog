@@ -56,8 +56,9 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private string webAuthorizationMessage = "";
     private PlayHistoryItem? selectedPlay;
     private ChartBestItem? selectedChartBest;
-    private ChartBestItem? homeDetailChart;
+    private ChartBestItem? navigationChart;
     private NavigationOrigin backOrigin;
+    private NavigationOrigin historyBackOrigin;
     private HomePlayItem? homeLatestPlay;
     private HomePlayItem? chartDetailLatestPlay;
     private HomePlayItem? chartDetailScoreBestPlay;
@@ -109,7 +110,6 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private bool hasData;
     private string masterVersion = "—";
     private int bundledChartCount;
-    private string personalScoreDataStatus = "未確認";
     private string dataManagementStatusMessage = "";
     private string saveStatusTitle = "";
     private string saveStatusMessage = "";
@@ -774,7 +774,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
             {
                 return;
             }
-            if (homeDetailChart is null)
+            if (navigationChart is null)
             {
                 RefreshChartDetail();
             }
@@ -786,6 +786,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         None,
         Home,
         PersonalBests,
+        PlayHistory,
     }
 
     internal NavigationOrigin BackOrigin
@@ -805,6 +806,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
     {
         NavigationOrigin.Home => Localization.Get("← ホームに戻る"),
         NavigationOrigin.PersonalBests => Localization.Get("← 自己ベストに戻る"),
+        NavigationOrigin.PlayHistory => Localization.Get("← プレー履歴に戻る"),
         _ => "",
     };
 
@@ -813,7 +815,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
             ? System.Windows.Visibility.Collapsed
             : System.Windows.Visibility.Visible;
 
-    public ChartBestItem? ChartDetailChart => homeDetailChart ?? SelectedChartBest;
+    public ChartBestItem? ChartDetailChart => navigationChart ?? SelectedChartBest;
 
     public string ChartDetailGraphMode
     {
@@ -1391,7 +1393,14 @@ public sealed class MainViewModel : INotifyPropertyChanged
             lastSavedAt,
             "yyyy/MM/dd HH:mm:ss");
 
-    public string PersonalScoreDataStatusDisplay => Localization.Get(personalScoreDataStatus);
+    public bool? IsPersonalScoreDataHealthy { get; private set; }
+
+    public string PersonalScoreDataStatusDisplay => Localization.Get(IsPersonalScoreDataHealthy switch
+    {
+        true => "正常",
+        false => "確認できません",
+        null => "未確認",
+    });
 
     public string DataManagementStatusMessage
     {
@@ -5022,9 +5031,9 @@ public sealed class MainViewModel : INotifyPropertyChanged
             ? data.Plays.Select(play => play.SavedAt).FirstOrDefault() ?? ""
             : data.LastSavedAt;
         allChartBests = MergeChartBests(data.ChartBests, data.ChartCatalog);
-        if (homeDetailChart is { } homeChart)
+        if (navigationChart is { } openedChart)
         {
-            homeDetailChart = FindChart(homeChart.SongId, homeChart.ChartId);
+            navigationChart = FindChart(openedChart.SongId, openedChart.ChartId);
         }
         titleSearchAliases = data.TitleSearchAliases;
         UpdateBestVersionOptions();
@@ -5032,7 +5041,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
             resetDisplayedCount: true,
             selectedChartKey: selectedChartKey,
             preservedDisplayedCount: preservedDisplayedCount);
-        if (homeDetailChart is not null)
+        if (navigationChart is not null)
         {
             RefreshChartDetail();
         }
@@ -5042,7 +5051,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
             RefreshFlareSkill();
         }
         bundledChartCount = data.ChartCatalog.Count;
-        personalScoreDataStatus = "正常";
+        IsPersonalScoreDataHealthy = true;
         MasterVersion = data.MasterVersion;
         ApplyMasterDatabaseInspection(
             new MasterDatabaseInspection(
@@ -5071,8 +5080,9 @@ public sealed class MainViewModel : INotifyPropertyChanged
         totalPlayCount = 0;
         lastSavedAt = "";
         allChartBests = [];
-        homeDetailChart = null;
+        navigationChart = null;
         BackOrigin = NavigationOrigin.None;
+        historyBackOrigin = NavigationOrigin.None;
         titleSearchAliases = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
         UpdateBestVersionOptions();
         RefreshChartBests(resetDisplayedCount: true);
@@ -5083,7 +5093,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         SelectedPlay = null;
         MasterVersion = "—";
         bundledChartCount = 0;
-        personalScoreDataStatus = "確認できません";
+        IsPersonalScoreDataHealthy = false;
         HasData = false;
         NotifyRecentPlayListState();
         NotifyDataManagementState();
@@ -5203,16 +5213,27 @@ public sealed class MainViewModel : INotifyPropertyChanged
         ChartBestSelectionRequested?.Invoke(chartBest);
     }
 
-    internal bool OpenChartFromHome(HomePlayItem play)
+    internal bool OpenChartFromHome(HomePlayItem play) =>
+        OpenChart(play.Play, NavigationOrigin.Home);
+
+    internal bool OpenSelectedHistoryChart() =>
+        SelectedPlay is { } play && OpenChart(play, NavigationOrigin.PlayHistory);
+
+    private bool OpenChart(PlayHistoryItem play, NavigationOrigin origin)
     {
-        var chart = FindChart(play.Play.SongId, play.Play.ChartId);
+        var chart = FindChart(play.SongId, play.ChartId);
         if (chart is null)
         {
             return false;
         }
 
-        homeDetailChart = chart;
-        BackOrigin = NavigationOrigin.Home;
+        navigationChart = chart;
+        if (origin == NavigationOrigin.PlayHistory)
+        {
+            historyBackOrigin = BackOrigin;
+        }
+
+        BackOrigin = origin;
         RefreshChartDetail();
         return true;
     }
@@ -5247,11 +5268,19 @@ public sealed class MainViewModel : INotifyPropertyChanged
     internal void ClearNavigationOrigin()
     {
         BackOrigin = NavigationOrigin.None;
-        if (homeDetailChart is not null)
+        historyBackOrigin = NavigationOrigin.None;
+        if (navigationChart is not null)
         {
-            homeDetailChart = null;
+            navigationChart = null;
             RefreshChartDetail();
         }
+    }
+
+    internal void ReturnToHistory()
+    {
+        var origin = historyBackOrigin;
+        ClearNavigationOrigin();
+        BackOrigin = origin;
     }
 
     private ChartBestItem? FindChart(string songId, string chartId) =>
@@ -5306,7 +5335,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
                     selectedChartBest,
                     restoredSelection);
             SelectedChartBest = restoredSelection;
-            if (selectionWasUnchanged && restoredSelection is not null && homeDetailChart is null)
+            if (selectionWasUnchanged && restoredSelection is not null && navigationChart is null)
             {
                 RefreshChartDetail();
             }
@@ -5974,6 +6003,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         OnPropertyChanged(nameof(DataManagementPlayCountDisplay));
         OnPropertyChanged(nameof(DataManagementBestChartCountDisplay));
         OnPropertyChanged(nameof(DataManagementLastSavedDisplay));
+        OnPropertyChanged(nameof(IsPersonalScoreDataHealthy));
         OnPropertyChanged(nameof(PersonalScoreDataStatusDisplay));
         OnPropertyChanged(nameof(BundledDataStatusDisplay));
         OnPropertyChanged(nameof(BundledDataVersionDisplay));

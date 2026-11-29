@@ -86,12 +86,20 @@ public sealed class ScoreViewerRepositoryTests
     [Fact]
     public void PlayHistoryItem_exposes_judgement_breakdown_in_display_order()
     {
-        var item = PresentationItem();
+        var item = PresentationItem() with { Ok = 3 };
 
         Assert.Equal(
-            ["MARVELOUS", "PERFECT", "GREAT", "GOOD", "MISS", "MAX COMBO"],
+            ["MARVELOUS", "PERFECT", "GREAT", "GOOD", "O.K.", "MISS"],
             item.JudgementBreakdown.Select(judgement => judgement.Label));
-        Assert.Equal([400, 80, 10, 2, 1, 500], item.JudgementBreakdown.Select(judgement => judgement.Value));
+        Assert.Equal([400, 80, 10, 2, 3, 1], item.JudgementBreakdown.Select(judgement => judgement.Value));
+        Assert.Equal(500, item.MaxCombo);
+        foreach (var (ok, display) in new (int?, string)[] { (null, "—"), (0, "0") })
+        {
+            var legacy = item with { Ok = ok };
+            var judgement = Assert.Single(legacy.JudgementBreakdown, judgement => judgement.Label == "O.K.");
+            Assert.Equal(ok, judgement.Value);
+            Assert.Equal(display, judgement.ValueDisplay);
+        }
     }
 
     [Fact]

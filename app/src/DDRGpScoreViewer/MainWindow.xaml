@@ -15,6 +15,21 @@
             <TextBlock Text="{Binding}" TextWrapping="Wrap" TextAlignment="Center" />
         </DataTemplate>
 
+        <Style x:Key="PageStatusPillStyle" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource InfoBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource InfoBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Padding" Value="9,3" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style x:Key="PageStatusPillTextStyle" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource InfoTextBrush}" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+
         <Style x:Key="HomeFeedRowStyle" TargetType="Button">
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
@@ -115,63 +130,6 @@
             <Setter Property="TextTrimming" Value="CharacterEllipsis" />
             <Setter Property="ToolTip" Value="{Binding Text, RelativeSource={RelativeSource Self}}" />
         </Style>
-
-        <DataTemplate x:Key="FlareBadgeOrPlaceholderTemplate">
-            <Grid>
-                <Border x:Name="FlareBadge" Style="{StaticResource FlareBadgeStyle}"
-                        Tag="{Binding FlareBadgeGroup, Mode=OneWay}">
-                    <TextBlock Text="{Binding FlareRankDisplay, Mode=OneWay}"
-                               Style="{StaticResource BadgeTextStyle}" />
-                </Border>
-                <TextBlock x:Name="FlarePlaceholder" Text="—" Visibility="Collapsed"
-                           Foreground="{DynamicResource TextSecondaryBrush}"
-                           FontSize="12" VerticalAlignment="Center" />
-            </Grid>
-            <DataTemplate.Triggers>
-                <DataTrigger Binding="{Binding FlareBadgeGroup}" Value="None">
-                    <Setter TargetName="FlareBadge" Property="Visibility" Value="Collapsed" />
-                    <Setter TargetName="FlarePlaceholder" Property="Visibility" Value="Visible" />
-                </DataTrigger>
-            </DataTemplate.Triggers>
-        </DataTemplate>
-
-        <DataTemplate x:Key="RankBadgeOrPlaceholderTemplate">
-            <Grid>
-                <Border x:Name="RankBadge" Style="{StaticResource RankBadgeStyle}"
-                        Tag="{Binding RankBadgeGroup, Mode=OneWay}">
-                    <TextBlock Text="{Binding RankDisplay, Mode=OneWay}"
-                               Style="{StaticResource BadgeTextStyle}" />
-                </Border>
-                <TextBlock x:Name="RankPlaceholder" Text="—" Visibility="Collapsed"
-                           Foreground="{DynamicResource TextSecondaryBrush}"
-                           FontSize="12" VerticalAlignment="Center" />
-            </Grid>
-            <DataTemplate.Triggers>
-                <DataTrigger Binding="{Binding HasRank, Mode=OneWay}" Value="False">
-                    <Setter TargetName="RankBadge" Property="Visibility" Value="Collapsed" />
-                    <Setter TargetName="RankPlaceholder" Property="Visibility" Value="Visible" />
-                </DataTrigger>
-            </DataTemplate.Triggers>
-        </DataTemplate>
-
-        <DataTemplate x:Key="ClearBadgeOrPlaceholderTemplate">
-            <Grid>
-                <Border x:Name="ClearBadge" Style="{StaticResource ClearBadgeStyle}"
-                        Tag="{Binding ClearBadgeGroup, Mode=OneWay}">
-                    <TextBlock Text="{Binding ClearDisplay, Mode=OneWay}"
-                               Style="{StaticResource BadgeTextStyle}" />
-                </Border>
-                <TextBlock x:Name="ClearPlaceholder" Text="—" Visibility="Collapsed"
-                           Foreground="{DynamicResource TextSecondaryBrush}"
-                           FontSize="12" VerticalAlignment="Center" />
-            </Grid>
-            <DataTemplate.Triggers>
-                <DataTrigger Binding="{Binding HasClear, Mode=OneWay}" Value="False">
-                    <Setter TargetName="ClearBadge" Property="Visibility" Value="Collapsed" />
-                    <Setter TargetName="ClearPlaceholder" Property="Visibility" Value="Visible" />
-                </DataTrigger>
-            </DataTemplate.Triggers>
-        </DataTemplate>
 
         <Style x:Key="HomeSectionLinkStyle" TargetType="Button">
             <Setter Property="Foreground" Value="{DynamicResource AccentPrimaryBrush}" />
@@ -342,13 +300,7 @@
             </Setter>
         </Style>
 
-        <Style x:Key="ChartSecondaryNumberStyle" TargetType="TextBlock" BasedOn="{StaticResource ScorebookNumberStyle}">
-            <Setter Property="FontSize" Value="12" />
-            <Setter Property="FontWeight" Value="Normal" />
-            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
-        </Style>
-
-        <Style x:Key="ChartTableNumberStyle" TargetType="TextBlock" BasedOn="{StaticResource ChartSecondaryNumberStyle}">
+        <Style x:Key="ChartTableNumberStyle" TargetType="TextBlock" BasedOn="{StaticResource ScorebookSecondaryNumberStyle}">
             <Setter Property="TextAlignment" Value="Right" />
             <Setter Property="VerticalAlignment" Value="Center" />
             <Setter Property="TextTrimming" Value="CharacterEllipsis" />
@@ -886,50 +838,50 @@
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <Border CornerRadius="5,5,0,0" Background="{DynamicResource SurfaceSecondaryBrush}" MinHeight="72" Padding="16,12" BorderBrush="{DynamicResource BorderDefaultBrush}" BorderThickness="0,0,0,1">
+                    <Border Height="4" CornerRadius="5,5,0,0">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="Background" Value="{DynamicResource FlareClassicCategoryBrush}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Name}" Value="WHITE">
+                                        <Setter Property="Background" Value="{DynamicResource FlareWhiteCategoryBrush}" />
+                                        <Setter Property="BorderBrush" Value="{DynamicResource BorderStrongBrush}" />
+                                        <Setter Property="BorderThickness" Value="0,0,0,1" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding Name}" Value="GOLD"><Setter Property="Background" Value="{DynamicResource FlareGoldCategoryBrush}" /></DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                    </Border>
+                    <Border Grid.Row="1" Background="{DynamicResource SurfaceSecondaryBrush}" MinHeight="62" Padding="12,8" BorderBrush="{DynamicResource BorderDefaultBrush}" BorderThickness="0,0,0,1">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <Border Width="5" Height="36" Margin="0,0,9,0">
-                                    <Border.Style>
-                                        <Style TargetType="Border">
-                                            <Setter Property="Background" Value="{DynamicResource FlareClassicCategoryBrush}" />
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding Name}" Value="WHITE">
-                                                    <Setter Property="Background" Value="{DynamicResource FlareWhiteCategoryBrush}" />
-                                                    <Setter Property="BorderBrush" Value="{DynamicResource BorderStrongBrush}" />
-                                                    <Setter Property="BorderThickness" Value="1" />
-                                                </DataTrigger>
-                                                <DataTrigger Binding="{Binding Name}" Value="GOLD"><Setter Property="Background" Value="{DynamicResource FlareGoldCategoryBrush}" /></DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </Border.Style>
-                                </Border>
                                 <StackPanel VerticalAlignment="Center">
                                     <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="Bold" />
-                                    <TextBlock Text="{Binding VersionRange}" FontSize="10"
-                                               Foreground="{DynamicResource TextMutedBrush}" Margin="0,2,0,0" />
+                                    <TextBlock Text="{Binding VersionRange}" Style="{StaticResource ScorebookSecondaryNumberStyle}"
+                                               TextWrapping="Wrap" Margin="0,2,6,0" />
                                 </StackPanel>
                             </StackPanel>
                             <StackPanel Grid.Column="1" HorizontalAlignment="Right">
-                                <TextBlock Text="{Binding TotalDisplay}" FontSize="22" FontWeight="SemiBold"
-                                           TextAlignment="Right" Typography.NumeralAlignment="Tabular" />
-                                <TextBlock Text="{Binding CountDisplay}" FontSize="11" TextAlignment="Right"
-                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                <TextBlock Text="{Binding TotalDisplay}" Style="{StaticResource ScorebookDisplayNumberStyle}" FontSize="22"
+                                           TextAlignment="Right" />
+                                <TextBlock Text="{Binding CountDisplay}" Style="{StaticResource ScorebookSecondaryNumberStyle}" TextAlignment="Right" />
                             </StackPanel>
                         </Grid>
                     </Border>
-                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                         <ItemsControl ItemsSource="{Binding TopCharts}" AlternationCount="5">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Border MinHeight="58" Padding="12,8" BorderBrush="{DynamicResource BorderDefaultBrush}" BorderThickness="0,0,0,1">
+                                    <Border MinHeight="58" Padding="8,7" BorderThickness="0,0,0,1">
                                         <Border.Style>
                                             <Style TargetType="Border">
                                                 <Setter Property="BorderBrush" Value="{DynamicResource BorderDefaultBrush}" />
@@ -941,29 +893,31 @@
                                         </Border.Style>
                                         <Grid>
                                             <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="24" />
+                                                <ColumnDefinition Width="23" />
+                                                <ColumnDefinition Width="3" />
                                                 <ColumnDefinition Width="*" />
                                                 <ColumnDefinition Width="Auto" />
                                             </Grid.ColumnDefinitions>
-                                            <TextBlock Text="{Binding PositionDisplay}" FontSize="11" TextAlignment="Center"
-                                                       Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" />
-                                            <StackPanel Grid.Column="1" Margin="8,0" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding PositionDisplay}" Style="{StaticResource ScorebookSecondaryNumberStyle}"
+                                                       TextAlignment="Right" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                            <Border Grid.Column="1" Style="{StaticResource DifficultyStripeStyle}" Height="28" CornerRadius="2" VerticalAlignment="Center" />
+                                            <StackPanel Grid.Column="2" Margin="6,0" VerticalAlignment="Center">
                                                 <TextBlock Text="{Binding SongTitle}" FontSize="12" FontWeight="SemiBold"
                                                            TextTrimming="CharacterEllipsis" ToolTip="{Binding SongTitle}" />
                                                 <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
                                                     <Border Style="{StaticResource FlareSkillDifficultyBadgeStyle}">
                                                         <TextBlock Text="{Binding DifficultyShortDisplay}" Style="{StaticResource FlareSkillDifficultyTextStyle}" />
                                                     </Border>
-                                                    <TextBlock Text="{Binding LevelDisplay}" FontSize="10" FontWeight="SemiBold" Margin="6,0,0,0"
-                                                               VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                    <TextBlock Text="{Binding LevelDisplay}" Style="{StaticResource ScorebookSecondaryNumberStyle}" Margin="5,0,0,0"
+                                                               VerticalAlignment="Center" />
                                                 </StackPanel>
                                             </StackPanel>
-                                            <StackPanel Grid.Column="2" MinWidth="53" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                            <StackPanel Grid.Column="3" MinWidth="53" HorizontalAlignment="Right" VerticalAlignment="Center">
                                                 <Border Style="{StaticResource FlareSkillResultBadgeStyle}" Tag="{Binding FlareBadgeGroup}">
                                                     <TextBlock Text="{Binding FlareRankDisplay}" FontSize="9" FontWeight="ExtraBold" />
                                                 </Border>
-                                                <TextBlock Text="{Binding FlareSkillDisplay}" FontSize="15" FontWeight="Bold" Margin="0,3,0,0"
-                                                           HorizontalAlignment="Right" Typography.NumeralAlignment="Tabular" />
+                                                <TextBlock Text="{Binding FlareSkillDisplay}" Style="{StaticResource ScorebookNumberStyle}" FontSize="15" FontWeight="Bold"
+                                                           Margin="0,3,0,0" HorizontalAlignment="Right" />
                                             </StackPanel>
                                         </Grid>
                                     </Border>
@@ -971,7 +925,7 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
                     </ScrollViewer>
-                    <TextBlock Grid.Row="1" Text="対象の記録がありません" TextWrapping="Wrap" TextAlignment="Center" Margin="8" HorizontalAlignment="Center" VerticalAlignment="Center"
+                    <TextBlock Grid.Row="2" Text="{DynamicResource 対象の記録がありません}" TextWrapping="Wrap" TextAlignment="Center" Margin="8" HorizontalAlignment="Center" VerticalAlignment="Center"
                                Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock">
@@ -984,7 +938,7 @@
                             </Style>
                         </TextBlock.Style>
                     </TextBlock>
-                    <Border Grid.Row="2" CornerRadius="0,0,5,5" MinHeight="64" Padding="12,8" Background="{DynamicResource SurfaceSecondaryBrush}"
+                    <Border Grid.Row="3" CornerRadius="0,0,5,5" MinHeight="60" Padding="10,7" Background="{DynamicResource SurfaceSecondaryBrush}"
                             BorderBrush="{DynamicResource BorderStrongBrush}" BorderThickness="0,1,0,0">
                         <Border.Style>
                             <Style TargetType="Border">
@@ -1002,24 +956,23 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="次の候補 31位" Width="62" TextWrapping="Wrap" FontSize="10"
-                                       Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" />
-                            <StackPanel Grid.Column="1" Margin="8,0" VerticalAlignment="Center">
+                            <TextBlock Text="{DynamicResource 次の候補 31位}" Width="84" TextWrapping="Wrap" Style="{StaticResource ScorebookSecondaryNumberStyle}" VerticalAlignment="Center" />
+                            <StackPanel Grid.Column="1" Margin="6,0" VerticalAlignment="Center">
                                 <TextBlock Text="{Binding SongTitle}" FontSize="12" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding SongTitle}" />
                                 <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
                                     <Border Style="{StaticResource FlareSkillDifficultyBadgeStyle}">
                                         <TextBlock Text="{Binding DifficultyShortDisplay}" Style="{StaticResource FlareSkillDifficultyTextStyle}" />
                                     </Border>
-                                    <TextBlock Text="{Binding LevelDisplay}" FontSize="10" FontWeight="SemiBold" Margin="6,0,0,0"
-                                               VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    <TextBlock Text="{Binding LevelDisplay}" Style="{StaticResource ScorebookSecondaryNumberStyle}" Margin="5,0,0,0"
+                                               VerticalAlignment="Center" />
                                 </StackPanel>
                             </StackPanel>
                             <StackPanel Grid.Column="2" MinWidth="53" HorizontalAlignment="Right" VerticalAlignment="Center">
                                 <Border Style="{StaticResource FlareSkillResultBadgeStyle}" Tag="{Binding FlareBadgeGroup}">
                                     <TextBlock Text="{Binding FlareRankDisplay}" FontSize="9" FontWeight="ExtraBold" />
                                 </Border>
-                                <TextBlock Text="{Binding FlareSkillDisplay}" FontSize="14" FontWeight="Bold" Margin="0,3,0,0"
-                                           HorizontalAlignment="Right" Typography.NumeralAlignment="Tabular" />
+                                <TextBlock Text="{Binding FlareSkillDisplay}" Style="{StaticResource ScorebookNumberStyle}" FontSize="14" FontWeight="Bold"
+                                           Margin="0,3,0,0" HorizontalAlignment="Right" />
                             </StackPanel>
                         </Grid>
                     </Border>
@@ -1910,7 +1863,7 @@
                                                 <TextBlock x:Name="ChartDetailScoreValue" Text="{Binding ChartDetailBestScoreDisplay}" Style="{StaticResource ScorebookDisplayNumberStyle}" FontSize="36" />
                                                 <TextBlock Text="{Binding ChartDetailRankDisplay}" Tag="{Binding ChartDetailRankBadgeGroup}" Style="{StaticResource InlineRankStyle}" Visibility="{Binding ChartDetailRankBadgeVisibility}" FontSize="20" VerticalAlignment="Center" Margin="8,0,0,0" />
                                             </WrapPanel>
-                                            <TextBlock Text="{Binding ChartDetailScoreBestAtDisplay}" Style="{StaticResource ChartSecondaryNumberStyle}" TextWrapping="Wrap" />
+                                            <TextBlock Text="{Binding ChartDetailScoreBestAtDisplay}" Style="{StaticResource ScorebookSecondaryNumberStyle}" TextWrapping="Wrap" />
                                         </StackPanel>
                                     </Border>
                                     <Border x:Name="ChartDetailExCard" Grid.Column="1" Style="{StaticResource CardStyle}" CornerRadius="12" Padding="12" Margin="0,0,8,0">
@@ -1918,7 +1871,7 @@
                                             <TextBlock Text="{DynamicResource EX SCOREの自己ベスト}" Style="{StaticResource ScorebookCaptionStyle}" TextWrapping="Wrap" />
                                             <TextBlock x:Name="ChartDetailExValue" Text="{Binding ChartDetailBestExScoreDisplay}" Style="{StaticResource ScorebookDisplayNumberStyle}"
                                                        FontSize="30" Margin="0,4,0,0" />
-                                            <TextBlock Text="{Binding ChartDetailExScoreBestAtDisplay}" Style="{StaticResource ChartSecondaryNumberStyle}" TextWrapping="Wrap" />
+                                            <TextBlock Text="{Binding ChartDetailExScoreBestAtDisplay}" Style="{StaticResource ScorebookSecondaryNumberStyle}" TextWrapping="Wrap" />
                                             <WrapPanel Margin="0,6,0,0">
                                                 <ContentControl Content="{Binding ChartDetailChart}" ContentTemplate="{StaticResource ChartClearLampTemplate}" Margin="0,0,6,0" />
                                                 <ContentControl Content="{Binding ChartDetailChart}" ContentTemplate="{StaticResource ChartCardFlareBadgeTemplate}" />
@@ -1935,7 +1888,7 @@
                                                 <TextBlock Text="{Binding ChartDetailFullComboCount, StringFormat=N0}" Style="{StaticResource ScorebookNumberStyle}" />
                                             </WrapPanel>
                                             <Border Height="1" Background="{DynamicResource BorderDefaultBrush}" Margin="0,7,0,7" />
-                                            <TextBlock Text="{Binding ChartDetailLatestPlay.Play.PlayedAtDisplay}" Style="{StaticResource ChartSecondaryNumberStyle}" />
+                                            <TextBlock Text="{Binding ChartDetailLatestPlay.Play.PlayedAtDisplay}" Style="{StaticResource ScorebookSecondaryNumberStyle}" />
                                             <WrapPanel Margin="0,4,0,0">
                                                 <TextBlock Text="{Binding ChartDetailLatestPlay.ScoreDisplay}" Style="{StaticResource ScorebookNumberStyle}" FontWeight="Bold" VerticalAlignment="Center" />
                                                 <TextBlock Text="{Binding ChartDetailLatestPlay.RankDisplay}" Tag="{Binding ChartDetailLatestPlay.RankBadgeGroup}" Style="{StaticResource InlineRankStyle}" Margin="6,0,12,0" VerticalAlignment="Center" />
@@ -2016,7 +1969,7 @@
                                             <DataGrid.Columns>
                                                 <DataGridTextColumn Header="日時" Binding="{Binding Play.PlayedAtDisplay, Mode=OneWay}" Width="1.65*">
                                                     <DataGridTextColumn.ElementStyle>
-                                                        <Style TargetType="TextBlock" BasedOn="{StaticResource ChartSecondaryNumberStyle}">
+                                                        <Style TargetType="TextBlock" BasedOn="{StaticResource ScorebookSecondaryNumberStyle}">
                                                             <Setter Property="TextWrapping" Value="Wrap" />
                                                             <Setter Property="VerticalAlignment" Value="Center" />
                                                             <Setter Property="ToolTip" Value="{Binding Play.PlayedAtDisplay}" />
@@ -2072,7 +2025,7 @@
                 </TabItem>
                 <TabItem>
                     <Grid x:Name="HistoryLayoutGrid">
-                        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="280" /></Grid.ColumnDefinitions>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="272" /></Grid.ColumnDefinitions>
                         <Grid.RowDefinitions><RowDefinition Height="*" /><RowDefinition Height="0" /></Grid.RowDefinitions>
                         <Grid x:Name="HistoryListPanel">
                             <Grid.Style><Style TargetType="Grid"><Style.Triggers><DataTrigger Binding="{Binding Plays.Count}" Value="0"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers></Style></Grid.Style>
@@ -2088,20 +2041,27 @@
                                       RowHeight="48" ColumnHeaderHeight="32"
                                       Style="{StaticResource ViewerDataGridStyle}">
                                 <DataGrid.Resources>
-                                    <Style x:Key="HistoryTimeTextStyle" TargetType="TextBlock" BasedOn="{StaticResource TableTextStyle}">
+                                    <Style x:Key="HistoryTimeTextStyle" TargetType="TextBlock" BasedOn="{StaticResource ScorebookSecondaryNumberStyle}">
+                                        <Setter Property="TextAlignment" Value="Right" />
+                                        <Setter Property="VerticalAlignment" Value="Center" />
                                         <Setter Property="ToolTip" Value="{Binding PlayedAtDisplay}" />
                                     </Style>
                                     <Style TargetType="DataGridCell" BasedOn="{StaticResource {x:Type DataGridCell}}">
-                                        <Setter Property="Padding" Value="7,2" />
+                                        <Setter Property="Padding" Value="6,2" />
                                         <Setter Property="FontSize" Value="12" />
                                     </Style>
                                     <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource {x:Type DataGridColumnHeader}}">
-                                        <Setter Property="Padding" Value="7,4" />
+                                        <Setter Property="Padding" Value="6,4" />
                                         <Setter Property="FontSize" Value="11" />
                                     </Style>
-                                    <Style x:Key="HistoryNumberTextStyle" TargetType="TextBlock" BasedOn="{StaticResource TableTextStyle}">
+                                    <Style x:Key="HistoryScoreCellStyle" TargetType="TextBlock" BasedOn="{StaticResource ScorebookNumberStyle}">
                                         <Setter Property="TextAlignment" Value="Right" />
-                                        <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
+                                        <Setter Property="VerticalAlignment" Value="Center" />
+                                        <Setter Property="FontWeight" Value="Bold" />
+                                    </Style>
+                                    <Style x:Key="HistoryExScoreCellStyle" TargetType="TextBlock" BasedOn="{StaticResource ScorebookSecondaryNumberStyle}">
+                                        <Setter Property="TextAlignment" Value="Right" />
+                                        <Setter Property="VerticalAlignment" Value="Center" />
                                         <Setter Property="FontWeight" Value="SemiBold" />
                                     </Style>
                                     <Style x:Key="HistoryNumberHeaderStyle" TargetType="DataGridColumnHeader" BasedOn="{StaticResource {x:Type DataGridColumnHeader}}">
@@ -2115,7 +2075,7 @@
                                                 <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="GroupItem">
                                                     <StackPanel>
                                                         <Border Height="28" Background="{DynamicResource SurfaceSecondaryBrush}" BorderBrush="{DynamicResource BorderDefaultBrush}" BorderThickness="0,0,0,1" Padding="16,4">
-                                                            <TextBlock Text="{Binding Name}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                            <TextBlock Text="{Binding Name}" Style="{StaticResource ScorebookSecondaryNumberStyle}" />
                                                         </Border>
                                                         <ItemsPresenter />
                                                     </StackPanel>
@@ -2125,143 +2085,173 @@
                                     </GroupStyle>
                                 </DataGrid.GroupStyle>
                                 <DataGrid.Columns>
-                                    <DataGridTextColumn ElementStyle="{StaticResource HistoryTimeTextStyle}" Header="日時" Binding="{Binding HistoryTimeDisplay, Mode=OneWay}" MinWidth="64" Width="64" />
-                                    <DataGridTextColumn ElementStyle="{StaticResource TableTextStyle}" Header="曲名" Binding="{Binding SongTitle, Mode=OneWay}" MinWidth="220" Width="*" />
-                                    <DataGridTemplateColumn Header="譜面" MinWidth="116" Width="SizeToCells">
+                                    <DataGridTextColumn ElementStyle="{StaticResource HistoryTimeTextStyle}" HeaderStyle="{StaticResource HistoryNumberHeaderStyle}" Header="日時" Binding="{Binding HistoryTimeDisplay, Mode=OneWay}" MinWidth="54" Width="54" />
+                                    <DataGridTemplateColumn Header="曲名" MinWidth="220" Width="*">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
-                                                <StackPanel ToolTip="{Binding ChartDisplay}">
-                                                    <StackPanel.Style><Style TargetType="StackPanel"><Style.Triggers><DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=DataGrid}}" Value="Compact"><Setter Property="Orientation" Value="Horizontal" /></DataTrigger></Style.Triggers></Style></StackPanel.Style>
-                                                    <Border Style="{StaticResource DifficultyBadgeStyle}">
-                                                    <TextBlock Text="{Binding HistoryChartDisplay}"
-                                                               Style="{StaticResource DifficultyBadgeTextStyle}" />
-                                                </Border><TextBlock Text="{Binding LevelDisplay}" VerticalAlignment="Center">
-                                                    <TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource ScorebookCaptionStyle}"><Setter Property="Margin" Value="0,2,0,0" /><Style.Triggers><DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=DataGrid}}" Value="Compact"><Setter Property="Margin" Value="4,0,0,0" /></DataTrigger></Style.Triggers></Style></TextBlock.Style>
-                                                </TextBlock></StackPanel>
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="*" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <Border Style="{StaticResource DifficultyStripeStyle}" Height="20" VerticalAlignment="Center" />
+                                                    <TextBlock Grid.Column="1" Text="{Binding SongTitle}" Style="{StaticResource TableTextStyle}"
+                                                               FontWeight="SemiBold" Margin="7,0,0,0" />
+                                                </Grid>
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
-                                    <DataGridTextColumn ElementStyle="{StaticResource HistoryNumberTextStyle}" HeaderStyle="{StaticResource HistoryNumberHeaderStyle}" Header="SCORE" Binding="{Binding ScoreDisplay, Mode=OneWay}" MinWidth="88" Width="88" />
-                                    <DataGridTextColumn ElementStyle="{StaticResource HistoryNumberTextStyle}" HeaderStyle="{StaticResource HistoryNumberHeaderStyle}" Header="EX SCORE" Binding="{Binding ExScoreDisplay, Mode=OneWay}" MinWidth="80" Width="80" />
-                                    <DataGridTemplateColumn Header="ランク" MinWidth="64" Width="Auto">
+                                    <DataGridTemplateColumn Header="譜面" MinWidth="96" Width="Auto">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
-                                                <ContentControl Content="{Binding}"
-                                                                ContentTemplate="{StaticResource RankBadgeOrPlaceholderTemplate}"
-                                                                HorizontalContentAlignment="Left"
-                                                                VerticalContentAlignment="Center" />
+                                                <StackPanel Orientation="Horizontal" ToolTip="{Binding ChartDisplay}" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding PlayStyleDisplay}" Style="{StaticResource ScorebookCaptionStyle}" VerticalAlignment="Center" />
+                                                    <Border Style="{StaticResource DifficultyBadgeStyle}" Margin="4,0" Padding="4,1" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding DifficultyShortDisplay}" Style="{StaticResource DifficultyBadgeTextStyle}" FontSize="11" />
+                                                    </Border>
+                                                    <TextBlock Text="{Binding LevelDisplay}" Style="{StaticResource ScorebookSecondaryNumberStyle}"
+                                                               VerticalAlignment="Center" />
+                                                </StackPanel>
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
-                                    <DataGridTemplateColumn Header="CLEAR" MinWidth="88" Width="Auto">
+                                    <DataGridTextColumn ElementStyle="{StaticResource HistoryScoreCellStyle}" HeaderStyle="{StaticResource HistoryNumberHeaderStyle}" Header="SCORE" Binding="{Binding ScoreDisplay, Mode=OneWay}" MinWidth="72" Width="72" />
+                                    <DataGridTextColumn ElementStyle="{StaticResource HistoryExScoreCellStyle}" HeaderStyle="{StaticResource HistoryNumberHeaderStyle}" Header="EX SCORE" Binding="{Binding ExScoreDisplay, Mode=OneWay}" MinWidth="63" Width="63" />
+                                    <DataGridTemplateColumn Header="ランク" MinWidth="47" Width="Auto">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
-                                                <ContentControl Content="{Binding}"
-                                                                ContentTemplate="{StaticResource ClearBadgeOrPlaceholderTemplate}"
-                                                                HorizontalContentAlignment="Left"
-                                                                VerticalContentAlignment="Center" />
+                                                <TextBlock Text="{Binding RankDisplay}" Tag="{Binding RankBadgeGroup}"
+                                                           Style="{StaticResource InlineRankStyle}" VerticalAlignment="Center" />
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
-                                    <DataGridTemplateColumn Header="FLARE" MinWidth="102" Width="Auto" CellStyle="{StaticResource LastTableCellStyle}" HeaderStyle="{StaticResource LastTableHeaderStyle}">
-                                        <DataGridTemplateColumn.CellTemplate>
-                                            <DataTemplate>
-                                                <ContentControl Content="{Binding}"
-                                                                ContentTemplate="{StaticResource FlareBadgeOrPlaceholderTemplate}"
-                                                                HorizontalContentAlignment="Left"
-                                                                VerticalContentAlignment="Center" />
-                                            </DataTemplate>
-                                        </DataGridTemplateColumn.CellTemplate>
-                                    </DataGridTemplateColumn>
+                                    <DataGridTemplateColumn Header="CLEAR" MinWidth="74" Width="Auto" CellTemplate="{StaticResource ChartClearLampTemplate}" />
+                                    <DataGridTemplateColumn Header="FLARE" MinWidth="51" Width="Auto" CellTemplate="{StaticResource ChartFlareBadgeTemplate}" />
                                 </DataGrid.Columns>
                             </DataGrid>
                             <Border x:Name="HistoryStickyDate" Height="28" Margin="1,33,18,0" VerticalAlignment="Top" IsHitTestVisible="False"
                                     Background="{DynamicResource SurfaceSecondaryBrush}" BorderBrush="{DynamicResource BorderDefaultBrush}" BorderThickness="0,0,0,1" Padding="16,4">
-                                <TextBlock x:Name="HistoryStickyDateText" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                <TextBlock x:Name="HistoryStickyDateText" Style="{StaticResource ScorebookSecondaryNumberStyle}" />
                             </Border>
                             </Grid>
-                            <TextBlock Grid.Row="1" Text="{Binding RecentPlayLoadMoreHintDisplay}" Style="{StaticResource ScorebookCaptionStyle}" Margin="4,6" />
+                            <TextBlock Grid.Row="1" Text="{Binding RecentPlayLoadMoreHintDisplay}" Style="{StaticResource ScorebookSecondaryNumberStyle}" Margin="4,6" />
                         </Grid>
-                        <Border x:Name="HistoryDetailPanel" Background="{DynamicResource SurfacePrimaryBrush}" CornerRadius="6" Grid.Column="1" Margin="24,0,0,0" Padding="24,0,0,0" BorderBrush="{DynamicResource BorderDefaultBrush}" BorderThickness="1,0,0,0">
-                            <Border.Style><Style TargetType="Border"><Style.Triggers><DataTrigger Binding="{Binding SelectedPlay}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers></Style></Border.Style>
-                            <ScrollViewer x:Name="HistoryDetailScrollViewer" TabIndex="101" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,8,0">
-                            <Grid x:Name="HistoryDetailGrid" DataContext="{Binding SelectedPlay}">
-                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="0" /><ColumnDefinition Width="0" /></Grid.ColumnDefinitions>
-                                <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
-                                <StackPanel x:Name="HistorySummaryPanel">
-                                    <TextBlock Text="{Binding SongTitle}" FontSize="18" FontWeight="SemiBold"
-                                               TextWrapping="Wrap" />
-                                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                                        <Border Style="{StaticResource DifficultyBadgeStyle}" Margin="0,0,10,0"
-                                                VerticalAlignment="Center">
-                                            <TextBlock Text="{Binding Difficulty}"
-                                                       Style="{StaticResource DifficultyBadgeTextStyle}" />
-                                        </Border>
-                                        <TextBlock Text="{Binding PlayStyleDisplay}" FontWeight="SemiBold" VerticalAlignment="Center" />
-                                        <TextBlock Text="/" Margin="6,0" VerticalAlignment="Center"
-                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
-                                        <TextBlock Text="{Binding LevelDisplay}" FontWeight="SemiBold" VerticalAlignment="Center" />
-                                    </StackPanel>
-                                    <StackPanel x:Name="HistoryScorePanel" Margin="0,8,0,0"
-                                                VerticalAlignment="Center">
-                                        <TextBlock x:Name="HistoryScoreText" Text="{Binding ScoreDisplay}" FontSize="36" FontWeight="Bold"
-                                                   Typography.NumeralAlignment="Tabular" Foreground="{DynamicResource AccentPrimaryBrush}" />
-                                        <TextBlock x:Name="HistoryExScoreText" Margin="0,2,0,0" VerticalAlignment="Bottom"
-                                                   Foreground="{DynamicResource TextSecondaryBrush}">
-                                            <Run Text="EX SCORE: " />
-                                            <Run Text="{Binding ExScoreDisplay, Mode=OneWay}" FontWeight="Bold" />
+                        <Border x:Name="HistoryDetailPanel" Grid.Column="1" Margin="16,0,0,0">
+                            <Border.Style>
+                                <Style TargetType="Border" BasedOn="{StaticResource CardStyle}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding SelectedPlay}" Value="{x:Null}">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <ScrollViewer x:Name="HistoryDetailScrollViewer" TabIndex="101" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                <Grid x:Name="HistoryDetailGrid" DataContext="{Binding SelectedPlay}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="0" />
+                                        <ColumnDefinition Width="0" />
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+                                    <StackPanel x:Name="HistorySummaryPanel">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <Border Style="{StaticResource DifficultyStripeStyle}" Width="4" />
+                                            <StackPanel Grid.Column="1" Margin="9,0,0,0">
+                                                <TextBlock Text="{Binding SongTitle}" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                                <WrapPanel Margin="0,6,0,0">
+                                                    <Border Style="{StaticResource DifficultyBadgeStyle}" Margin="0,0,7,0" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding Difficulty}" Style="{StaticResource DifficultyBadgeTextStyle}" />
+                                                    </Border>
+                                                    <TextBlock Style="{StaticResource ScorebookSecondaryNumberStyle}" VerticalAlignment="Center">
+                                                        <Run Text="{Binding PlayStyleDisplay, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding LevelDisplay, Mode=OneWay}" />
+                                                    </TextBlock>
+                                                </WrapPanel>
+                                            </StackPanel>
+                                        </Grid>
+                                        <WrapPanel x:Name="HistoryScoreRow" Margin="0,9,0,0">
+                                            <TextBlock x:Name="HistoryScoreText" Text="{Binding ScoreDisplay}" FontSize="36"
+                                                       Style="{StaticResource ScorebookDisplayNumberStyle}" />
+                                            <TextBlock Text="{Binding RankDisplay}" Tag="{Binding RankBadgeGroup}" Style="{StaticResource InlineRankStyle}"
+                                                       VerticalAlignment="Center" FontSize="20" Margin="8,0,0,0"
+                                                       Visibility="{Binding HasRank, Converter={StaticResource ChartBooleanVisibility}}" />
+                                        </WrapPanel>
+                                        <TextBlock x:Name="HistoryExScoreText" Style="{StaticResource ScorebookNumberStyle}" Margin="0,2,0,0">
+                                            <Run Text="EX SCORE " Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            <Run Text="{Binding ExScoreDisplay, Mode=OneWay}" />
                                         </TextBlock>
+                                        <WrapPanel x:Name="HistoryResultBadges" Margin="0,9,0,0">
+                                            <ContentControl Content="{Binding}" ContentTemplate="{StaticResource ChartClearLampTemplate}"
+                                                            Margin="0,0,6,0" VerticalAlignment="Center" />
+                                            <ContentControl Content="{Binding}" ContentTemplate="{StaticResource ChartCardFlareBadgeTemplate}"
+                                                            VerticalAlignment="Center" />
+                                        </WrapPanel>
                                     </StackPanel>
-                                    <WrapPanel Margin="0,10,0,0">
-                                        <ContentControl Content="{Binding}"
-                                                        ContentTemplate="{StaticResource RankBadgeOrPlaceholderTemplate}"
-                                                        Margin="0,0,6,0"
-                                                        HorizontalContentAlignment="Left"
-                                                        VerticalContentAlignment="Center" />
-                                        <ContentControl Content="{Binding}"
-                                                        ContentTemplate="{StaticResource ClearBadgeOrPlaceholderTemplate}"
-                                                        Margin="0,0,6,0"
-                                                        HorizontalContentAlignment="Left"
-                                                        VerticalContentAlignment="Center" />
-                                        <ContentControl Content="{Binding}"
-                                                        ContentTemplate="{StaticResource FlareBadgeOrPlaceholderTemplate}"
-                                                        HorizontalContentAlignment="Left"
-                                                        VerticalContentAlignment="Center" />
-                                    </WrapPanel>
-                                </StackPanel>
-                                <Border x:Name="HistoryJudgmentPanel" Grid.Row="1" Margin="0,24,0,0">
-                                    <StackPanel><TextBlock Text="判定" Style="{StaticResource ScorebookCaptionStyle}" Margin="0,0,0,6" /><ItemsControl x:Name="HistoryJudgments" Tag="1" ItemsSource="{Binding JudgementBreakdown}">
-                                        <ItemsControl.ItemsPanel>
-                                            <ItemsPanelTemplate>
-                                                <UniformGrid Columns="{Binding Tag, RelativeSource={RelativeSource AncestorType=ItemsControl}}" />
-                                            </ItemsPanelTemplate>
-                                        </ItemsControl.ItemsPanel>
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate>
-                                                <Grid Margin="0,0,12,1" Height="30">
-                                                    <Grid.ColumnDefinitions>
-                                                        <ColumnDefinition Width="*" />
-                                                        <ColumnDefinition Width="Auto" />
-                                                    </Grid.ColumnDefinitions>
-                                                    <TextBlock Text="{Binding Label}" FontSize="12"
-                                                               FontWeight="SemiBold"
-                                                               Foreground="{DynamicResource TextSecondaryBrush}" />
-                                                    <TextBlock Grid.Column="1" Text="{Binding Value}" FontSize="12"
-                                                               FontWeight="Bold" FontFamily="Segoe UI Variable, Segoe UI" Typography.NumeralAlignment="Tabular"
-                                                               HorizontalAlignment="Right" Margin="8,0,0,0" />
-                                                </Grid>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl></StackPanel>
-                                </Border>
-                                <StackPanel x:Name="HistoryTimestampPanel" Grid.Row="2" Margin="0,18,0,0">
-                                    <TextBlock Text="プレー日時" FontWeight="SemiBold" />
-                                    <Separator Margin="0,8" />
-                                    <TextBlock Text="{Binding PlayedAtDisplay}"
-                                               FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
-                                </StackPanel>
-
-                            </Grid>
+                                    <Border x:Name="HistoryJudgmentPanel" Grid.Row="1" Margin="0,24,0,0">
+                                        <StackPanel>
+                                            <TextBlock Text="判定" Style="{StaticResource ScorebookCaptionStyle}" FontWeight="SemiBold" Margin="0,0,0,6" />
+                                            <ItemsControl x:Name="HistoryJudgementBar" ItemsSource="{Binding JudgementBreakdown}"
+                                                          Height="8" Margin="0,0,0,7" Background="{DynamicResource SurfaceSecondaryBrush}" ClipToBounds="True">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate><controls:JudgementBarPanel /></ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Rectangle Tag="{Binding Label}" Style="{StaticResource JudgementSwatchStyle}"
+                                                                   Width="Auto" Height="Auto" RadiusX="0" RadiusY="0" />
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                            <ItemsControl x:Name="HistoryJudgments" Tag="1" ItemsSource="{Binding JudgementBreakdown}">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate>
+                                                        <UniformGrid Columns="{Binding Tag, RelativeSource={RelativeSource AncestorType=ItemsControl}}" />
+                                                    </ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Border MinHeight="25" BorderBrush="{DynamicResource BorderDefaultBrush}" BorderThickness="0,0,0,1"
+                                                                Padding="0,3" Margin="0,0,7,0">
+                                                            <Grid>
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="Auto" />
+                                                                    <ColumnDefinition Width="*" />
+                                                                    <ColumnDefinition Width="Auto" />
+                                                                </Grid.ColumnDefinitions>
+                                                                <Rectangle Tag="{Binding Label}" Style="{StaticResource JudgementSwatchStyle}" Width="7" Height="7" Margin="0,0,4,0" />
+                                                                <TextBlock Grid.Column="1" Text="{Binding Label}" Style="{StaticResource ScorebookCaptionStyle}"
+                                                                           FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Label}" />
+                                                                <TextBlock Grid.Column="2" Text="{Binding ValueDisplay}" Style="{StaticResource ScorebookNumberStyle}"
+                                                                           FontSize="12" TextAlignment="Right" Margin="3,0,0,0" />
+                                                            </Grid>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                            <DockPanel Margin="0,8,7,0">
+                                                <TextBlock DockPanel.Dock="Right" Text="{Binding MaxCombo, Mode=OneWay, StringFormat=N0}"
+                                                           Style="{StaticResource ScorebookNumberStyle}" FontSize="12" TextAlignment="Right" />
+                                                <TextBlock Text="MAX COMBO" Style="{StaticResource ScorebookCaptionStyle}" FontWeight="SemiBold" />
+                                            </DockPanel>
+                                        </StackPanel>
+                                    </Border>
+                                    <StackPanel x:Name="HistoryTimestampPanel" Grid.Row="2" Margin="0,18,0,0">
+                                        <TextBlock Text="プレー日時" Style="{StaticResource ScorebookCaptionStyle}" FontWeight="SemiBold" />
+                                        <TextBlock Text="{Binding PlayedAtDisplay}" Style="{StaticResource ScorebookSecondaryNumberStyle}"
+                                                   TextWrapping="Wrap" Margin="0,3,0,0" />
+                                        <Button x:Name="HistoryChartDetailButton" Style="{StaticResource SecondaryButtonStyle}"
+                                                Content="{DynamicResource この譜面の詳細・推移を見る →}" ContentTemplate="{StaticResource BoundButtonLabelTemplate}"
+                                                Margin="0,12,0,0" TabIndex="102" Click="HistoryChartDetail_Click" />
+                                    </StackPanel>
+                                </Grid>
                             </ScrollViewer>
                         </Border>
                         <TextBlock Text="プレーの記録はありません" FontSize="16" Margin="0,16" Grid.ColumnSpan="2">
@@ -2281,8 +2271,7 @@
                                 <RowDefinition Height="*" />
                             </Grid.RowDefinitions>
 
-                            <Border x:Name="FlareSummary" Background="{DynamicResource FlareSummaryBackgroundBrush}" CornerRadius="6" BorderBrush="{DynamicResource BorderDefaultBrush}"
-                                    BorderThickness="1" Padding="{DynamicResource PanelPadding}" Margin="0,0,0,10">
+                            <Border x:Name="FlareSummary" Style="{StaticResource CardStyle}" Margin="0,0,0,10">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="1.05*" />
@@ -2312,25 +2301,22 @@
                                         </TextBlock>
                                     </StackPanel>
                                     <Border Grid.Column="1" BorderBrush="{DynamicResource BorderDefaultBrush}" BorderThickness="1,0,0,0">
-                                        <StackPanel VerticalAlignment="Center" Margin="24,0,18,0">
+                                        <StackPanel VerticalAlignment="Center" Margin="14,0,12,0">
                                             <TextBlock Text="合計" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" />
-                                            <TextBlock x:Name="FlareTotal" Text="{Binding FlareTotalDisplay}" FontSize="36" FontWeight="SemiBold" Margin="0,4,0,0"
-                                                       Foreground="{DynamicResource TextPrimaryBrush}" Typography.NumeralAlignment="Tabular" />
+                                            <TextBlock x:Name="FlareTotal" Text="{Binding FlareTotalDisplay}" Style="{StaticResource ScorebookDisplayNumberStyle}"
+                                                       FontSize="36" Margin="0,4,0,0" />
                                         </StackPanel>
                                     </Border>
                                     <Border Grid.Column="2" BorderBrush="{DynamicResource BorderDefaultBrush}" BorderThickness="1,0,0,0">
-                                        <StackPanel VerticalAlignment="Center" Margin="24,0,0,0">
+                                        <StackPanel VerticalAlignment="Center" Margin="14,0,0,0">
                                             <TextBlock Text="次のランクまで" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" />
-                                            <Grid Margin="0,5,0,0">
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="*" />
-                                                    <ColumnDefinition Width="Auto" />
-                                                </Grid.ColumnDefinitions>
-                                                <TextBlock Text="{Binding FlarePointsToNextDisplay}" FontSize="25" FontWeight="SemiBold" Margin="0,0,14,0" TextWrapping="Wrap"
-                                                           Foreground="{DynamicResource AccentPrimaryBrush}" />
-                                                <TextBlock Grid.Column="1" Text="{Binding FlareNextRankThresholdDisplay}" FontSize="11" VerticalAlignment="Bottom" Margin="0,0,0,3"
-                                                           Foreground="{DynamicResource TextSecondaryBrush}" />
-                                            </Grid>
+                                            <WrapPanel Margin="0,4,0,0">
+                                                <TextBlock Text="{Binding FlarePointsToNextDisplay}" Style="{StaticResource ScorebookDisplayNumberStyle}"
+                                                           Foreground="{DynamicResource AccentPrimaryBrush}"
+                                                           FontSize="24" Margin="0,0,10,0" TextWrapping="Wrap" />
+                                                <TextBlock Text="{Binding FlareNextRankThresholdDisplay}" Style="{StaticResource ScorebookSecondaryNumberStyle}"
+                                                           VerticalAlignment="Bottom" Margin="0,0,0,3" TextWrapping="Wrap" />
+                                            </WrapPanel>
                                             <ProgressBar Value="{Binding FlareRankProgress, Mode=OneWay}" Maximum="100" Margin="0,7,0,0"
                                                          ToolTip="次のランクまでの進み具合"
                                                          AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}" Style="{StaticResource FlareRankProgressStyle}" />
@@ -2352,7 +2338,7 @@
                                         BorderBrush="{DynamicResource NotificationWarningBorderBrush}" BorderThickness="1"
                                         Visibility="{Binding FlareAbnormalExclusionVisibility}">
                                     <WrapPanel>
-                                        <TextBlock Text="{Binding FlareAbnormalExclusionDisplay}" Margin="0,0,12,0" FontWeight="SemiBold"
+                                        <TextBlock Text="{Binding FlareAbnormalExclusionDisplay}" Style="{StaticResource ScorebookNumberStyle}" Margin="0,0,12,0"
                                                    Foreground="{DynamicResource NotificationWarningTextBrush}" FontSize="11" />
                                         <TextBlock Text="曲・譜面の情報不足や記録の不整合などがあるため、計算に使えません。"
                                                    TextWrapping="Wrap" Foreground="{DynamicResource NotificationWarningTextBrush}" FontSize="11" />
@@ -2393,18 +2379,18 @@
                                     <RowDefinition Height="Auto" />
                                     <RowDefinition Height="Auto" />
                                 </Grid.RowDefinitions>
-                                <StackPanel x:Name="LocalSettingsPanel" Margin="0,0,24,0">
+                                <StackPanel x:Name="LocalSettingsPanel" Margin="0,0,16,0">
                                     <Border Style="{StaticResource CardStyle}" Margin="0,0,0,16">
                                         <StackPanel>
                                             <TextBlock Text="自動記録" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,12" />
                                             <CheckBox Content="アプリ起動時に監視を開始"
                                                     IsChecked="{Binding StartMonitoringOnLaunch, Mode=TwoWay}"
                                                     Foreground="{DynamicResource TextPrimaryBrush}"
-                                                    FontSize="13" Margin="0,0,0,12" />
+                                                    FontSize="13" MinHeight="36" Margin="0,0,0,4" />
                                             <CheckBox Content="保存できない結果を通知"
                                                     IsChecked="{Binding NotifyUnresolvedResults, Mode=TwoWay}"
                                                     Foreground="{DynamicResource TextPrimaryBrush}"
-                                                    FontSize="13" />
+                                                    FontSize="13" MinHeight="36" />
                                         </StackPanel>
                                     </Border>
                                     <Border Style="{StaticResource CardStyle}" Margin="0,0,0,16">
@@ -2416,15 +2402,15 @@
                                                     <ColumnDefinition Width="*" />
                                                 </Grid.ColumnDefinitions>
                                                 <TextBlock Text="既定のプレイスタイル"
-                                                        VerticalAlignment="Center" FontSize="12" />
-                                                <StackPanel Grid.Column="1" Orientation="Horizontal">
-                                                    <Button x:Name="SettingsSinglePlayStyleButton" Content="SINGLE"
+                                                        VerticalAlignment="Center" FontSize="12" TextWrapping="Wrap" Margin="0,0,10,0" />
+                                                <WrapPanel Grid.Column="1">
+                                                    <Button x:Name="SettingsSinglePlayStyleButton" Content="SINGLE" MinHeight="36"
                                                             Style="{StaticResource SettingsSinglePlayStyleButtonStyle}"
                                                             Click="SettingsSinglePlayStyle_Click" />
-                                                    <Button x:Name="SettingsDoublePlayStyleButton" Content="DOUBLE"
+                                                    <Button x:Name="SettingsDoublePlayStyleButton" Content="DOUBLE" MinHeight="36"
                                                             Style="{StaticResource SettingsDoublePlayStyleButtonStyle}"
                                                             Click="SettingsDoublePlayStyle_Click" Margin="8,0,0,0" />
-                                                </StackPanel>
+                                                </WrapPanel>
                                             </Grid>
                                             <Grid>
                                                 <Grid.ColumnDefinitions>
@@ -2432,8 +2418,8 @@
                                                     <ColumnDefinition Width="*" />
                                                 </Grid.ColumnDefinitions>
                                                 <TextBlock Text="起動時に表示する画面"
-                                                        VerticalAlignment="Center" FontSize="12" />
-                                                <ComboBox Grid.Column="1" MinWidth="170" HorizontalAlignment="Stretch"
+                                                        VerticalAlignment="Center" FontSize="12" TextWrapping="Wrap" Margin="0,0,10,0" />
+                                                <ComboBox Grid.Column="1" FontSize="13" HorizontalAlignment="Stretch"
                                                         ItemsSource="{Binding StartupPageOptions}"
                                                         DisplayMemberPath="Display"
                                                         SelectedItem="{Binding SelectedStartupPageOption, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
@@ -2443,8 +2429,8 @@
                                                     <ColumnDefinition Width="*" />
                                                     <ColumnDefinition Width="*" />
                                                 </Grid.ColumnDefinitions>
-                                                <TextBlock Text="テーマ" VerticalAlignment="Center" FontSize="12" />
-                                                <ComboBox Grid.Column="1" MinWidth="170" HorizontalAlignment="Stretch"
+                                                <TextBlock Text="テーマ" VerticalAlignment="Center" FontSize="12" TextWrapping="Wrap" Margin="0,0,10,0" />
+                                                <ComboBox Grid.Column="1" FontSize="13" HorizontalAlignment="Stretch"
                                                         ItemsSource="{Binding ThemeOptions}"
                                                         DisplayMemberPath="Display"
                                                         SelectedItem="{Binding SelectedThemeOption, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
@@ -2454,8 +2440,8 @@
                                                     <ColumnDefinition Width="*" />
                                                     <ColumnDefinition Width="*" />
                                                 </Grid.ColumnDefinitions>
-                                                <TextBlock Text="言語" VerticalAlignment="Center" FontSize="12" />
-                                                <ComboBox Grid.Column="1" MinWidth="170" HorizontalAlignment="Stretch"
+                                                <TextBlock Text="言語" VerticalAlignment="Center" FontSize="12" TextWrapping="Wrap" Margin="0,0,10,0" />
+                                                <ComboBox Grid.Column="1" FontSize="13" HorizontalAlignment="Stretch"
                                                         ItemsSource="{Binding LanguageOptions}"
                                                         DisplayMemberPath="Display"
                                                         SelectedItem="{Binding SelectedLanguageOption, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
@@ -2496,7 +2482,7 @@
                                                 Visibility="{Binding WebAccountConnectVisibility}"
                                                 Foreground="{DynamicResource TextSecondaryBrush}"
                                                 FontSize="12" Margin="0,6,0,0" TextWrapping="Wrap" />
-                                        <Expander x:Name="WebPublicRecordsExpander" Header="公開する記録について" Margin="0,8,0,0"
+                                        <Expander x:Name="WebPublicRecordsExpander" MinHeight="36" Header="公開する記録について" Margin="0,8,0,0"
                                                 Foreground="{DynamicResource TextPrimaryBrush}">
                                             <StackPanel Margin="18,8,0,0">
                                                 <TextBlock Text="画像から追加・バックアップから復元したプレーは送信しません。"
@@ -2512,9 +2498,10 @@
                                                 <ColumnDefinition Width="*" />
                                             </Grid.ColumnDefinitions>
                                             <TextBlock Text="現在の同期状態" TextWrapping="Wrap" Margin="0,0,8,0" FontSize="12" />
-                                            <TextBlock x:Name="WebBestSyncStatusText" Grid.Column="1"
-                                                    Text="{Binding WebBestSyncStatusTitle}"
-                                                    FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                            <Border Grid.Column="1" HorizontalAlignment="Left" Style="{StaticResource PageStatusPillStyle}">
+                                                <TextBlock x:Name="WebBestSyncStatusText" Text="{Binding WebBestSyncStatusTitle}"
+                                                           Style="{StaticResource PageStatusPillTextStyle}" />
+                                            </Border>
                                         </Grid>
                                         <Grid Margin="0,8,0,0">
                                             <Grid.ColumnDefinitions>
@@ -2523,7 +2510,7 @@
                                             </Grid.ColumnDefinitions>
                                             <TextBlock Text="最終同期" TextWrapping="Wrap" Margin="0,0,8,0" FontSize="12" />
                                             <TextBlock Grid.Column="1" Text="{Binding WebBestSyncLastSuccessDisplay}" TextWrapping="Wrap"
-                                                    FontSize="12" />
+                                                    Style="{StaticResource ScorebookSecondaryNumberStyle}" />
                                         </Grid>
                                         <TextBlock x:Name="WebBestSyncStatusMessageText" Text="{Binding WebBestSyncStatusMessage}"
                                                 Foreground="{DynamicResource TextSecondaryBrush}"
@@ -2539,8 +2526,8 @@
                                             </TextBlock.Style>
                                         </TextBlock>
                                         <TextBlock x:Name="WebBestSyncPendingText" Text="{Binding WebBestSyncPendingDisplay}"
-                                                FontSize="12" Margin="0,8,0,0" TextWrapping="Wrap" />
-                                        <Expander x:Name="WebSyncDiagnosticsExpander" Header="送信の詳しい情報" Margin="0,8,0,0"
+                                                Style="{StaticResource ScorebookSecondaryNumberStyle}" Margin="0,8,0,0" TextWrapping="Wrap" />
+                                        <Expander x:Name="WebSyncDiagnosticsExpander" MinHeight="36" Header="送信の詳しい情報" Margin="0,8,0,0"
                                                 Foreground="{DynamicResource TextPrimaryBrush}">
                                             <Expander.Style>
                                                 <Style TargetType="Expander" BasedOn="{StaticResource {x:Type Expander}}">
@@ -2574,7 +2561,7 @@
                                             <Button x:Name="OpenWebProfileButton" Content="マイプロフィールを開く"
                                                     Style="{StaticResource SecondaryButtonStyle}" Click="OpenWebProfile_Click" />
                                         </WrapPanel>
-                                        <Expander x:Name="WebConnectionExpander" Header="アカウント" Margin="0,12,0,0"
+                                        <Expander x:Name="WebConnectionExpander" MinHeight="36" Header="アカウント" Margin="0,12,0,0"
                                                 Foreground="{DynamicResource TextPrimaryBrush}">
                                             <StackPanel Margin="18,8,0,0">
                                                 <Button Content="このPCの連携情報を削除" Margin="0,10,0,0" HorizontalAlignment="Left"
@@ -2608,8 +2595,7 @@
                                 </Border>
                             </Grid>
                         </ScrollViewer>
-                        <Border x:Name="SettingsSaveBar" Grid.Row="1" BorderBrush="{DynamicResource BorderDefaultBrush}"
-                                Background="{DynamicResource SurfacePrimaryBrush}" CornerRadius="6" BorderThickness="1" Padding="16,12" Margin="0,12,0,0">
+                        <Border x:Name="SettingsSaveBar" Grid.Row="1" Style="{StaticResource CardStyle}" Margin="0,12,0,0">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
@@ -2630,43 +2616,62 @@
                     <ScrollViewer x:Name="RecordsBodyScrollViewer" HorizontalScrollBarVisibility="Disabled"
                             VerticalScrollBarVisibility="Auto" Padding="0,0,8,0">
                         <StackPanel MinWidth="0">
-                            <Border Style="{StaticResource CardStyle}" Padding="16,12" Margin="0,0,0,16"><Grid>
+                            <Grid Margin="0,0,0,16">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="16" />
                                     <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="16" />
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
-                                <Border Grid.Column="0" Padding="0"
-                                        Margin="0,0,8,0">
+                                <Border Style="{StaticResource CardStyle}">
                                     <StackPanel>
-                                        <TextBlock Text="保存済みプレー"
-                                                Foreground="{DynamicResource TextSecondaryBrush}"
-                                                FontSize="12" />
-                                        <TextBlock Text="{Binding DataManagementPlayCountDisplay}"
-                                                FontSize="20" FontWeight="Bold" Margin="0,5,0,0" />
+                                        <TextBlock Text="保存済みプレー" Style="{StaticResource ScorebookCaptionStyle}" TextWrapping="Wrap" />
+                                        <TextBlock Text="{Binding DataManagementPlayCountDisplay}" Style="{StaticResource ScorebookDisplayNumberStyle}"
+                                                   FontSize="24" Margin="0,4,0,0" TextWrapping="Wrap" />
                                     </StackPanel>
                                 </Border>
-                                <Border Grid.Column="1" Padding="0"
-                                        Margin="4,0,4,0">
+                                <Border Grid.Column="2" Style="{StaticResource CardStyle}">
                                     <StackPanel>
-                                        <TextBlock Text="自己ベスト譜面"
-                                                Foreground="{DynamicResource TextSecondaryBrush}"
-                                                FontSize="12" />
-                                        <TextBlock Text="{Binding DataManagementBestChartCountDisplay}"
-                                                FontSize="20" FontWeight="Bold" Margin="0,5,0,0" />
+                                        <TextBlock Text="自己ベスト譜面" Style="{StaticResource ScorebookCaptionStyle}" TextWrapping="Wrap" />
+                                        <TextBlock Text="{Binding DataManagementBestChartCountDisplay}" Style="{StaticResource ScorebookDisplayNumberStyle}"
+                                                   FontSize="24" Margin="0,4,0,0" TextWrapping="Wrap" />
                                     </StackPanel>
                                 </Border>
-                                <Border Grid.Column="2" Padding="0"
-                                        Margin="8,0,0,0">
+                                <Border Grid.Column="4" Style="{StaticResource CardStyle}">
                                     <StackPanel>
-                                        <TextBlock Text="データ状態"
-                                                Foreground="{DynamicResource TextSecondaryBrush}"
-                                                FontSize="12" />
-                                        <TextBlock Text="{Binding PersonalScoreDataStatusDisplay}"
-                                                FontSize="20" FontWeight="Bold" Margin="0,5,0,0" />
+                                        <TextBlock Text="データ状態" Style="{StaticResource ScorebookCaptionStyle}" TextWrapping="Wrap" />
+                                        <TextBlock Text="{Binding PersonalScoreDataStatusDisplay}" FontSize="24" Margin="0,4,0,0" TextWrapping="Wrap">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock" BasedOn="{StaticResource ScorebookDisplayNumberStyle}">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsPersonalScoreDataHealthy}" Value="True">
+                                                            <Setter Property="Foreground" Value="{DynamicResource MonitoringSuccessBrush}" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding IsPersonalScoreDataHealthy}" Value="False">
+                                                            <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
                                     </StackPanel>
                                 </Border>
-                            </Grid></Border>
+                            </Grid>
+                            <Border Background="{DynamicResource InfoBackgroundBrush}" BorderBrush="{DynamicResource InfoBorderBrush}" BorderThickness="1"
+                                    CornerRadius="6" Padding="14,10" Margin="0,0,0,16">
+                                <Border.Style>
+                                    <Style TargetType="Border">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding DataManagementStatusMessage}" Value="">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
+                                <TextBlock Text="{Binding DataManagementStatusMessage}"
+                                        Foreground="{DynamicResource InfoTextBrush}" FontSize="12" TextWrapping="Wrap" />
+                            </Border>
                             <Grid x:Name="RecordsColumns">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="0.85*" />
@@ -2676,13 +2681,13 @@
                                     <RowDefinition Height="Auto" />
                                     <RowDefinition Height="Auto" />
                                 </Grid.RowDefinitions>
-                                <StackPanel x:Name="RecordStoragePanel" Margin="0,0,24,0">
+                                <StackPanel x:Name="RecordStoragePanel" Margin="0,0,16,0">
                                     <Border x:Name="RecordCopyCard" Style="{StaticResource CardStyle}" Margin="0,0,0,16">
                                         <StackPanel>
                                             <TextBlock Text="保存データ" FontSize="14" FontWeight="SemiBold" />
                                             <WrapPanel Margin="0,12,0,0">
                                                 <TextBlock Text="最後の保存" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" Margin="0,0,16,4" />
-                                                <TextBlock Text="{Binding DataManagementLastSavedDisplay}" FontSize="12" />
+                                                <TextBlock Text="{Binding DataManagementLastSavedDisplay}" Style="{StaticResource ScorebookNumberStyle}" FontSize="12" />
                                             </WrapPanel>
                                             <WrapPanel Margin="0,12,0,0">
                                                 <Button x:Name="SaveRecordCopyButton" Content="バックアップを作成" Margin="0,0,8,0"
@@ -2692,7 +2697,7 @@
                                                         Style="{StaticResource SecondaryButtonStyle}" IsEnabled="{Binding CanManagePersonalData}"
                                                         Click="RestorePersonalScoreBackup_Click" />
                                             </WrapPanel>
-                                            <Expander x:Name="BackupScopeExpander" Header="バックアップの対象" FontSize="12" Margin="0,12,0,0"
+                                            <Expander x:Name="BackupScopeExpander" MinHeight="36" Header="バックアップの対象" FontSize="12" Margin="0,12,0,0"
                                                     Foreground="{DynamicResource TextPrimaryBrush}">
                                                 <TextBlock Text="バックアップと復元は個人スコアデータだけを対象にします。"
                                                         TextWrapping="Wrap" Margin="18,6,0,0" FontSize="12"
@@ -2714,14 +2719,14 @@
                                                 </StackPanel>
                                                 <StackPanel Grid.Column="1">
                                                     <TextBlock Text="収録譜面数" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" TextWrapping="Wrap" />
-                                                    <TextBlock Text="{Binding BundledChartCountDisplay}" FontSize="13" Margin="0,3,0,0" />
+                                                    <TextBlock Text="{Binding BundledChartCountDisplay}" Style="{StaticResource ScorebookNumberStyle}" FontSize="13" Margin="0,3,0,0" />
                                                 </StackPanel>
                                             </Grid>
-                                            <Expander x:Name="RecordInfoExpander" Header="詳しい情報" FontSize="12" Margin="0,12,0,0"
+                                            <Expander x:Name="RecordInfoExpander" MinHeight="36" Header="詳しい情報" FontSize="12" Margin="0,12,0,0"
                                                     Foreground="{DynamicResource TextPrimaryBrush}">
                                                 <StackPanel Margin="18,6,0,0">
                                                     <TextBlock Text="データバージョン" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" />
-                                                    <TextBlock Text="{Binding BundledDataVersionDisplay}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0" />
+                                                    <TextBlock Text="{Binding BundledDataVersionDisplay}" Style="{StaticResource ScorebookNumberStyle}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0" />
                                                     <TextBlock Text="初回はアプリ同梱データを使用し、起動時に新しい楽曲・譜面データを確認します。"
                                                             Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0" />
                                                 </StackPanel>
@@ -2740,36 +2745,32 @@
                                                 <TextBlock Text="スクリーンショットからインポート"
                                                         FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,12,0" />
                                             </StackPanel>
-                                            <Border Grid.Column="1" Background="{DynamicResource InfoBackgroundBrush}"
-                                                    BorderBrush="{DynamicResource InfoBorderBrush}" BorderThickness="1"
-                                                    CornerRadius="12" Padding="10,4" VerticalAlignment="Top">
-                                                <TextBlock Text="{Binding ScreenshotImportStateDisplay}"
-                                                        Foreground="{DynamicResource InfoTextBrush}"
-                                                        FontSize="11" FontWeight="SemiBold" />
+                                            <Border Grid.Column="1" Style="{StaticResource PageStatusPillStyle}">
+                                                <TextBlock Text="{Binding ScreenshotImportStateDisplay}" Style="{StaticResource PageStatusPillTextStyle}" />
                                             </Border>
                                         </Grid>
-                                        <Expander x:Name="ImageRequirementsExpander" Header="使える画像" FontSize="12" Margin="0,8,0,0"
+                                        <Expander x:Name="ImageRequirementsExpander" MinHeight="36" Header="使える画像" FontSize="12" Margin="0,8,0,0"
                                                 Foreground="{DynamicResource TextPrimaryBrush}">
                                             <TextBlock Text="PNG・1280×720の画像が使えます。" TextWrapping="Wrap" Margin="18,6,0,0"
                                                     Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" />
                                         </Expander>
-                                        <Border Margin="0,14,0,0" Padding="20" CornerRadius="8"
-                                                BorderBrush="{DynamicResource BorderDefaultBrush}" BorderThickness="1"
-                                                Background="{DynamicResource SurfaceSecondaryBrush}"
-                                                AllowDrop="True" PreviewDragOver="ScreenshotImport_DragOver"
-                                                Drop="ScreenshotImport_Drop">
-                                            <StackPanel HorizontalAlignment="Center">
+                                        <Grid Margin="0,10,0,0" Background="Transparent"
+                                              AllowDrop="True" PreviewDragOver="ScreenshotImport_DragOver" Drop="ScreenshotImport_Drop">
+                                            <Border Background="{DynamicResource SurfaceSecondaryBrush}" CornerRadius="6" IsHitTestVisible="False" />
+                                            <Rectangle Stroke="{DynamicResource BorderStrongBrush}" StrokeDashArray="4 3"
+                                                       RadiusX="6" RadiusY="6" IsHitTestVisible="False" />
+                                            <StackPanel HorizontalAlignment="Center" Margin="16">
                                                 <TextBlock Text="PNGファイルをここにドラッグ＆ドロップ"
-                                                        FontSize="13" FontWeight="SemiBold" />
+                                                        FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center" TextAlignment="Center" />
                                                 <TextBlock Text="複数ファイルを選択できます"
                                                         Foreground="{DynamicResource TextSecondaryBrush}"
-                                                        FontSize="12" HorizontalAlignment="Center" Margin="0,4,0,10" />
-                                                <Button x:Name="SelectResultImagesButton" Content="ファイルを選択"
+                                                        FontSize="12" HorizontalAlignment="Center" TextAlignment="Center" Margin="0,4,0,10" />
+                                                <Button x:Name="SelectResultImagesButton" Content="ファイルを選択" HorizontalAlignment="Center"
                                                         Style="{StaticResource PrimaryButtonStyle}"
                                                         IsEnabled="{Binding CanStartScreenshotImport}"
                                                         Click="SelectScreenshots_Click" />
                                             </StackPanel>
-                                        </Border>
+                                        </Grid>
                                         <Grid Margin="0,14,0,0"
                                                 Visibility="{Binding ScreenshotImportProgressVisibility}">
                                             <Grid.ColumnDefinitions>
@@ -2778,14 +2779,15 @@
                                             </Grid.ColumnDefinitions>
                                             <StackPanel Margin="0,0,16,0">
                                                 <TextBlock Text="{Binding ScreenshotImportProgressDisplay}"
-                                                        FontSize="12" FontWeight="SemiBold" />
+                                                        Style="{StaticResource ScorebookNumberStyle}" FontSize="12" TextWrapping="Wrap" />
                                                 <ProgressBar Minimum="0"
                                                         Maximum="{Binding ScreenshotImportTotalCount, Mode=OneWay}"
                                                         Value="{Binding ScreenshotImportCompletedCount, Mode=OneWay}"
                                                         Height="6" Margin="0,7,0,0" />
                                                 <TextBlock Text="{Binding ScreenshotImportCurrentFileDisplay}"
                                                         Foreground="{DynamicResource TextSecondaryBrush}"
-                                                        FontSize="12" TextTrimming="CharacterEllipsis" Margin="0,6,0,0" />
+                                                        FontSize="12" TextTrimming="CharacterEllipsis" Margin="0,6,0,0"
+                                                        ToolTip="{Binding ScreenshotImportCurrentFileDisplay}" />
                                             </StackPanel>
                                             <Button x:Name="CancelResultImagesButton" Grid.Column="1" Content="中断"
                                                     Style="{StaticResource SecondaryButtonStyle}"
@@ -2796,7 +2798,7 @@
                                         <StackPanel Margin="0,14,0,0"
                                                 Visibility="{Binding ScreenshotImportResultsVisibility}">
                                             <TextBlock Text="{Binding ScreenshotImportSummaryDisplay}"
-                                                    FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,8" />
+                                                    Style="{StaticResource ScorebookNumberStyle}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,8" />
                                             <ItemsControl ItemsSource="{Binding ScreenshotImportResults}">
                                                 <ItemsControl.ItemTemplate>
                                                     <DataTemplate>
@@ -2820,7 +2822,7 @@
                                                                     </Style></TextBlock.Style>
                                                                 </TextBlock>
                                                                 <TextBlock Grid.Column="1" Text="{Binding FileName}"
-                                                                        FontSize="12" TextTrimming="CharacterEllipsis"
+                                                                        FontSize="12" TextTrimming="CharacterEllipsis" ToolTip="{Binding FileName}"
                                                                         Margin="8,0" />
                                                                 <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Margin="0,5,0,0" Text="{Binding Message}"
                                                                         Foreground="{DynamicResource TextSecondaryBrush}"
@@ -2834,20 +2836,6 @@
                                     </StackPanel>
                                 </Border>
                             </Grid>
-                            <Border Background="{DynamicResource InfoBackgroundBrush}" BorderBrush="{DynamicResource InfoBorderBrush}" BorderThickness="1"
-                                    CornerRadius="8" Padding="14,10" Margin="0,0,0,16">
-                                <Border.Style>
-                                    <Style TargetType="Border">
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding DataManagementStatusMessage}" Value="">
-                                                <Setter Property="Visibility" Value="Collapsed" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Border.Style>
-                                <TextBlock Text="{Binding DataManagementStatusMessage}"
-                                        Foreground="{DynamicResource InfoTextBrush}" FontSize="12" TextWrapping="Wrap" />
-                            </Border>
                         </StackPanel>
                     </ScrollViewer>
                 </TabItem>
