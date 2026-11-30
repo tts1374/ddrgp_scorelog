@@ -3095,6 +3095,7 @@ public sealed class LocalizationViewTests(LocalizationApplicationFixture applica
                 Assert.Equal(Visibility.Visible, window.FlareExclusionNotice.Visibility);
                 Assert.Contains("1", window.ViewModel.FlareAbnormalExclusionDisplay);
                 Assert.Same(Application.Current.FindResource("FlareRankWorldBrush"), window.FlareRankMain.Foreground);
+                Assert.Same(window.FlareRankMain.Foreground, window.FlareSummaryTint.Background);
                 Assert.Same(Application.Current.FindResource("FlareRankWorldBrush"), window.FlareRankSub.Foreground);
                 Assert.Same(Application.Current.FindResource("TextPrimaryBrush"), window.FlareTotal.Foreground);
                 Assert.All(new[] { window.FlareRankMain, window.FlareRankSub, window.FlareTotal },
@@ -3102,7 +3103,7 @@ public sealed class LocalizationViewTests(LocalizationApplicationFixture applica
                 Assert.Equal(FontNumeralAlignment.Tabular, Typography.GetNumeralAlignment(window.FlareTotal));
                 var pointsToNext = FindBoundText(window.FlareSummary, nameof(window.ViewModel.FlarePointsToNextDisplay));
                 Assert.Same(window.FindResource("AccentPrimaryBrush"), pointsToNext.Foreground);
-                Assert.Same(window.FindResource("FlareSummaryBackgroundBrush"), window.FlareSummary.Background);
+                Assert.Same(window.FindResource("SurfacePrimaryBrush"), window.FlareSummary.Background);
                 Assert.Equal(FontNumeralAlignment.Tabular, Typography.GetNumeralAlignment(window.FlareTotal));
                 Assert.Same(Application.Current.FindResource("TextSecondaryBrush"), window.FlareCalculationNotes.Foreground);
                 Assert.Equal(Localization.Get("次のランクまでの進み具合"),
@@ -3167,6 +3168,7 @@ public sealed class LocalizationViewTests(LocalizationApplicationFixture applica
                 ThemeManager.Apply(theme == UserSettings.LightTheme ? UserSettings.DarkTheme : UserSettings.LightTheme);
                 DrainDispatcher(window.Dispatcher);
                 Assert.Same(Application.Current.FindResource("FlareRankWorldBrush"), window.FlareRankMain.Foreground);
+                Assert.Same(window.FlareRankMain.Foreground, window.FlareSummaryTint.Background);
                 Assert.Same(Application.Current.FindResource("TextPrimaryBrush"), window.FlareTotal.Foreground);
                 var badge = Assert.IsType<Border>(VisualTreeHelper.GetParent(
                     FindVisualChildren<TextBlock>(columns[0]).First(text => text.Text == "FLARE EX")));
@@ -3183,6 +3185,7 @@ public sealed class LocalizationViewTests(LocalizationApplicationFixture applica
                 Assert.Equal("SUN", window.ViewModel.FlareRankMainDisplay);
                 Assert.Equal("+++", window.ViewModel.FlareRankSubDisplay);
                 Assert.Same(Application.Current.FindResource("FlareRankSunBrush"), window.FlareRankMain.Foreground);
+                Assert.Same(window.FlareRankMain.Foreground, window.FlareSummaryTint.Background);
                 Assert.Same(Application.Current.FindResource("FlareRankSunBrush"), window.FlareRankSub.Foreground);
                 database.ExecuteMasterSql("UPDATE charts SET level = 8;");
                 window.ViewModel.RefreshFlareSkill();
@@ -3190,6 +3193,7 @@ public sealed class LocalizationViewTests(LocalizationApplicationFixture applica
                 Assert.Equal("SATURN", window.FlareRankMain.Text);
                 Assert.Equal("++", window.FlareRankSub.Text);
                 Assert.Same(window.FlareRankMain.Foreground, window.FlareRankSub.Foreground);
+                Assert.Same(window.FlareRankMain.Foreground, window.FlareSummaryTint.Background);
                 AssertVerticalGradient(window.FlareRankMain.Foreground,
                     (0d, "#FFA8DD"), (0.5, "#C2457F"), (1d, "#562060"));
                 window.FlareDoubleButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -3197,6 +3201,7 @@ public sealed class LocalizationViewTests(LocalizationApplicationFixture applica
                 Assert.Equal("0", window.ViewModel.FlareTotalDisplay);
                 Assert.Equal("NONE", window.ViewModel.FlareRankMainDisplay);
                 Assert.Same(Application.Current.FindResource("FlareRankNoneBrush"), window.FlareRankMain.Foreground);
+                Assert.Same(window.FlareRankMain.Foreground, window.FlareSummaryTint.Background);
                 Assert.All(new[] { window.ViewModel.FlareClassic, window.ViewModel.FlareWhite, window.ViewModel.FlareGold },
                     category => { Assert.Empty(category.TopCharts); Assert.False(category.HasRunnerUp); });
                 Assert.All(columns, column => Assert.Single(FindVisualChildren<TextBlock>(column),

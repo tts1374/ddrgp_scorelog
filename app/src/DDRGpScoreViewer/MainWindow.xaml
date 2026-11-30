@@ -2275,57 +2275,68 @@
                                 <RowDefinition Height="*" />
                             </Grid.RowDefinitions>
 
-                            <Border x:Name="FlareSummary" Background="{DynamicResource FlareSummaryBackgroundBrush}" Style="{StaticResource CardStyle}" Margin="0,0,0,10">
+                            <Border x:Name="FlareSummary" Padding="0" Style="{StaticResource CardStyle}" Margin="0,0,0,10">
                                 <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="1.05*" />
-                                        <ColumnDefinition Width="0.9*" />
-                                        <ColumnDefinition Width="1.45*" />
-                                    </Grid.ColumnDefinitions>
-                                    <StackPanel VerticalAlignment="Center" Margin="0,0,18,0">
-                                        <TextBlock Text="ランク" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" />
-                                        <Viewbox Stretch="Uniform" StretchDirection="DownOnly" HorizontalAlignment="Left" Margin="0,3,0,0">
-                                            <StackPanel Orientation="Horizontal">
-                                                <TextBlock x:Name="FlareRankMain" Text="{Binding FlareRankMainDisplay}" FontSize="42"
-                                                           Style="{StaticResource FlareRankTextStyle}" />
-                                                <TextBlock x:Name="FlareRankSub" Text="{Binding FlareRankSubDisplay}" FontSize="24"
-                                                           Style="{StaticResource FlareRankTextStyle}" VerticalAlignment="Top" Margin="5,4,0,0" />
+                                    <Border x:Name="FlareSummaryTint" CornerRadius="5" IsHitTestVisible="False"
+                                            Background="{Binding Foreground, ElementName=FlareRankMain}">
+                                        <Border.OpacityMask>
+                                            <RadialGradientBrush Center="0.12,0.5" GradientOrigin="0.12,0.5" RadiusX="0.48" RadiusY="3.5">
+                                                <GradientStop Color="#2E000000" Offset="0" />
+                                                <GradientStop Color="#00000000" Offset="1" />
+                                            </RadialGradientBrush>
+                                        </Border.OpacityMask>
+                                    </Border>
+                                    <Grid Margin="{DynamicResource PanelPadding}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="1.05*" />
+                                            <ColumnDefinition Width="0.9*" />
+                                            <ColumnDefinition Width="1.45*" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel VerticalAlignment="Center" Margin="0,0,18,0">
+                                            <TextBlock Text="ランク" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            <Viewbox Stretch="Uniform" StretchDirection="DownOnly" HorizontalAlignment="Left" Margin="0,3,0,0">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock x:Name="FlareRankMain" Text="{Binding FlareRankMainDisplay}" FontSize="42"
+                                                               Style="{StaticResource FlareRankTextStyle}" />
+                                                    <TextBlock x:Name="FlareRankSub" Text="{Binding FlareRankSubDisplay}" FontSize="24"
+                                                               Style="{StaticResource FlareRankTextStyle}" VerticalAlignment="Top" Margin="5,4,0,0" />
+                                                </StackPanel>
+                                            </Viewbox>
+                                            <TextBlock Text="{Binding FlareRankJapaneseDisplay}" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding FlareRankJapaneseDisplay}" Value="">
+                                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                        </StackPanel>
+                                        <Border Grid.Column="1" BorderBrush="{DynamicResource BorderDefaultBrush}" BorderThickness="1,0,0,0">
+                                            <StackPanel VerticalAlignment="Center" Margin="14,0,12,0">
+                                                <TextBlock Text="合計" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                <TextBlock x:Name="FlareTotal" Text="{Binding FlareTotalDisplay}" Style="{StaticResource ScorebookEmphasisNumberStyle}"
+                                                           FontSize="36" Margin="0,4,0,0" />
                                             </StackPanel>
-                                        </Viewbox>
-                                        <TextBlock Text="{Binding FlareRankJapaneseDisplay}" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}">
-                                            <TextBlock.Style>
-                                                <Style TargetType="TextBlock">
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding FlareRankJapaneseDisplay}" Value="">
-                                                            <Setter Property="Visibility" Value="Collapsed" />
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </TextBlock.Style>
-                                        </TextBlock>
-                                    </StackPanel>
-                                    <Border Grid.Column="1" BorderBrush="{DynamicResource BorderDefaultBrush}" BorderThickness="1,0,0,0">
-                                        <StackPanel VerticalAlignment="Center" Margin="14,0,12,0">
-                                            <TextBlock Text="合計" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" />
-                                            <TextBlock x:Name="FlareTotal" Text="{Binding FlareTotalDisplay}" Style="{StaticResource ScorebookEmphasisNumberStyle}"
-                                                       FontSize="36" Margin="0,4,0,0" />
-                                        </StackPanel>
-                                    </Border>
-                                    <Border Grid.Column="2" BorderBrush="{DynamicResource BorderDefaultBrush}" BorderThickness="1,0,0,0">
-                                        <StackPanel VerticalAlignment="Center" Margin="14,0,0,0">
-                                            <TextBlock Text="次のランクまで" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" />
-                                            <WrapPanel Margin="0,4,0,0">
-                                                <TextBlock Text="{Binding FlarePointsToNextDisplay}" Style="{StaticResource ScorebookDisplayNumberStyle}"
-                                                           Foreground="{DynamicResource AccentPrimaryBrush}"
-                                                           FontSize="24" Margin="0,0,10,0" TextWrapping="Wrap" />
-                                                <TextBlock Text="{Binding FlareNextRankThresholdDisplay}" Style="{StaticResource ScorebookSecondaryNumberStyle}"
-                                                           VerticalAlignment="Bottom" Margin="0,0,0,3" TextWrapping="Wrap" />
-                                            </WrapPanel>
-                                            <ProgressBar Value="{Binding FlareRankProgress, Mode=OneWay}" Maximum="100" Margin="0,7,0,0"
-                                                         ToolTip="次のランクまでの進み具合"
-                                                         AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}" Style="{StaticResource FlareRankProgressStyle}" />
-                                        </StackPanel>
-                                    </Border>
+                                        </Border>
+                                        <Border Grid.Column="2" BorderBrush="{DynamicResource BorderDefaultBrush}" BorderThickness="1,0,0,0">
+                                            <StackPanel VerticalAlignment="Center" Margin="14,0,0,0">
+                                                <TextBlock Text="次のランクまで" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                <WrapPanel Margin="0,4,0,0">
+                                                    <TextBlock Text="{Binding FlarePointsToNextDisplay}" Style="{StaticResource ScorebookDisplayNumberStyle}"
+                                                               Foreground="{DynamicResource AccentPrimaryBrush}"
+                                                               FontSize="24" Margin="0,0,10,0" TextWrapping="Wrap" />
+                                                    <TextBlock Text="{Binding FlareNextRankThresholdDisplay}" Style="{StaticResource ScorebookSecondaryNumberStyle}"
+                                                               VerticalAlignment="Bottom" Margin="0,0,0,3" TextWrapping="Wrap" />
+                                                </WrapPanel>
+                                                <ProgressBar Value="{Binding FlareRankProgress, Mode=OneWay}" Maximum="100" Margin="0,7,0,0"
+                                                             ToolTip="次のランクまでの進み具合"
+                                                             AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}" Style="{StaticResource FlareRankProgressStyle}" />
+                                            </StackPanel>
+                                        </Border>
+                                    </Grid>
                                 </Grid>
                             </Border>
 
