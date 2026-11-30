@@ -148,13 +148,29 @@
     <SolidColorBrush x:Key="BadgeNeutralBorderBrush" Color="#94A3B8" />
     <SolidColorBrush x:Key="BadgeNeutralTextBrush" Color="#334155" />
     <SolidColorBrush x:Key="BadgeGoldBackgroundBrush" Color="#FEF3C7" />
-    <SolidColorBrush x:Key="BadgeGoldBorderBrush" Color="#EAB308" />
-    <SolidColorBrush x:Key="BadgeGoldTextBrush" Color="#854D0E" />
-    <SolidColorBrush x:Key="RankUpperTextBrush" Color="#A16207" />
-    <SolidColorBrush x:Key="RankBTextBrush" Color="#0369A1" />
-    <SolidColorBrush x:Key="RankCTextBrush" Color="#BE185D" />
-    <SolidColorBrush x:Key="RankDTextBrush" Color="#B91C1C" />
-    <SolidColorBrush x:Key="RankETextBrush" Color="#475569" />
+    <SolidColorBrush x:Key="BadgeGoldBorderBrush" Color="#F59E0B" />
+    <SolidColorBrush x:Key="BadgeGoldTextBrush" Color="#B45309" />
+    <LinearGradientBrush x:Key="RankAAATextBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#FBBF24" Offset="0" />
+        <GradientStop Color="#F59E0B" Offset="0.55" />
+        <GradientStop Color="#D97706" Offset="1" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="RankAATextBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#A8BDD4" Offset="0" />
+        <GradientStop Color="#7790AD" Offset="0.38" />
+        <GradientStop Color="#465D78" Offset="0.72" />
+        <GradientStop Color="#6983A1" Offset="1" />
+    </LinearGradientBrush>
+    <DropShadowEffect x:Key="RankAAATextOutline" Color="#78350F" ShadowDepth="0" BlurRadius="1" Opacity="0.75" />
+    <DropShadowEffect x:Key="RankAATextOutline" Color="#0F172A" ShadowDepth="0" BlurRadius="1" Opacity="0.55" />
+    <SolidColorBrush x:Key="RankATextBrush" Color="#BE185D" />
+    <SolidColorBrush x:Key="RankBTextBrush" Color="#DC2626" />
+    <SolidColorBrush x:Key="RankCTextBrush" Color="#857D00" />
+    <SolidColorBrush x:Key="RankDTextBrush" Color="#2563EB" />
+    <SolidColorBrush x:Key="RankETextBrush" Color="#64748B" />
+    <SolidColorBrush x:Key="RankEBadgeBackgroundBrush" Color="#E2E8F0" />
+    <SolidColorBrush x:Key="RankEBadgeBorderBrush" Color="#94A3B8" />
+    <SolidColorBrush x:Key="RankEBadgeTextBrush" Color="#475569" />
     <SolidColorBrush x:Key="BadgeCyanBackgroundBrush" Color="#E0F2FE" />
     <SolidColorBrush x:Key="BadgeCyanBorderBrush" Color="#38BDF8" />
     <SolidColorBrush x:Key="BadgeCyanTextBrush" Color="#075985" />
@@ -182,8 +198,8 @@
     <SolidColorBrush x:Key="BadgeBronzeBackgroundBrush" Color="#F7EBE3" />
     <SolidColorBrush x:Key="BadgeBronzeBorderBrush" Color="#C27849" />
     <SolidColorBrush x:Key="BadgeBronzeTextBrush" Color="#6B3719" />
-    <SolidColorBrush x:Key="BadgeSilverBackgroundBrush" Color="#E2E8F0" />
-    <SolidColorBrush x:Key="BadgeSilverBorderBrush" Color="#7C8FA8" />
+    <SolidColorBrush x:Key="BadgeSilverBackgroundBrush" Color="#F1F5F9" />
+    <SolidColorBrush x:Key="BadgeSilverBorderBrush" Color="#94A3B8" />
     <SolidColorBrush x:Key="BadgeSilverTextBrush" Color="#334155" />
     <LinearGradientBrush x:Key="BadgeRainbowBackgroundBrush" StartPoint="0,0" EndPoint="1,0">
         <GradientStop Color="#FECACA" Offset="0" />

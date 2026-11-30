@@ -417,7 +417,7 @@ public sealed class LocalizationViewTests(LocalizationApplicationFixture applica
                 Assert.Same(play, window.HistoryDetailGrid.DataContext);
                 Assert.Equal(width <= 1100 ? 1 : 0, Grid.GetRow(window.HistoryDetailPanel));
                 Assert.Equal(width <= 1100 ? 0 : 1, Grid.GetColumn(window.HistoryDetailPanel));
-                Assert.Same(window.FindResource("ScorebookDisplayNumberStyle"), window.HistoryScoreText.Style);
+                Assert.Same(window.FindResource("ScorebookEmphasisNumberStyle"), window.HistoryScoreText.Style);
                 Assert.Same(window.FindResource("TextPrimaryBrush"), window.HistoryScoreText.Foreground);
                 Assert.Same(window.FindResource("ScorebookNumberStyle"), window.HistoryExScoreText.Style);
                 var swatches = FindVisualChildren<System.Windows.Shapes.Rectangle>(window.HistoryJudgementBar).ToArray();
@@ -731,8 +731,8 @@ public sealed class LocalizationViewTests(LocalizationApplicationFixture applica
                 var displayNumberStyle = Assert.IsType<Style>(window.FindResource("ScorebookDisplayNumberStyle"));
                 Assert.Same(numberStyle, displayNumberStyle.BasedOn);
                 Assert.Same(window.FindResource("TextPrimaryBrush"), window.HomeLatestScore.Foreground);
-                Assert.Equal("Segoe UI Variable Display, Segoe UI, Yu Gothic UI", window.HomeLatestScore.FontFamily.Source);
-                Assert.Equal(FontWeights.Bold, window.HomeLatestScore.FontWeight);
+                Assert.Equal("Arial Black, Segoe UI", window.HomeLatestScore.FontFamily.Source);
+                Assert.Equal(FontWeights.Black, window.HomeLatestScore.FontWeight);
                 Assert.Equal(FontNumeralAlignment.Tabular, Typography.GetNumeralAlignment(window.HomeLatestScore));
                 var heroExValue = Assert.Single(FindVisualChildren<TextBlock>(window.HomeLatestScorePanel), item =>
                     ReferenceEquals(item.Style, numberStyle));
@@ -743,9 +743,12 @@ public sealed class LocalizationViewTests(LocalizationApplicationFixture applica
                 Assert.Equal(new CornerRadius(11), window.HomeClearLamp.CornerRadius);
                 Assert.Same(window.FindResource("ScoreGaugeFillBrush"), window.HomeScoreGauge.Foreground);
                 var rankColors = theme == UserSettings.LightTheme
-                    ? new[] { "#0369A1", "#BE185D", "#B91C1C", "#475569" }
-                    : new[] { "#46B9E9", "#F472B6", "#F26A78", "#94A3B8" };
-                foreach (var (rank, expected) in "BCDE".Zip(rankColors))
+                    ? new[] { "#BE185D", "#DC2626", "#857D00", "#2563EB", "#64748B" }
+                    : new[] { "#F472B6", "#F87171", "#E0E645", "#60A5FA", "#94A3B8" };
+                Assert.Same(window.FindResource("RankAAATextBrush"), window.HomeLatestRank.Foreground);
+                var rankOutline = Assert.IsType<System.Windows.Media.Effects.DropShadowEffect>(window.HomeLatestRank.Effect);
+                Assert.Equal(theme == UserSettings.LightTheme ? 0.75 : 0d, rankOutline.Opacity);
+                foreach (var (rank, expected) in "ABCDE".Zip(rankColors))
                 {
                     var brush = Assert.IsType<SolidColorBrush>(window.FindResource($"Rank{rank}TextBrush"));
                     Assert.Equal(ColorConverter.ConvertFromString(expected), brush.Color);
@@ -2214,8 +2217,8 @@ public sealed class LocalizationViewTests(LocalizationApplicationFixture applica
                     Assert.Equal(30, window.ChartDetailExValue.FontSize);
                     foreach (var value in new[] { window.ChartDetailScoreValue, window.ChartDetailExValue })
                     {
-                        Assert.Equal("Segoe UI Variable Display, Segoe UI, Yu Gothic UI", value.FontFamily.Source);
-                        Assert.Equal(FontWeights.Bold, value.FontWeight);
+                        Assert.Equal("Arial Black, Segoe UI", value.FontFamily.Source);
+                        Assert.Equal(FontWeights.Black, value.FontWeight);
                         Assert.Equal(FontNumeralAlignment.Tabular, Typography.GetNumeralAlignment(value));
                         Assert.Same(primaryBrush, value.Foreground);
                     }
@@ -2525,16 +2528,18 @@ public sealed class LocalizationViewTests(LocalizationApplicationFixture applica
                          ("BadgeBronzeBackground", "#F7EBE3", "#36241E"),
                          ("BadgeBronzeBorder", "#C27849", "#C98A68"),
                          ("BadgeBronzeText", "#6B3719", "#EED0BE"),
-                         ("BadgeSilverBackground", "#E2E8F0", "#273545"),
-                         ("BadgeSilverBorder", "#7C8FA8", "#CBD5E1"),
+                         ("BadgeSilverBackground", "#F1F5F9", "#273545"),
+                         ("BadgeSilverBorder", "#94A3B8", "#CBD5E1"),
                          ("BadgeGoldBackground", "#FEF3C7", "#4C3911"),
-                         ("BadgeGoldBorder", "#EAB308", "#E5B83F"),
-                         ("BadgeGoldText", "#854D0E", "#FFE9A6"),
+                         ("BadgeGoldBorder", "#F59E0B", "#E5B83F"),
+                         ("BadgeGoldText", "#B45309", "#FFE9A6"),
                          ("BadgeCyanText", "#075985", "#B8ECFF"),
                          ("BadgePinkText", "#9D174D", "#FFD0E8"),
                          ("BadgeRedText", "#991B1B", "#FFD1D5"),
                          ("BadgeNeutralText", "#334155", "#D5DEE9"),
-                         ("RankUpperText", "#A16207", "#FACC15"),
+                         ("RankEBadgeBackground", "#E2E8F0", "#253246"),
+                         ("RankEBadgeBorder", "#94A3B8", "#66768A"),
+                         ("RankEBadgeText", "#475569", "#D5DEE9"),
                          ("BadgeRainbowBorder", "#A855F7", "#C084FC"),
                      })
             {
@@ -2667,6 +2672,15 @@ public sealed class LocalizationViewTests(LocalizationApplicationFixture applica
         }
     }
 
+    private static void AssertVerticalGradient(object resource, params (double Offset, string Hex)[] stops)
+    {
+        var brush = Assert.IsType<LinearGradientBrush>(resource);
+        Assert.Equal(new Point(0, 0), brush.StartPoint);
+        Assert.Equal(new Point(0, 1), brush.EndPoint);
+        Assert.Equal(stops.Select(stop => (stop.Offset, (Color)ColorConverter.ConvertFromString(stop.Hex))),
+            brush.GradientStops.Select(stop => (stop.Offset, stop.Color)));
+    }
+
     [Theory]
     [InlineData("ja", "色の見方", "フレアスキルカテゴリ")]
     [InlineData("en", "Color guide", "Flare Skill categories")]
@@ -2692,8 +2706,27 @@ public sealed class LocalizationViewTests(LocalizationApplicationFixture applica
                     Assert.Contains("CLASSIC (1st〜X3 VS 2ndMIX)", labels);
                     Assert.Contains("WHITE (2013〜A)", labels);
                     Assert.Contains("GOLD (A20〜WORLD)", labels);
-                    var upperRank = Assert.Single(FindVisualChildren<TextBlock>(legend), text => text.Text == "AAA–A-");
-                    Assert.Same(Application.Current.FindResource("BadgeGoldTextBrush"), upperRank.Foreground);
+                    var rankBadges = FindVisualChildren<Border>(legend)
+                        .Where(badge => Equals(badge.Style, Application.Current.FindResource("RankBadgeStyle"))).ToArray();
+                    Assert.Equal(new[] { "AAA", "AA+–AA-", "A+–A-", "B+–B-", "C+–C-", "D+–D", "E" },
+                        rankBadges.Select(badge => Assert.IsType<TextBlock>(badge.Child).Text));
+                    var rankBrushPrefixes = new[] { "BadgeGold", "BadgeSilver", "BadgePink", "BadgeRed", "BadgeYellow", "BadgeBlue", "RankEBadge" };
+                    for (var i = 0; i < rankBadges.Length; i++)
+                    {
+                        var prefix = rankBrushPrefixes[i];
+                        Assert.Same(Application.Current.FindResource($"{prefix}BackgroundBrush"), rankBadges[i].Background);
+                        Assert.Same(Application.Current.FindResource($"{prefix}BorderBrush"), rankBadges[i].BorderBrush);
+                        Assert.Same(Application.Current.FindResource($"{prefix}TextBrush"), Assert.IsType<TextBlock>(rankBadges[i].Child).Foreground);
+                    }
+                    var light = theme == UserSettings.LightTheme;
+                    AssertVerticalGradient(
+                        Application.Current.FindResource("RankAAATextBrush"),
+                        light ? new[] { (0d, "#FBBF24"), (0.55, "#F59E0B"), (1d, "#D97706") }
+                              : new[] { (0d, "#FEF08A"), (0.52, "#FACC15"), (1d, "#EAB308") });
+                    AssertVerticalGradient(
+                        Application.Current.FindResource("RankAATextBrush"),
+                        light ? new[] { (0d, "#A8BDD4"), (0.38, "#7790AD"), (0.72, "#465D78"), (1d, "#6983A1") }
+                              : new[] { (0d, "#FFFFFF"), (0.45, "#E2E8F0"), (0.8, "#94A3B8"), (1d, "#CBD5E1") });
                     var stages = new[] { "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "EX" };
                     var flareBadges = FindVisualChildren<Border>(legend)
                         .Where(badge => Equals(badge.Style, Application.Current.FindResource("FlareBadgeStyle"))).ToArray();
@@ -3063,6 +3096,9 @@ public sealed class LocalizationViewTests(LocalizationApplicationFixture applica
                 Assert.Same(Application.Current.FindResource("FlareRankWorldBrush"), window.FlareRankMain.Foreground);
                 Assert.Same(Application.Current.FindResource("FlareRankWorldBrush"), window.FlareRankSub.Foreground);
                 Assert.Same(Application.Current.FindResource("TextPrimaryBrush"), window.FlareTotal.Foreground);
+                Assert.All(new[] { window.FlareRankMain, window.FlareRankSub, window.FlareTotal },
+                    value => Assert.Equal(FontWeights.Black, value.FontWeight));
+                Assert.Equal(FontNumeralAlignment.Tabular, Typography.GetNumeralAlignment(window.FlareTotal));
                 var pointsToNext = FindBoundText(window.FlareSummary, nameof(window.ViewModel.FlarePointsToNextDisplay));
                 Assert.Same(window.FindResource("AccentPrimaryBrush"), pointsToNext.Foreground);
                 Assert.Same(window.FindResource("SurfacePrimaryBrush"), window.FlareSummary.Background);
@@ -3147,6 +3183,14 @@ public sealed class LocalizationViewTests(LocalizationApplicationFixture applica
                 Assert.Equal("+++", window.ViewModel.FlareRankSubDisplay);
                 Assert.Same(Application.Current.FindResource("FlareRankSunBrush"), window.FlareRankMain.Foreground);
                 Assert.Same(Application.Current.FindResource("FlareRankSunBrush"), window.FlareRankSub.Foreground);
+                database.ExecuteMasterSql("UPDATE charts SET level = 8;");
+                window.ViewModel.RefreshFlareSkill();
+                DrainDispatcher(window.Dispatcher);
+                Assert.Equal("SATURN", window.FlareRankMain.Text);
+                Assert.Equal("++", window.FlareRankSub.Text);
+                Assert.Same(window.FlareRankMain.Foreground, window.FlareRankSub.Foreground);
+                AssertVerticalGradient(window.FlareRankMain.Foreground,
+                    (0d, "#FFA8DD"), (0.5, "#C2457F"), (1d, "#562060"));
                 window.FlareDoubleButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 DrainDispatcher(window.Dispatcher);
                 Assert.Equal("0", window.ViewModel.FlareTotalDisplay);

@@ -240,11 +240,33 @@ for (const width of [1280, 768, 390]) {
         ))).toBe(true);
       }
       const inlineRankColors = {
-        light: { AAA: "rgb(161, 98, 7)", B: "rgb(3, 105, 161)", C: "rgb(190, 24, 93)", D: "rgb(185, 28, 28)", E: "rgb(71, 85, 105)" },
-        dark: { AAA: "rgb(250, 204, 21)", B: "rgb(70, 185, 233)", C: "rgb(244, 114, 182)", D: "rgb(242, 106, 120)", E: "rgb(148, 163, 184)" },
+        light: { A: "rgb(190, 24, 93)", B: "rgb(220, 38, 38)", C: "rgb(133, 125, 0)", D: "rgb(37, 99, 235)", E: "rgb(100, 116, 139)" },
+        dark: { A: "rgb(244, 114, 182)", B: "rgb(248, 113, 113)", C: "rgb(224, 230, 69)", D: "rgb(96, 165, 250)", E: "rgb(148, 163, 184)" },
       };
-      for (const [rank, color] of Object.entries(inlineRankColors[scheme])) {
-        await expect(rows.locator(`.rank-inline[data-value="${rank}"]`)).toHaveCSS("color", color);
+      const gradients = {
+        light: {
+          AAA: "linear-gradient(rgb(251, 191, 36) 0%, rgb(245, 158, 11) 55%, rgb(217, 119, 6) 100%)",
+          AA: "linear-gradient(rgb(168, 189, 212) 0%, rgb(119, 144, 173) 38%, rgb(70, 93, 120) 72%, rgb(105, 131, 161) 100%)",
+        },
+        dark: {
+          AAA: "linear-gradient(rgb(254, 240, 138) 0%, rgb(250, 204, 21) 52%, rgb(234, 179, 8) 100%)",
+          AA: "linear-gradient(rgb(255, 255, 255) 0%, rgb(226, 232, 240) 45%, rgb(148, 163, 184) 80%, rgb(203, 213, 225) 100%)",
+        },
+      };
+      for (const rank of ranks) {
+        const label = rows.locator(`.rank-inline[data-value="${rank}"]`);
+        await expect(label).toHaveText(rank);
+        await expect(label).toHaveCSS("border-top-width", "0px");
+        if (rank.startsWith("AA")) {
+          const group = rank === "AAA" ? "AAA" : "AA";
+          // Chromium may serialize the default vertical angle explicitly.
+          await expect.poll(async () => (await label.evaluate(element => getComputedStyle(element).backgroundImage))
+            .replace("180deg, ", "")).toBe(gradients[scheme][group]);
+          await expect(label).toHaveCSS("background-clip", "text");
+          await expect(label).toHaveCSS("filter", scheme === "light" ? /drop-shadow/ : "none");
+        } else {
+          await expect(label).toHaveCSS("color", inlineRankColors[scheme][rank[0] as "A" | "B" | "C" | "D" | "E"]);
+        }
       }
       await noOverflow(page);
 

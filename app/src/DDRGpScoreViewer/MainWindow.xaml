@@ -800,6 +800,8 @@
             <Setter Property="HorizontalAlignment" Value="Right" />
         </Style>
         <Style x:Key="FlareRankTextStyle" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="Arial Black, Segoe UI" />
+            <Setter Property="FontWeight" Value="Black" />
             <Setter Property="Foreground" Value="{DynamicResource FlareRankNoneBrush}" />
             <Style.Triggers>
                 <DataTrigger Binding="{Binding FlareRankMainDisplay}" Value="MERCURY"><Setter Property="Foreground" Value="{DynamicResource FlareRankMercuryBrush}" /></DataTrigger>
@@ -1337,7 +1339,7 @@
                                             <controls:HomeScoreWrapPanel x:Name="HomeLatestScoreAndDelta" Margin="0,12,0,0">
                                                 <StackPanel x:Name="HomeLatestScorePanel" VerticalAlignment="Bottom">
                                                     <WrapPanel>
-                                                        <TextBlock x:Name="HomeLatestScore" Text="{Binding ScoreDisplay}" Style="{StaticResource ScorebookDisplayNumberStyle}"
+                                                        <TextBlock x:Name="HomeLatestScore" Text="{Binding ScoreDisplay}" Style="{StaticResource ScorebookEmphasisNumberStyle}"
                                                                    Foreground="{DynamicResource TextPrimaryBrush}" FontSize="52"
                                                                    LineHeight="54" LineStackingStrategy="BlockLineHeight" />
                                                         <TextBlock x:Name="HomeLatestRank" Text="{Binding RankDisplay}" Tag="{Binding RankBadgeGroup}"
@@ -1860,7 +1862,7 @@
                                         <StackPanel>
                                             <TextBlock Text="{DynamicResource スコアの自己ベスト}" Style="{StaticResource ScorebookCaptionStyle}" TextWrapping="Wrap" />
                                             <WrapPanel Margin="0,4,0,0">
-                                                <TextBlock x:Name="ChartDetailScoreValue" Text="{Binding ChartDetailBestScoreDisplay}" Style="{StaticResource ScorebookDisplayNumberStyle}" FontSize="36" />
+                                                <TextBlock x:Name="ChartDetailScoreValue" Text="{Binding ChartDetailBestScoreDisplay}" Style="{StaticResource ScorebookEmphasisNumberStyle}" FontSize="36" />
                                                 <TextBlock Text="{Binding ChartDetailRankDisplay}" Tag="{Binding ChartDetailRankBadgeGroup}" Style="{StaticResource InlineRankStyle}" Visibility="{Binding ChartDetailRankBadgeVisibility}" FontSize="20" VerticalAlignment="Center" Margin="8,0,0,0" />
                                             </WrapPanel>
                                             <TextBlock Text="{Binding ChartDetailScoreBestAtDisplay}" Style="{StaticResource ScorebookSecondaryNumberStyle}" TextWrapping="Wrap" />
@@ -1869,7 +1871,7 @@
                                     <Border x:Name="ChartDetailExCard" Grid.Column="1" Style="{StaticResource CardStyle}" CornerRadius="12" Padding="12" Margin="0,0,8,0">
                                         <StackPanel>
                                             <TextBlock Text="{DynamicResource EX SCOREの自己ベスト}" Style="{StaticResource ScorebookCaptionStyle}" TextWrapping="Wrap" />
-                                            <TextBlock x:Name="ChartDetailExValue" Text="{Binding ChartDetailBestExScoreDisplay}" Style="{StaticResource ScorebookDisplayNumberStyle}"
+                                            <TextBlock x:Name="ChartDetailExValue" Text="{Binding ChartDetailBestExScoreDisplay}" Style="{StaticResource ScorebookEmphasisNumberStyle}"
                                                        FontSize="30" Margin="0,4,0,0" />
                                             <TextBlock Text="{Binding ChartDetailExScoreBestAtDisplay}" Style="{StaticResource ScorebookSecondaryNumberStyle}" TextWrapping="Wrap" />
                                             <WrapPanel Margin="0,6,0,0">
@@ -2179,7 +2181,7 @@
                                         </Grid>
                                         <WrapPanel x:Name="HistoryScoreRow" Margin="0,9,0,0">
                                             <TextBlock x:Name="HistoryScoreText" Text="{Binding ScoreDisplay}" FontSize="36"
-                                                       Style="{StaticResource ScorebookDisplayNumberStyle}" />
+                                                       Style="{StaticResource ScorebookEmphasisNumberStyle}" />
                                             <TextBlock Text="{Binding RankDisplay}" Tag="{Binding RankBadgeGroup}" Style="{StaticResource InlineRankStyle}"
                                                        VerticalAlignment="Center" FontSize="20" Margin="8,0,0,0"
                                                        Visibility="{Binding HasRank, Converter={StaticResource ChartBooleanVisibility}}" />
@@ -2282,9 +2284,9 @@
                                         <TextBlock Text="ランク" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" />
                                         <Viewbox Stretch="Uniform" StretchDirection="DownOnly" HorizontalAlignment="Left" Margin="0,3,0,0">
                                             <StackPanel Orientation="Horizontal">
-                                                <TextBlock x:Name="FlareRankMain" Text="{Binding FlareRankMainDisplay}" FontSize="42" FontWeight="ExtraBold"
+                                                <TextBlock x:Name="FlareRankMain" Text="{Binding FlareRankMainDisplay}" FontSize="42"
                                                            Style="{StaticResource FlareRankTextStyle}" />
-                                                <TextBlock x:Name="FlareRankSub" Text="{Binding FlareRankSubDisplay}" FontSize="24" FontWeight="ExtraBold"
+                                                <TextBlock x:Name="FlareRankSub" Text="{Binding FlareRankSubDisplay}" FontSize="24"
                                                            Style="{StaticResource FlareRankTextStyle}" VerticalAlignment="Top" Margin="5,4,0,0" />
                                             </StackPanel>
                                         </Viewbox>
@@ -2303,7 +2305,7 @@
                                     <Border Grid.Column="1" BorderBrush="{DynamicResource BorderDefaultBrush}" BorderThickness="1,0,0,0">
                                         <StackPanel VerticalAlignment="Center" Margin="14,0,12,0">
                                             <TextBlock Text="合計" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" />
-                                            <TextBlock x:Name="FlareTotal" Text="{Binding FlareTotalDisplay}" Style="{StaticResource ScorebookDisplayNumberStyle}"
+                                            <TextBlock x:Name="FlareTotal" Text="{Binding FlareTotalDisplay}" Style="{StaticResource ScorebookEmphasisNumberStyle}"
                                                        FontSize="36" Margin="0,4,0,0" />
                                         </StackPanel>
                                     </Border>

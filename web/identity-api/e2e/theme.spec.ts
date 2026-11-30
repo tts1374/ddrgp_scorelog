@@ -128,8 +128,8 @@ function specimenMarkup() {
       `<span class="difficulty-badge diff-${["bgn", "bas", "dif", "exp", "cha"][index]}">${label}</span>`))}
     ${group("判定", ["MARVELOUS", "PERFECT", "GREAT", "GOOD", "O.K.", "MISS"].map((label) =>
       `<span class="color-legend-item"><i class="judgement-swatch" data-value="${label}" aria-hidden="true"></i>${label}</span>`))}
-    ${group("RANK", ["AAA–A-", "B+–B-", "C+–C-", "D+–D", "E"].map((label, index) =>
-      badge("rank", ["AAA", "B+", "C+", "D+", "E"][index], label)))}
+    ${group("RANK", ["AAA", "AA+–AA-", "A+–A-", "B+–B-", "C+–C-", "D+–D", "E"].map((label, index) =>
+      badge("rank", ["AAA", "AA+", "A+", "B+", "C+", "D+", "E"][index], label)))}
     ${group("CLEAR", ["MFC", "PFC", "GFC", "FC", "CLEAR", "FAILED"].map((label) => badge("clear", label)))}
     ${group("FLARE", stages.map((stage) => badge("flare", stage)))}
     ${group("フレアスキルカテゴリ", categories.map((category, index) =>
@@ -207,7 +207,14 @@ for (const scheme of ["light", "dark"] as const) {
         const style = getComputedStyle(badge);
         return { label: badge.textContent, fill: style.backgroundColor, text: style.color };
       }));
-    expect(solidBadges).toHaveLength(10);
+    expect(solidBadges).toHaveLength(12);
+    const rankBadges = page.locator('.result-badge[data-kind="rank"]');
+    const rankFills = scheme === "light"
+      ? ["rgb(254, 243, 199)", "rgb(241, 245, 249)", "rgb(252, 231, 243)", "rgb(254, 226, 226)", "rgb(254, 249, 166)", "rgb(219, 234, 254)", "rgb(226, 232, 240)"]
+      : ["rgb(76, 57, 17)", "rgb(39, 53, 69)", "rgb(83, 27, 60)", "rgb(84, 27, 34)", "rgb(60, 65, 18)", "rgb(23, 58, 104)", "rgb(37, 50, 70)"];
+    for (const [index, fill] of rankFills.entries()) {
+      await expect(rankBadges.nth(index)).toHaveCSS("background-color", fill);
+    }
     for (const color of solidBadges) expect(contrast(color.text, color.fill), color.label ?? "").toBeGreaterThanOrEqual(4.5);
     const clearPills = page.locator('.result-badge[data-kind="clear"] > .clear-lamp');
     await expect(clearPills).toHaveCount(6);

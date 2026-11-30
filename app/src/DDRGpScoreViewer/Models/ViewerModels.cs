@@ -174,7 +174,9 @@ internal static class ResultBadgeColors
 {
     public static string RankGroup(string rank) => rank switch
     {
-        "AAA" or "AA+" or "AA" or "AA-" or "A+" or "A" or "A-" => "Upper",
+        "AAA" => "AAA",
+        "AA+" or "AA" or "AA-" => "AA",
+        "A+" or "A" or "A-" => "A",
         "B+" or "B" or "B-" => "B",
         "C+" or "C" or "C-" => "C",
         "D+" or "D" => "D",
