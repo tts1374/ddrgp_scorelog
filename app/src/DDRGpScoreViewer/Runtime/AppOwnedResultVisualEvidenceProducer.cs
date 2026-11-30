@@ -368,25 +368,40 @@ internal sealed class AppOwnedResultVisualEvidenceProducer
             return null;
         }
 
-        return score.Value switch
-        {
-            >= AaaRankBoundaryScore => "AAA",
-            >= AaPlusRankBoundaryScore => "AA+",
-            >= AaRankBoundaryScore => "AA",
-            >= 890_000 => "AA-",
-            >= 850_000 => "A+",
-            >= 800_000 => "A",
-            >= 790_000 => "A-",
-            >= 750_000 => "B+",
-            >= 700_000 => "B",
-            >= 690_000 => "B-",
-            >= 650_000 => "C+",
-            >= 600_000 => "C",
-            >= 590_000 => "C-",
-            >= 550_000 => "D+",
-            _ => "D",
-        };
+        return ScoreRankBoundaries.First(boundary => score.Value >= boundary.Score).Rank;
     }
+
+    internal static (string Rank, int Score)? NextScoreRank(int score)
+    {
+        foreach (var boundary in ScoreRankBoundaries.Reverse())
+        {
+            if (boundary.Score > score)
+            {
+                return boundary;
+            }
+        }
+
+        return null;
+    }
+
+    private static readonly (string Rank, int Score)[] ScoreRankBoundaries =
+    [
+        ("AAA", AaaRankBoundaryScore),
+        ("AA+", AaPlusRankBoundaryScore),
+        ("AA", AaRankBoundaryScore),
+        ("AA-", 890_000),
+        ("A+", 850_000),
+        ("A", 800_000),
+        ("A-", 790_000),
+        ("B+", 750_000),
+        ("B", 700_000),
+        ("B-", 690_000),
+        ("C+", 650_000),
+        ("C", 600_000),
+        ("C-", 590_000),
+        ("D+", 550_000),
+        ("D", 0),
+    ];
 
     internal static int? RankBoundaryScore(string? rank) =>
         rank?.Trim().ToUpperInvariant() switch

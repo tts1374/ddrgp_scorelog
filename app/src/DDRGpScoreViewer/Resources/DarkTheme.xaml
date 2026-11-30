@@ -70,9 +70,10 @@
     <LinearGradientBrush x:Key="NavigationBackgroundBrush" StartPoint="0,0" EndPoint="1,0.36">
         <GradientStop Color="#182438" Offset="0" /><GradientStop Color="#0F1520" Offset="0.62" /><GradientStop Color="#161A2A" Offset="1" />
     </LinearGradientBrush>
-    <LinearGradientBrush x:Key="FlareSummaryBackgroundBrush" StartPoint="0,0" EndPoint="1,0.36">
-        <GradientStop Color="#201F33" Offset="0" /><GradientStop Color="#141C2A" Offset="0.42" /><GradientStop Color="#1C2C45" Offset="1" />
-    </LinearGradientBrush>
+    <RadialGradientBrush x:Key="FlareSummaryBackgroundBrush" Center="0.12,0.5" GradientOrigin="0.12,0.5" RadiusX="0.48" RadiusY="3.5">
+        <GradientStop Color="#233F49" Offset="0" />
+        <GradientStop Color="{StaticResource SurfacePrimaryColor}" Offset="1" />
+    </RadialGradientBrush>
     <LinearGradientBrush x:Key="FlareRankNoneBrush" StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#DEDEDE" Offset="0" /><GradientStop Color="#7A7A7B" Offset="0.5" /><GradientStop Color="#393B3B" Offset="1" /></LinearGradientBrush>
     <LinearGradientBrush x:Key="FlareRankMercuryBrush" StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#60CCF4" Offset="0" /><GradientStop Color="#009EDC" Offset="0.5" /><GradientStop Color="#0079BB" Offset="1" /></LinearGradientBrush>
     <LinearGradientBrush x:Key="FlareRankVenusBrush" StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#FFCD01" Offset="0" /><GradientStop Color="#FFB500" Offset="0.5" /><GradientStop Color="#E36613" Offset="1" /></LinearGradientBrush>

@@ -588,7 +588,8 @@
     <sys:String x:Key="← プレー履歴に戻る">← 플레이 기록으로 돌아가기</sys:String>
     <sys:String x:Key="← ホームに戻る">← 홈으로 돌아가기</sys:String>
     <sys:String x:Key="最近のプレー">최근 플레이</sys:String>
-    <sys:String x:Key="AAA {0:N0} 到達（+{1:N0}）">AAA {0:N0} 달성 (+{1:N0})</sys:String>
-    <sys:String x:Key="AAA {0:N0} まであと {1:N0}">AAA {0:N0}까지 {1:N0}점</sys:String>
     <sys:String x:Key="開発者向け操作">개발자 작업</sys:String>
+    <sys:String x:Key="次はクリア">다음은 클리어</sys:String>
+    <sys:String x:Key="AAA到達">AAA 달성</sys:String>
+    <sys:String x:Key="{}{0} {1:N0} まであと {2:N0}">{0} {1:N0}까지 {2:N0}점</sys:String>
 </ResourceDictionary>

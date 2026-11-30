@@ -792,7 +792,8 @@ public sealed class LocalizationViewTests(LocalizationApplicationFixture applica
                 }
                 Assert.Equal(latestScore, window.HomeScoreGauge.Value);
                 Assert.Equal(1_000_000, window.HomeScoreGauge.Maximum);
-                Assert.Contains((latestScore - 990_000).ToString("N0"), window.ViewModel.HomeLatestPlay.AaaTargetDisplay);
+                Assert.Equal(Localization.Get("AAA到達"), window.ViewModel.HomeLatestPlay.ScoreGoalDisplay);
+                Assert.False(window.ViewModel.HomeLatestPlay.HasScoreGoal);
                 Assert.Equal(5, window.ViewModel.HomeRecentPlays.Count);
                 Assert.Equal(5, window.ViewModel.HomeBestUpdates.Count);
                 var lists = FindVisualChildren<ItemsControl>(window.HomeListsGrid).ToArray();
@@ -3101,7 +3102,7 @@ public sealed class LocalizationViewTests(LocalizationApplicationFixture applica
                 Assert.Equal(FontNumeralAlignment.Tabular, Typography.GetNumeralAlignment(window.FlareTotal));
                 var pointsToNext = FindBoundText(window.FlareSummary, nameof(window.ViewModel.FlarePointsToNextDisplay));
                 Assert.Same(window.FindResource("AccentPrimaryBrush"), pointsToNext.Foreground);
-                Assert.Same(window.FindResource("SurfacePrimaryBrush"), window.FlareSummary.Background);
+                Assert.Same(window.FindResource("FlareSummaryBackgroundBrush"), window.FlareSummary.Background);
                 Assert.Equal(FontNumeralAlignment.Tabular, Typography.GetNumeralAlignment(window.FlareTotal));
                 Assert.Same(Application.Current.FindResource("TextSecondaryBrush"), window.FlareCalculationNotes.Foreground);
                 Assert.Equal(Localization.Get("次のランクまでの進み具合"),
