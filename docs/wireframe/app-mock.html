@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>GP Score Log — Gemini Zero-Base Concept v2</title>
+<title>GP Score Log — Gemini Zero-Base Concept v3</title>
 <style>
 *, *::before, *::after { box-sizing: border-box; }
 html, body {
@@ -51,6 +51,8 @@ button, select { cursor: pointer; }
   --text: #f1f5f9;
   --text-2: #94a3b8;
   --text-3: #94a3b8;
+  --flare-hero-label: #cbd5e1;
+  --flare-hero-sub: #b8c7d9;
   --accent: #60a5fa;
   --accent-solid: #3b82f6;
   --accent-soft: rgba(96, 165, 250, .14);
@@ -79,19 +81,19 @@ button, select { cursor: pointer; }
   --flare-white: #b9c9d1;
   --flare-gold: #ecbf2f;
 
-  /* Result badges (DDR WORLD faithful, Dark calibrated) */
-  --b-gold-bg: #4c3911; --b-gold-bd: #e5b83f; --b-gold-fg: #ffe9a6;
-  --b-yellow-bg: #3c4112; --b-yellow-bd: #e0e645; --b-yellow-fg: #f2f78a;
+  /* Result badges (v3: clearer hue separation for AAA vs C, A vs B, AA vs E) */
+  --b-gold-bg: linear-gradient(135deg, #69480b 0%, #422b06 100%); --b-gold-bd: #f5b82e; --b-gold-fg: #ffebb3;
+  --b-yellow-bg: #2e3810; --b-yellow-bd: #c6dc28; --b-yellow-fg: #eef78c;
   --b-cyan-bg: #123e52; --b-cyan-bd: #46b9e9; --b-cyan-fg: #b8ecff;
   --b-green-bg: #153f2a; --b-green-bd: #4ad17a; --b-green-fg: #b9f5cd;
   --b-blue-bg: #173a68; --b-blue-bd: #65a8ff; --b-blue-fg: #c7e0ff;
   --b-orange-bg: #5e2405; --b-orange-bd: #ff8c24; --b-orange-fg: #ffe0b2;
   --b-purple-bg: #3b2a59; --b-purple-bd: #b48af5; --b-purple-fg: #e4d4ff;
   --b-bronze-bg: #36241e; --b-bronze-bd: #c98a68; --b-bronze-fg: #eed0be;
-  --b-silver-bg: #273545; --b-silver-bd: #cbd5e1; --b-silver-fg: #f1f5f9;
-  --b-red-bg: #541b22; --b-red-bd: #f26a78; --b-red-fg: #ffd1d5;
-  --b-pink-bg: #531b3c; --b-pink-bd: #e06aae; --b-pink-fg: #ffd0e8;
-  --b-slate-bg: #253246; --b-slate-bd: #66768a; --b-slate-fg: #d5dee9;
+  --b-silver-bg: linear-gradient(135deg, #33465c 0%, #233040 100%); --b-silver-bd: #dde7f2; --b-silver-fg: #f8fafc;
+  --b-red-bg: #541d17; --b-red-bd: #ff6b57; --b-red-fg: #ffd5cf;
+  --b-pink-bg: #4d1545; --b-pink-bd: #ec5bc8; --b-pink-fg: #ffd6f5;
+  --b-slate-bg: #1e2736; --b-slate-bd: #55657a; --b-slate-fg: #a3b1c2;
   --b-ex-bg: linear-gradient(90deg, #68252d 0%, #5a4310 25%, #153f2a 50%, #123e52 75%, #3b2a59 100%);
   --b-ex-bd: #c084fc; --b-ex-fg: #f0e9ff;
 
@@ -129,6 +131,8 @@ button, select { cursor: pointer; }
   --text: #0f172a;
   --text-2: #475569;
   --text-3: #64748b;
+  --flare-hero-label: #475569;
+  --flare-hero-sub: #475569;
   --accent: #2563eb;
   --accent-solid: #2563eb;
   --accent-soft: rgba(37, 99, 235, .10);
@@ -155,18 +159,19 @@ button, select { cursor: pointer; }
   --flare-white: #96b3c4;
   --flare-gold: #d9a31e;
 
-  --b-gold-bg: #fef3c7; --b-gold-bd: #eab308; --b-gold-fg: #854d0e;
-  --b-yellow-bg: #fef9a6; --b-yellow-bd: #ada21a; --b-yellow-fg: #524600;
+  /* Result badges (v3 Light calibrated: rich gold vs lemon C, cool platinum AA vs muted neutral E, magenta A vs coral-red B) */
+  --b-gold-bg: linear-gradient(135deg, #fef3c7 0%, #fde08d 100%); --b-gold-bd: #d97706; --b-gold-fg: #854108;
+  --b-yellow-bg: #f6fbc2; --b-yellow-bd: #94a30f; --b-yellow-fg: #495200;
   --b-cyan-bg: #e0f2fe; --b-cyan-bd: #38bdf8; --b-cyan-fg: #075985;
   --b-green-bg: #dcfce7; --b-green-bd: #22c55e; --b-green-fg: #166534;
   --b-blue-bg: #dbeafe; --b-blue-bd: #2563eb; --b-blue-fg: #1e3a8a;
   --b-orange-bg: #ffedd5; --b-orange-bd: #f97316; --b-orange-fg: #9a3412;
   --b-purple-bg: #ede9fe; --b-purple-bd: #8b5cf6; --b-purple-fg: #5b21b6;
   --b-bronze-bg: #f7ebe3; --b-bronze-bd: #c27849; --b-bronze-fg: #6b3719;
-  --b-silver-bg: #e2e8f0; --b-silver-bd: #7c8fa8; --b-silver-fg: #334155;
-  --b-red-bg: #fee2e2; --b-red-bd: #ef4444; --b-red-fg: #991b1b;
-  --b-pink-bg: #fce7f3; --b-pink-bd: #f472b6; --b-pink-fg: #9d174d;
-  --b-slate-bg: #f1f5f9; --b-slate-bd: #94a3b8; --b-slate-fg: #334155;
+  --b-silver-bg: linear-gradient(135deg, #ffffff 0%, #e2ebf5 55%, #d3e0ee 100%); --b-silver-bd: #6482a3; --b-silver-fg: #1e3a5f;
+  --b-red-bg: #fee6e2; --b-red-bd: #e54835; --b-red-fg: #9e2415;
+  --b-pink-bg: #fdf2fa; --b-pink-bd: #db27a7; --b-pink-fg: #9d1777;
+  --b-slate-bg: #eef0f3; --b-slate-bd: #cbd5e1; --b-slate-fg: #556275;
   --b-ex-bg: linear-gradient(90deg, #fecaca 0%, #fef3c7 25%, #dcfce7 50%, #e0f2fe 75%, #f3e8ff 100%);
   --b-ex-bd: #a855f7; --b-ex-fg: #0f172a;
 
@@ -304,21 +309,41 @@ button, select { cursor: pointer; }
 .diff-bar.exp { background: var(--diff-exp); }
 .diff-bar.cha { background: var(--diff-cha); }
 
-/* ===== Refined 3-Axis Evaluation (Instead of 3 Identical Boxes!) ===== */
-/* 1. RANK: Borderless bold typography paired directly beside Score (DDR Official 5 color groups from ViewerModels.cs) */
+/* ===== Refined 3-Axis Evaluation ===== */
+/* 1. RANK: Borderless bold typography paired directly beside Score (DDR WORLD 7 color groups) */
 .rank-inline {
+  display: inline-block;
   font-weight: 900; letter-spacing: -.03em; line-height: 1;
 }
-.rank-upper { color: #facc15; }
-.rank-b { color: #46b9e9; }
-.rank-c { color: #f472b6; }
-.rank-d { color: #f26a78; }
+.rank-aaa {
+  background: linear-gradient(180deg, #fff3b0 0%, #fbbf24 48%, #d97706 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent;
+}
+.rank-aa {
+  background: linear-gradient(180deg, #ffffff 0%, #e2ebf5 45%, #94a9c2 80%, #cbd9e8 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent;
+}
+.rank-a { color: #f472d0; }
+.rank-b { color: #ff7a66; }
+.rank-c { color: #d4e157; }
+.rank-d { color: #60a5fa; }
 .rank-e { color: #94a3b8; }
-.app-shell.light .rank-upper { color: #a16207; }
-.app-shell.light .rank-b { color: #0369a1; }
-.app-shell.light .rank-c { color: #be185d; }
-.app-shell.light .rank-d { color: #b91c1c; }
-.app-shell.light .rank-e { color: #475569; }
+
+.app-shell.light .rank-aaa {
+  background: linear-gradient(180deg, #f59e0b 0%, #d97706 55%, #b45309 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 1px 0 rgba(120, 53, 15, .18));
+}
+.app-shell.light .rank-aa {
+  background: linear-gradient(180deg, #9bb4cf 0%, #637f9e 40%, #39516d 74%, #5d7896 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 1px 0 rgba(15, 23, 42, .14));
+}
+.app-shell.light .rank-a { color: #be188d; }
+.app-shell.light .rank-b { color: #d93826; }
+.app-shell.light .rank-c { color: #768200; }
+.app-shell.light .rank-d { color: #2563eb; }
+.app-shell.light .rank-e { color: #64748b; }
 
 /* Color Palette Popover / Reference Modal */
 .palette-overlay {
@@ -327,11 +352,11 @@ button, select { cursor: pointer; }
   display: flex; align-items: center; justify-content: center; padding: 20px;
 }
 .palette-modal {
-  width: min(1040px, 100%); max-height: calc(100vh - 48px); overflow-y: auto;
+  width: min(1080px, 100%); max-height: calc(100vh - 48px); overflow-y: auto;
   background: var(--surface); color: var(--text);
   border: 1px solid var(--border-strong); border-radius: 14px;
   padding: 20px 24px; box-shadow: 0 24px 64px rgba(0,0,0,.45);
-  display: flex; flex-direction: column; gap: 18px;
+  display: flex; flex-direction: column; gap: 16px;
 }
 .palette-section {
   border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px;
@@ -347,12 +372,30 @@ button, select { cursor: pointer; }
 .palette-chip .chip-meta { font-size: 10px; color: var(--text-2); text-align: center; line-height: 1.25; }
 .palette-chip .chip-tip {
   display: none; position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%);
-  z-index: 20; width: 196px; padding: 7px 9px; border-radius: 7px;
+  z-index: 20; width: 224px; padding: 7px 9px; border-radius: 7px;
   background: #0f172a; color: #f8fafc; border: 1px solid #334155;
   font-size: 11px; line-height: 1.45; box-shadow: 0 10px 24px rgba(0,0,0,.4); pointer-events: none;
 }
 .palette-chip:hover .chip-tip { display: block; }
 .swatch-mini { display: inline-block; width: 10px; height: 10px; border-radius: 3px; vertical-align: -1px; margin-right: 4px; border: 1px solid rgba(255,255,255,.25); }
+
+.legend-box {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+  padding: 12px 14px; display: flex; flex-direction: column; gap: 8px;
+}
+.legend-line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.legend-label { font-size: 11px; font-weight: 700; color: var(--text-2); min-width: 58px; }
+
+.flare-preview-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 8px;
+}
+.flare-preview-card {
+  border: 1px solid var(--border); border-radius: 9px; padding: 9px 11px;
+  text-align: left; display: flex; flex-direction: column; gap: 3px;
+  transition: transform .1s, border-color .1s;
+}
+.flare-preview-card:hover { border-color: var(--accent); transform: translateY(-1px); }
+.flare-preview-card[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 
 /* 2. CLEAR: DDR Clear Lamp pill (subtle neutral surface + glowing lamp dot) */
 .clear-lamp {
@@ -369,7 +412,7 @@ button, select { cursor: pointer; }
 .lamp-clear { background: var(--lamp-clear); }
 .lamp-failed { background: var(--lamp-failed); }
 
-/* 3. FLARE: Official DDR Flare Badge */
+/* 3. FLARE & RANK Badge */
 .badge {
   display: inline-flex; align-items: center; justify-content: center;
   padding: 2px 8px; min-height: 22px; border-radius: 5px;
@@ -387,6 +430,7 @@ button, select { cursor: pointer; }
 .badge.silver { background: var(--b-silver-bg); border-color: var(--b-silver-bd); color: var(--b-silver-fg); }
 .badge.red { background: var(--b-red-bg); border-color: var(--b-red-bd); color: var(--b-red-fg); }
 .badge.pink { background: var(--b-pink-bg); border-color: var(--b-pink-bd); color: var(--b-pink-fg); }
+.badge.slate { background: var(--b-slate-bg); border-color: var(--b-slate-bd); color: var(--b-slate-fg); }
 .badge.ex { background: var(--b-ex-bg); border-color: var(--b-ex-bd); color: var(--b-ex-fg); }
 
 .delta-pill {
@@ -413,7 +457,6 @@ button, select { cursor: pointer; }
 .score-meter-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--accent-solid), var(--up)); }
 .score-meter-mark { position: absolute; top: -4px; width: 2px; height: 15px; background: #f59e0b; border-radius: 2px; }
 
-/* Today's Session: Vertical Key-Value rows so 5-6 digit Notes & 4-digit kcal NEVER overflow! */
 .session-card { display: flex; flex-direction: column; justify-content: space-between; gap: 10px; }
 .session-rows { display: flex; flex-direction: column; gap: 6px; }
 .session-row {
@@ -445,7 +488,6 @@ button, select { cursor: pointer; }
 
 .attainment-bar { display: flex; height: 8px; border-radius: 99px; overflow: hidden; background: var(--surface-2); gap: 2px; }
 
-/* Fixed-layout table so long official titles NEVER push right columns off-screen! */
 .table-wrap { flex: 1; min-height: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: auto; }
 table.g-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; table-layout: fixed; }
 table.g-table th {
@@ -471,16 +513,33 @@ table.g-table tbody tr.selected { background: var(--accent-soft); }
 .app-shell.narrow .split-view { grid-template-columns: 1fr; grid-template-rows: 1.2fr 1fr; }
 .j-dot { width: 8px; height: 8px; border-radius: 3px; display: inline-block; margin-right: 7px; }
 
-/* ===== Screen 5: Flare Skill ===== */
+/* ===== Screen 5: Flare Skill (v3: All 11 Ranks + High-Contrast Hero Labels) ===== */
 .flare-hero {
   display: grid; grid-template-columns: 1.15fr .85fr 1.35fr; gap: 22px; align-items: center;
-  background: radial-gradient(circle at 12% 50%, rgba(106, 220, 213, .18), transparent 48%), var(--surface);
+  background: var(--surface);
 }
+.flare-hero .label-xs { color: var(--flare-hero-label); }
+.flare-hero .muted { color: var(--flare-hero-sub); }
+.flare-hero .flare-planet-jp { font-size: 12.5px; font-weight: 600; color: var(--flare-hero-sub); margin-top: 3px; }
+.flare-hero .flare-next-meta { font-size: 11.5px; font-weight: 600; color: var(--flare-hero-sub); }
 .flare-rank-title {
-  font-size: 42px; font-weight: 900; line-height: 1; letter-spacing: -.04em;
-  background: linear-gradient(180deg, #cefff9 0%, #6adcd5 50%, #41cdae 100%);
+  display: inline-block;
+  font-size: 40px; font-weight: 900; line-height: 1.05; letter-spacing: -.04em;
   -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent;
 }
+.app-shell.light .flare-rank-title {
+  filter: drop-shadow(0 1px 0 rgba(15, 23, 42, .16));
+}
+.flare-rank-strip {
+  display: flex; align-items: center; gap: 5px; flex-wrap: wrap;
+}
+.flare-rank-pill {
+  border: 1px solid var(--border); background: var(--surface); color: var(--text-2);
+  border-radius: 6px; padding: 3px 8px; font-size: 11px; font-weight: 700;
+}
+.flare-rank-pill:hover { border-color: var(--accent); color: var(--text); }
+.flare-rank-pill[aria-pressed="true"] { background: var(--accent-solid); border-color: var(--accent-solid); color: #fff; }
+
 .flare-grid-3 { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 .flare-panel {
   background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
@@ -519,13 +578,28 @@ table.g-table tbody tr.selected { background: var(--accent-soft); }
 <header class="showcase-bar">
   <div class="showcase-title">
     <h1>GP Score Log — Gemini Zero-Base Concept</h1>
-    <span class="showcase-pill">v2 · 6点の指摘反映済み</span>
+    <span class="showcase-pill">v3 · 配色識別性＆全11フレアランク背景対応</span>
     <a href="web-mock.html" style="text-decoration:none;font-size:12px;font-weight:700;color:#e2e8f0;padding:4px 10px;border-radius:6px;border:1px solid #30363d;background:#161b22">Web モックを見る →</a>
   </div>
   <div class="showcase-controls">
+    <label>フレアランク
+      <select id="g-flare-rank">
+        <option value="NONE">NONE（なし）</option>
+        <option value="MERCURY">MERCURY（水星）</option>
+        <option value="VENUS">VENUS（金星）</option>
+        <option value="EARTH">EARTH（地球）</option>
+        <option value="MARS">MARS（火星）</option>
+        <option value="JUPITER">JUPITER（木星）</option>
+        <option value="SATURN">SATURN（土星）</option>
+        <option value="URANUS" selected>URANUS（天王星）</option>
+        <option value="NEPTUNE">NEPTUNE（海王星）</option>
+        <option value="SUN">SUN（太陽）</option>
+        <option value="WORLD">WORLD（世界）</option>
+      </select>
+    </label>
     <label>ストレス確認
       <select id="g-stress">
-        <option value="stress">実在する最長公式曲名 ＋ 6桁ノーツ（推奨確認）</option>
+        <option value="stress">実在する最長公式曲名 ＋ 6桁ノーツ</option>
         <option value="normal">通常曲名 ＋ 5桁ノーツ</option>
       </select>
     </label>
@@ -554,7 +628,7 @@ table.g-table tbody tr.selected { background: var(--accent-soft); }
 
 <div class="stage">
   <div class="concept-strip">
-    <div><strong>v2 改善点：</strong>①遷移元に応じた戻り先（ホーム→詳細なら「← ホームに戻る」） ②専門用語廃止 ③5〜6桁ノーツ対応の縦並びセッション欄 ④スコア＋RANK一体・CLEARランプ・FLAREの3軸差別化 ⑤公式最長曲名（54文字／全角30文字）での崩れ防止</div>
+    <div><strong>v3 改善点：</strong>①フレアスキル背景を全11ランク対応（ダーク補助ラベルのコントラスト向上／ライト <code>VENUS+</code> 等の文字エッジ強化） ②RANK配色の識別性改善（<code>AAA</code>金グラデ vs <code>C</code>レモン黄、ライト<code>AA</code>クールシルバー vs <code>E</code>ニュートラル灰、<code>A</code>マゼンタ vs <code>B</code>朱赤） ③色見本モーダルに「色の見方」共通スタイル＆全11ランク背景プレビューを追加</div>
   </div>
   <div id="mount"></div>
 </div>
@@ -563,20 +637,21 @@ table.g-table tbody tr.selected { background: var(--accent-soft); }
 'use strict';
 
 const state = {
-  screen: 'home',
-  stress: 'stress', // default ON so the user can immediately verify long official titles + 6-digit notes!
+  screen: 'flare',
+  stress: 'stress',
   theme: 'dark',
   size: 'wide',
   mon: 'ok',
   style: 'SP',
+  flareRank: 'URANUS',
   bestMode: 'level',
   bestLevel: 14,
   bestVersion: 'DDR A20',
   bestGoal: 'AAA',
   query: '',
   selectedChart: 0,
-  detailOrigin: 'bests', // 'home' | 'bests' | 'history'
-  historyOrigin: null,   // 'home' | null
+  detailOrigin: 'bests',
+  historyOrigin: null,
   selectedHistory: 0,
   graphMode: 'all',
   autoStart: true,
@@ -584,6 +659,114 @@ const state = {
   showPalette: false,
   toast: '',
 };
+
+/* ===== All 11 Flare Skill Rank Themes (PR #307 calibrated for Dark & Light) ===== */
+const FLARE_RANK_THEMES = [
+  {
+    id: 'NONE', label: 'NONE', plus: '', jp: 'なし', score: 0,
+    nextName: 'NONE +', nextScore: 500, remain: 500, pct: 0, range: '0〜',
+    darkBg: 'linear-gradient(100deg, rgba(148,163,184,.16) 0%, rgba(100,116,139,.05) 36%, transparent 62%), var(--surface)',
+    lightBg: 'linear-gradient(100deg, rgba(148,163,184,.18) 0%, rgba(203,213,225,.08) 36%, transparent 62%), var(--surface)',
+    darkTextGrad: 'linear-gradient(180deg, #e2e8f0 0%, #94a3b8 55%, #64748b 100%)',
+    lightTextGrad: 'linear-gradient(180deg, #748091 0%, #4b5563 55%, #334155 100%)',
+    barGrad: 'linear-gradient(90deg, #64748b, #94a3b8)',
+  },
+  {
+    id: 'MERCURY', label: 'MERCURY', plus: '+', jp: '水星', score: 3192,
+    nextName: 'MERCURY ++', nextScore: 4000, remain: 808, pct: 60, range: '2,000〜',
+    darkBg: 'linear-gradient(100deg, rgba(0,158,220,.26) 0%, rgba(0,121,187,.09) 36%, transparent 64%), var(--surface)',
+    lightBg: 'linear-gradient(100deg, rgba(56,189,248,.18) 0%, rgba(186,230,253,.10) 36%, transparent 64%), var(--surface)',
+    darkTextGrad: 'linear-gradient(180deg, #7dd8fa 0%, #1cb0eb 52%, #007ec4 100%)',
+    lightTextGrad: 'linear-gradient(180deg, #0ea5e9 0%, #0284c7 52%, #0369a1 100%)',
+    barGrad: 'linear-gradient(90deg, #0284c7, #38bdf8)',
+  },
+  {
+    id: 'VENUS', label: 'VENUS', plus: '+', jp: '金星', score: 7448,
+    nextName: 'VENUS ++', nextScore: 8000, remain: 552, pct: 72, range: '6,000〜',
+    darkBg: 'linear-gradient(100deg, rgba(245,166,18,.26) 0%, rgba(227,102,19,.09) 36%, transparent 64%), var(--surface)',
+    lightBg: 'linear-gradient(100deg, rgba(251,191,36,.18) 0%, rgba(254,243,199,.12) 36%, transparent 64%), var(--surface)',
+    darkTextGrad: 'linear-gradient(180deg, #ffe066 0%, #ffb500 52%, #e36613 100%)',
+    /* Light VENUS: darkened toward rich amber for crisp edge contrast on pale yellow tint */
+    lightTextGrad: 'linear-gradient(180deg, #e09100 0%, #c77200 52%, #9c4706 100%)',
+    barGrad: 'linear-gradient(90deg, #d97706, #f59e0b)',
+  },
+  {
+    id: 'EARTH', label: 'EARTH', plus: '+', jp: '地球', score: 12768,
+    nextName: 'EARTH ++', nextScore: 13000, remain: 232, pct: 92, range: '10,000〜',
+    darkBg: 'linear-gradient(100deg, rgba(0,195,134,.25) 0%, rgba(0,109,116,.10) 36%, transparent 64%), var(--surface)',
+    lightBg: 'linear-gradient(100deg, rgba(16,185,129,.17) 0%, rgba(209,250,229,.10) 36%, transparent 64%), var(--surface)',
+    darkTextGrad: 'linear-gradient(180deg, #4df0bd 0%, #00c386 52%, #007d85 100%)',
+    lightTextGrad: 'linear-gradient(180deg, #10b981 0%, #059669 52%, #046c6a 100%)',
+    barGrad: 'linear-gradient(90deg, #059669, #10b981)',
+  },
+  {
+    id: 'MARS', label: 'MARS', plus: '++', jp: '火星', score: 20216,
+    nextName: 'MARS +++', nextScore: 22000, remain: 1784, pct: 41, range: '16,000〜',
+    darkBg: 'linear-gradient(100deg, rgba(255,56,0,.24) 0%, rgba(160,21,0,.09) 36%, transparent 64%), var(--surface)',
+    lightBg: 'linear-gradient(100deg, rgba(248,113,113,.17) 0%, rgba(254,226,226,.10) 36%, transparent 64%), var(--surface)',
+    darkTextGrad: 'linear-gradient(180deg, #ff9aa8 0%, #ff4719 52%, #b91c1c 100%)',
+    lightTextGrad: 'linear-gradient(180deg, #ef4444 0%, #dc2626 52%, #991b1b 100%)',
+    barGrad: 'linear-gradient(90deg, #dc2626, #f97316)',
+  },
+  {
+    id: 'JUPITER', label: 'JUPITER', plus: '+', jp: '木星', score: 27450,
+    nextName: 'JUPITER ++', nextScore: 29000, remain: 1550, pct: 55, range: '24,000〜',
+    darkBg: 'linear-gradient(100deg, rgba(215,181,141,.24) 0%, rgba(171,84,11,.10) 36%, transparent 64%), var(--surface)',
+    lightBg: 'linear-gradient(100deg, rgba(217,155,95,.18) 0%, rgba(254,240,224,.12) 36%, transparent 64%), var(--surface)',
+    darkTextGrad: 'linear-gradient(180deg, #ffe0cb 0%, #e0b484 52%, #b55a10 100%)',
+    lightTextGrad: 'linear-gradient(180deg, #c27834 0%, #9e5314 52%, #783a08 100%)',
+    barGrad: 'linear-gradient(90deg, #b45309, #d99b5f)',
+  },
+  {
+    id: 'SATURN', label: 'SATURN', plus: '+', jp: '土星', score: 38240,
+    nextName: 'SATURN ++', nextScore: 39500, remain: 1260, pct: 68, range: '34,000〜',
+    darkBg: 'linear-gradient(100deg, rgba(194,69,127,.26) 0%, rgba(86,32,96,.12) 36%, transparent 64%), var(--surface)',
+    lightBg: 'linear-gradient(100deg, rgba(219,39,119,.15) 0%, rgba(243,232,255,.12) 36%, transparent 64%), var(--surface)',
+    darkTextGrad: 'linear-gradient(180deg, #ffb3e2 0%, #d95796 52%, #7e2d8a 100%)',
+    lightTextGrad: 'linear-gradient(180deg, #d63384 0%, #a8286b 52%, #641e6b 100%)',
+    barGrad: 'linear-gradient(90deg, #9d174d, #db2777)',
+  },
+  {
+    id: 'URANUS', label: 'URANUS', plus: '+', jp: '天王星', score: 48970,
+    nextName: 'URANUS ++', nextScore: 52500, remain: 3530, pct: 62, range: '45,000〜',
+    darkBg: 'linear-gradient(100deg, rgba(106,220,213,.24) 0%, rgba(65,205,174,.09) 36%, transparent 64%), var(--surface)',
+    lightBg: 'linear-gradient(100deg, rgba(45,212,191,.18) 0%, rgba(204,251,241,.12) 36%, transparent 64%), var(--surface)',
+    darkTextGrad: 'linear-gradient(180deg, #cefff9 0%, #6adcd5 52%, #31b89a 100%)',
+    lightTextGrad: 'linear-gradient(180deg, #14b8a6 0%, #0d7d74 52%, #0f5f59 100%)',
+    barGrad: 'linear-gradient(90deg, #0d9488, #2dd4bf)',
+  },
+  {
+    id: 'NEPTUNE', label: 'NEPTUNE', plus: '+', jp: '海王星', score: 65120,
+    nextName: 'NEPTUNE ++', nextScore: 67500, remain: 2380, pct: 64, range: '60,000〜',
+    darkBg: 'linear-gradient(100deg, rgba(79,107,219,.28) 0%, rgba(53,53,108,.12) 36%, transparent 64%), var(--surface)',
+    lightBg: 'linear-gradient(100deg, rgba(79,70,229,.15) 0%, rgba(224,231,255,.14) 36%, transparent 64%), var(--surface)',
+    darkTextGrad: 'linear-gradient(180deg, #c7d6f7 0%, #6682e8 52%, #3c4db8 100%)',
+    lightTextGrad: 'linear-gradient(180deg, #4f46e5 0%, #3730a3 52%, #292578 100%)',
+    barGrad: 'linear-gradient(90deg, #3730a3, #6366f1)',
+  },
+  {
+    id: 'SUN', label: 'SUN', plus: '+', jp: '太陽', score: 80420,
+    nextName: 'SUN ++', nextScore: 82500, remain: 2080, pct: 71, range: '75,000〜',
+    darkBg: 'linear-gradient(100deg, rgba(255,140,0,.27) 0%, rgba(255,31,0,.10) 36%, transparent 64%), var(--surface)',
+    lightBg: 'linear-gradient(100deg, rgba(251,146,60,.20) 0%, rgba(255,237,213,.14) 36%, transparent 64%), var(--surface)',
+    darkTextGrad: 'linear-gradient(180deg, #ffd04d 0%, #ff7b00 52%, #e62400 100%)',
+    lightTextGrad: 'linear-gradient(180deg, #ea580c 0%, #c2410c 52%, #9a1b0a 100%)',
+    barGrad: 'linear-gradient(90deg, #dc2626, #f59e0b)',
+  },
+  {
+    id: 'WORLD', label: 'WORLD', plus: '', jp: '世界', score: 91240,
+    nextName: 'MAX RANK', nextScore: 90000, remain: 0, pct: 100, range: '90,000〜',
+    darkBg: 'linear-gradient(105deg, rgba(183,130,255,.22) 0%, rgba(251,101,135,.15) 18%, rgba(255,241,30,.10) 34%, rgba(150,255,143,.09) 48%, transparent 68%), var(--surface)',
+    lightBg: 'linear-gradient(105deg, rgba(168,85,247,.16) 0%, rgba(244,63,94,.11) 18%, rgba(234,179,8,.10) 34%, rgba(34,197,94,.08) 48%, transparent 68%), var(--surface)',
+    darkTextGrad: 'linear-gradient(180deg, #c499ff 0%, #ff7393 36%, #fff159 68%, #8aff84 100%)',
+    lightTextGrad: 'linear-gradient(180deg, #7c3aed 0%, #db2777 36%, #ca8a04 68%, #15803d 100%)',
+    barGrad: 'linear-gradient(90deg, #9333ea, #ec4899, #eab308, #22c55e)',
+  },
+];
+
+function getFlareTheme(id) {
+  return FLARE_RANK_THEMES.find(x => x.id === id) || FLARE_RANK_THEMES[7];
+}
 
 const NORMAL_TITLES = [
   'POSSESSION',
@@ -595,7 +778,6 @@ const NORMAL_TITLES = [
   '風鈴花火',
 ];
 
-// Real longest official titles extracted from databases/ddrgp-master.sqlite
 const LONG_OFFICIAL_TITLES = [
   '50th Memorial Songs -二人の時 ～under the cherry blossoms～-',
   'お米の美味しい炊き方、そしてお米を食べることによるその効果。',
@@ -610,9 +792,9 @@ const BASE_CHARTS = [
   { id: 0, diff: 'DIFFICULT', key: 'dif', short: 'DIF', level: 14, score: 991420, ex: 1412, rank: 'AAA', clear: 'GFC', flare: 'IX', plays: 18, last: '14:26', version: 'X2', delta: 3510, exDelta: 27 },
   { id: 1, diff: 'EXPERT', key: 'exp', short: 'EXP', level: 14, score: 988230, ex: 1368, rank: 'AA+', clear: 'CLEAR', flare: 'IX', plays: 12, last: '14:16', version: 'DDR (2014)', delta: 4810, exDelta: 12 },
   { id: 2, diff: 'EXPERT', key: 'exp', short: 'EXP', level: 14, score: 985990, ex: 1410, rank: 'AA+', clear: 'FC', flare: 'VIII', plays: 9, last: '14:19', version: 'DDR A20', delta: 16160, exDelta: 18 },
-  { id: 3, diff: 'CHALLENGE', key: 'cha', short: 'CHA', level: 14, score: 981210, ex: 1257, rank: 'AA+', clear: 'CLEAR', flare: 'VII', plays: 6, last: '14:13', version: 'DDR (2014)', delta: 6750, exDelta: 20 },
-  { id: 4, diff: 'EXPERT', key: 'exp', short: 'EXP', level: 14, score: 977360, ex: 989, rank: 'AA', clear: 'GFC', flare: 'EX', plays: 11, last: '14:22', version: 'DDR A20', delta: 7930, exDelta: 28 },
-  { id: 5, diff: 'BASIC', key: 'bas', short: 'BAS', level: 7, score: 999810, ex: 617, rank: 'AAA', clear: 'PFC', flare: 'EX', plays: 5, last: '昨日 21:05', version: 'DDR A', delta: 420, exDelta: 4 },
+  { id: 3, diff: 'CHALLENGE', key: 'cha', short: 'CHA', level: 14, score: 862410, ex: 1257, rank: 'A+', clear: 'CLEAR', flare: 'VII', plays: 6, last: '14:13', version: 'DDR (2014)', delta: 6750, exDelta: 20 },
+  { id: 4, diff: 'EXPERT', key: 'exp', short: 'EXP', level: 14, score: 742360, ex: 989, rank: 'B+', clear: 'CLEAR', flare: 'EX', plays: 11, last: '14:22', version: 'DDR A20', delta: 7930, exDelta: 28 },
+  { id: 5, diff: 'BASIC', key: 'bas', short: 'BAS', level: 7, score: 638810, ex: 617, rank: 'C+', clear: 'CLEAR', flare: 'IV', plays: 5, last: '昨日 21:05', version: 'DDR A', delta: 420, exDelta: 4 },
   { id: 6, diff: 'BEGINNER', key: 'bgn', short: 'BGN', level: 4, score: 998500, ex: 412, rank: 'AAA', clear: 'MFC', flare: 'EX', plays: 3, last: '昨日 20:40', version: 'DDR A20', delta: 1500, exDelta: 9 },
 ];
 
@@ -636,8 +818,28 @@ const fmt = n => n == null ? '—' : n.toLocaleString('en-US');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const lampCls = c => ({ MFC: 'lamp-mfc', PFC: 'lamp-pfc', GFC: 'lamp-gfc', FC: 'lamp-fc', CLEAR: 'lamp-clear', FAILED: 'lamp-failed' }[c] || 'lamp-clear');
 const flareCls = f => ({ EX: 'ex', IX: 'gold', VIII: 'silver', VII: 'bronze', VI: 'purple', V: 'orange', IV: 'yellow', III: 'green', II: 'cyan', I: 'blue' }[f] || '');
-const rankCls = r => !r ? 'rank-e' : r.startsWith('A') ? 'rank-upper' : r.startsWith('B') ? 'rank-b' : r.startsWith('C') ? 'rank-c' : r.startsWith('D') ? 'rank-d' : 'rank-e';
-const rankGroupLabel = r => !r ? '—' : r.startsWith('A') ? 'Upper (AAA〜A- · 金系)' : r.startsWith('B') ? 'B帯 (B+〜B- · シアン系)' : r.startsWith('C') ? 'C帯 (C+〜C- · ピンク系)' : r.startsWith('D') ? 'D帯 (D+〜D · 赤系)' : 'E (グレー系)';
+
+const rankCls = r => {
+  if (!r) return 'rank-e';
+  if (r === 'AAA') return 'rank-aaa';
+  if (r.startsWith('AA')) return 'rank-aa';
+  if (r.startsWith('A')) return 'rank-a';
+  if (r.startsWith('B')) return 'rank-b';
+  if (r.startsWith('C')) return 'rank-c';
+  if (r.startsWith('D')) return 'rank-d';
+  return 'rank-e';
+};
+
+const rankGroupLabel = r => {
+  if (!r) return '—';
+  if (r === 'AAA') return 'AAA (リッチ金グラデーション)';
+  if (r.startsWith('AA')) return 'AA帯 (AA+〜AA- · クール銀グラデーション)';
+  if (r.startsWith('A')) return 'A帯 (A+〜A- · マゼンタピンク系)';
+  if (r.startsWith('B')) return 'B帯 (B+〜B- · 朱色レッド系)';
+  if (r.startsWith('C')) return 'C帯 (C+〜C- · レモン黄系)';
+  if (r.startsWith('D')) return 'D帯 (D+〜D · 青系)';
+  return 'E (ニュートラルグレー)';
+};
 
 function renderRankInline(rank, sizePx = 14) {
   return `<span class="rank-inline ${rankCls(rank)}" style="font-size:${sizePx}px" title="RANK ${rank} · ${rankGroupLabel(rank)}">${rank}</span>`;
@@ -655,22 +857,22 @@ function renderFlareBadge(flare, withPrefix = true) {
 function renderPaletteModal() {
   const isLight = state.theme === 'light';
   const ranks = [
-    { v: 'AAA', g: 'Upper', note: '990,000〜', badge: 'gold', hex: isLight ? '#854D0E' : '#FFE9A6', bg: isLight ? '#FEF3C7' : '#4C3911' },
-    { v: 'AA+', g: 'Upper', note: '950,000〜', badge: 'gold', hex: isLight ? '#854D0E' : '#FFE9A6', bg: isLight ? '#FEF3C7' : '#4C3911' },
-    { v: 'AA', g: 'Upper', note: '900,000〜', badge: 'gold', hex: isLight ? '#854D0E' : '#FFE9A6', bg: isLight ? '#FEF3C7' : '#4C3911' },
-    { v: 'AA-', g: 'Upper', note: '890,000〜', badge: 'gold', hex: isLight ? '#854D0E' : '#FFE9A6', bg: isLight ? '#FEF3C7' : '#4C3911' },
-    { v: 'A+', g: 'Upper', note: '850,000〜', badge: 'gold', hex: isLight ? '#854D0E' : '#FFE9A6', bg: isLight ? '#FEF3C7' : '#4C3911' },
-    { v: 'A', g: 'Upper', note: '800,000〜', badge: 'gold', hex: isLight ? '#854D0E' : '#FFE9A6', bg: isLight ? '#FEF3C7' : '#4C3911' },
-    { v: 'A-', g: 'Upper', note: '790,000〜', badge: 'gold', hex: isLight ? '#854D0E' : '#FFE9A6', bg: isLight ? '#FEF3C7' : '#4C3911' },
-    { v: 'B+', g: 'B帯', note: '750,000〜', badge: 'cyan', hex: isLight ? '#075985' : '#B8ECFF', bg: isLight ? '#E0F2FE' : '#123E52' },
-    { v: 'B', g: 'B帯', note: '700,000〜', badge: 'cyan', hex: isLight ? '#075985' : '#B8ECFF', bg: isLight ? '#E0F2FE' : '#123E52' },
-    { v: 'B-', g: 'B帯', note: '690,000〜', badge: 'cyan', hex: isLight ? '#075985' : '#B8ECFF', bg: isLight ? '#E0F2FE' : '#123E52' },
-    { v: 'C+', g: 'C帯', note: '650,000〜', badge: 'pink', hex: isLight ? '#9D174D' : '#FFD0E8', bg: isLight ? '#FCE7F3' : '#531B3C' },
-    { v: 'C', g: 'C帯', note: '600,000〜', badge: 'pink', hex: isLight ? '#9D174D' : '#FFD0E8', bg: isLight ? '#FCE7F3' : '#531B3C' },
-    { v: 'C-', g: 'C帯', note: '590,000〜', badge: 'pink', hex: isLight ? '#9D174D' : '#FFD0E8', bg: isLight ? '#FCE7F3' : '#531B3C' },
-    { v: 'D+', g: 'D帯', note: '550,000〜', badge: 'red', hex: isLight ? '#991B1B' : '#FFD1D5', bg: isLight ? '#FEE2E2' : '#541B22' },
-    { v: 'D', g: 'D帯', note: '〜549,990', badge: 'red', hex: isLight ? '#991B1B' : '#FFD1D5', bg: isLight ? '#FEE2E2' : '#541B22' },
-    { v: 'E', g: 'E', note: 'FAILED時', badge: 'slate', hex: isLight ? '#334155' : '#D5DEE9', bg: isLight ? '#F1F5F9' : '#253246' },
+    { v: 'AAA', g: 'AAA · 金', note: '990,000〜', badge: 'gold', swatch: isLight ? 'linear-gradient(180deg,#f59e0b,#d97706,#b45309)' : 'linear-gradient(180deg,#fff3b0,#fbbf24,#d97706)', hex: isLight ? '#F59E0B→#B45309 (金グラデ)' : '#FFF3B0→#D97706 (金グラデ)' },
+    { v: 'AA+', g: 'AA帯 · 銀', note: '950,000〜', badge: 'silver', swatch: isLight ? 'linear-gradient(180deg,#9bb4cf,#637f9e,#39516d,#5d7896)' : 'linear-gradient(180deg,#ffffff,#e2ebf5,#94a9c2,#cbd9e8)', hex: isLight ? '#9BB4CF→#39516D (クール銀)' : '#FFFFFF→#94A9C2 (クール銀)' },
+    { v: 'AA',  g: 'AA帯 · 銀', note: '900,000〜', badge: 'silver', swatch: isLight ? 'linear-gradient(180deg,#9bb4cf,#637f9e,#39516d,#5d7896)' : 'linear-gradient(180deg,#ffffff,#e2ebf5,#94a9c2,#cbd9e8)', hex: isLight ? '#9BB4CF→#39516D (クール銀)' : '#FFFFFF→#94A9C2 (クール銀)' },
+    { v: 'AA-', g: 'AA帯 · 銀', note: '890,000〜', badge: 'silver', swatch: isLight ? 'linear-gradient(180deg,#9bb4cf,#637f9e,#39516d,#5d7896)' : 'linear-gradient(180deg,#ffffff,#e2ebf5,#94a9c2,#cbd9e8)', hex: isLight ? '#9BB4CF→#39516D (クール銀)' : '#FFFFFF→#94A9C2 (クール銀)' },
+    { v: 'A+',  g: 'A帯 · マゼンタ', note: '850,000〜', badge: 'pink', swatch: isLight ? '#BE188D' : '#F472D0', hex: isLight ? '#BE188D (枠 #DB27A7)' : '#F472D0 (枠 #EC5BC8)' },
+    { v: 'A',   g: 'A帯 · マゼンタ', note: '800,000〜', badge: 'pink', swatch: isLight ? '#BE188D' : '#F472D0', hex: isLight ? '#BE188D (枠 #DB27A7)' : '#F472D0 (枠 #EC5BC8)' },
+    { v: 'A-',  g: 'A帯 · マゼンタ', note: '790,000〜', badge: 'pink', swatch: isLight ? '#BE188D' : '#F472D0', hex: isLight ? '#BE188D (枠 #DB27A7)' : '#F472D0 (枠 #EC5BC8)' },
+    { v: 'B+',  g: 'B帯 · 朱赤', note: '750,000〜', badge: 'red', swatch: isLight ? '#D93826' : '#FF7A66', hex: isLight ? '#D93826 (枠 #E54835)' : '#FF7A66 (枠 #FF6B57)' },
+    { v: 'B',   g: 'B帯 · 朱赤', note: '700,000〜', badge: 'red', swatch: isLight ? '#D93826' : '#FF7A66', hex: isLight ? '#D93826 (枠 #E54835)' : '#FF7A66 (枠 #FF6B57)' },
+    { v: 'B-',  g: 'B帯 · 朱赤', note: '690,000〜', badge: 'red', swatch: isLight ? '#D93826' : '#FF7A66', hex: isLight ? '#D93826 (枠 #E54835)' : '#FF7A66 (枠 #FF6B57)' },
+    { v: 'C+',  g: 'C帯 · レモン黄', note: '650,000〜', badge: 'yellow', swatch: isLight ? '#768200' : '#D4E157', hex: isLight ? '#768200 (枠 #94A30F)' : '#D4E157 (枠 #C6DC28)' },
+    { v: 'C',   g: 'C帯 · レモン黄', note: '600,000〜', badge: 'yellow', swatch: isLight ? '#768200' : '#D4E157', hex: isLight ? '#768200 (枠 #94A30F)' : '#D4E157 (枠 #C6DC28)' },
+    { v: 'C-',  g: 'C帯 · レモン黄', note: '590,000〜', badge: 'yellow', swatch: isLight ? '#768200' : '#D4E157', hex: isLight ? '#768200 (枠 #94A30F)' : '#D4E157 (枠 #C6DC28)' },
+    { v: 'D+',  g: 'D帯 · 青', note: '550,000〜', badge: 'blue', swatch: isLight ? '#2563EB' : '#60A5FA', hex: isLight ? '#2563EB' : '#60A5FA' },
+    { v: 'D',   g: 'D帯 · 青', note: '〜549,990', badge: 'blue', swatch: isLight ? '#2563EB' : '#60A5FA', hex: isLight ? '#2563EB' : '#60A5FA' },
+    { v: 'E',   g: 'E · 灰', note: 'FAILED時', badge: 'slate', swatch: isLight ? '#556275' : '#A3B1C2', hex: isLight ? '#EEF0F3 / 枠 #CBD5E1' : '#1E2736 / 枠 #55657A' },
   ];
   const clears = [
     { v: 'MFC', desc: 'MARVELOUS FULL COMBO', col: '虹グラデーション', hex: 'Rainbow + #A855F7' },
@@ -682,12 +884,12 @@ function renderPaletteModal() {
   ];
   const flares = [
     { v: 'EX', col: '虹', hex: isLight ? 'Rainbow / #A855F7' : 'Dark Rainbow / #C084FC' },
-    { v: 'IX', col: '金', hex: isLight ? '#FEF3C7 / #EAB308' : '#4C3911 / #E5B83F' },
-    { v: 'VIII', col: '銀（白銀）', hex: isLight ? '#E2E8F0 / #7C8FA8' : '#273545 / #CBD5E1' },
+    { v: 'IX', col: '金', hex: isLight ? 'Gold Grad / #D97706' : 'Gold Grad / #F5B82E' },
+    { v: 'VIII', col: '銀（白銀）', hex: isLight ? 'Silver Grad / #6482A3' : 'Silver Grad / #DDE7F2' },
     { v: 'VII', col: '銅（ブロンズ）', hex: isLight ? '#F7EBE3 / #C27849' : '#36241E / #C98A68' },
     { v: 'VI', col: '紫', hex: isLight ? '#EDE9FE / #8B5CF6' : '#3B2A59 / #B48AF5' },
     { v: 'V', col: '橙', hex: isLight ? '#FFEDD5 / #F97316' : '#5E2405 / #FF8C24' },
-    { v: 'IV', col: '黄', hex: isLight ? '#FEF9A6 / #ADA21A' : '#3C4112 / #E0E645' },
+    { v: 'IV', col: 'レモン黄', hex: isLight ? '#F6FBC2 / #94A30F' : '#2E3810 / #C6DC28' },
     { v: 'III', col: '緑', hex: isLight ? '#DCFCE7 / #22C55E' : '#153F2A / #4AD17A' },
     { v: 'II', col: '水色', hex: isLight ? '#E0F2FE / #38BDF8' : '#123E52 / #46B9E9' },
     { v: 'I', col: '青', hex: isLight ? '#DBEAFE / #2563EB' : '#173A68 / #65A8FF' },
@@ -699,27 +901,14 @@ function renderPaletteModal() {
     { v: 'EXPERT', s: 'EXP', key: 'exp', hex: isLight ? '#27A85A / #FFFFFF' : '#1F7D49 / #FFFFFF' },
     { v: 'CHALLENGE', s: 'CHA', key: 'cha', hex: isLight ? '#8C55C9 / #FFFFFF' : '#6F42A6 / #FFFFFF' },
   ];
-  const flareRanks = [
-    ['WORLD', 'linear-gradient(180deg,#B782FF 0%,#FB6587 33%,#FFF11E 66%,#96FF8F 100%)', '世界 · 90,000〜'],
-    ['SUN', 'linear-gradient(180deg,#FFB200 0%,#FF7300 50%,#FF1F00 100%)', '太陽 · 75,000〜'],
-    ['NEPTUNE', 'linear-gradient(180deg,#AFBDE0 0%,#23379A 50%,#35356C 100%)', '海王星 · 60,000〜'],
-    ['URANUS', 'linear-gradient(180deg,#CEFFF9 0%,#6ADCD5 50%,#41CDAE 100%)', '天王星 · 45,000〜'],
-    ['SATURN', 'linear-gradient(180deg,#FFA8DD 0%,#C2457F 50%,#562060 100%)', '土星 · 34,000〜'],
-    ['JUPITER', 'linear-gradient(180deg,#FFD2B8 0%,#D7B58D 50%,#AB540B 100%)', '木星 · 24,000〜'],
-    ['MARS', 'linear-gradient(180deg,#FF8C9D 0%,#FF3800 50%,#A01500 100%)', '火星 · 16,000〜'],
-    ['EARTH', 'linear-gradient(180deg,#00D296 0%,#00C386 50%,#006D74 100%)', '地球 · 10,000〜'],
-    ['VENUS', 'linear-gradient(180deg,#FFCD01 0%,#FFB500 50%,#E36613 100%)', '金星 · 6,000〜'],
-    ['MERCURY', 'linear-gradient(180deg,#60CCF4 0%,#009EDC 50%,#0079BB 100%)', '水星 · 2,000〜'],
-    ['NONE', 'linear-gradient(180deg,#DEDEDE 0%,#7A7A7B 50%,#393B3B 100%)', 'なし · 0〜'],
-  ];
 
   return `
   <div class="palette-overlay" data-act="close-palette">
     <div class="palette-modal">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
         <div>
-          <h2 style="margin:0;font-size:18px">DDR 依存色リファレンス（RANK / CLEAR / FLARE / 難易度 / フレアランク）</h2>
-          <div class="muted">各チップにカーソルを合わせると色コード・グループ・条件のツールチップが出ます。右上でライト／ダーク切替可。</div>
+          <h2 style="margin:0;font-size:18px">DDR 依存色リファレンス v3（issue 306 / PR #307 反映版）</h2>
+          <div class="muted">各チップのホバーでHEX確認、フレアランクカードをクリックすると上部ヒーロー背景へ即時反映されます。</div>
         </div>
         <div style="display:flex;gap:8px;align-items:center">
           <button class="btn" data-act="flip-theme">${isLight ? 'ダークで確認' : 'ライトで確認'}</button>
@@ -728,63 +917,81 @@ function renderPaletteModal() {
       </div>
 
       <section class="palette-section">
-        <strong style="font-size:13.5px">1. RANK（5色グループ · 全16段階 · ViewerModels.cs 正本準拠）</strong>
-        <div class="muted">AAA〜A- はすべて Upper（金系）、B帯はシアン系、C帯はピンク系、D帯は赤系、Eはグレー系。スコア横の枠なしRANKにも同じ色の系統を使います。</div>
+        <strong style="font-size:13.5px">「色の見方」共通スタイル見本（issue 306 並列チェック用）</strong>
+        <div class="legend-box">
+          <div class="legend-line">
+            <span class="legend-label">難易度</span>
+            ${diffs.map(d => `<span class="diff-pill diff-${d.key}">${d.v}</span>`).join('')}
+          </div>
+          <div class="legend-line">
+            <span class="legend-label">RANK</span>
+            <span class="badge gold">AAA</span>
+            <span class="badge silver">AA+〜AA-</span>
+            <span class="badge pink">A+〜A-</span>
+            <span class="badge red">B+〜B-</span>
+            <span class="badge yellow">C+〜C-</span>
+            <span class="badge blue">D+〜D</span>
+            <span class="badge slate">E</span>
+          </div>
+          <div class="legend-line">
+            <span class="legend-label">CLEAR</span>
+            ${clears.map(c => renderClearLamp(c.v, true)).join('')}
+          </div>
+          <div class="legend-line">
+            <span class="legend-label">FLARE</span>
+            ${['I','II','III','IV','V','VI','VII','VIII','IX','EX'].map(f => renderFlareBadge(f, false)).join('')}
+          </div>
+        </div>
+      </section>
+
+      <section class="palette-section">
+        <strong style="font-size:13.5px">1. RANK（7色グループ · 全16段階 · 誤認防止チューニング済み）</strong>
+        <div class="muted">AAA（アンバー金）と C（レモン黄）を色相分離、A（マゼンタピンク）と B（朱赤）を分離、ライトモード AA（クール銀）と E（ニュートラル灰）を差別化。</div>
         <div class="palette-row">
           ${ranks.map(r => `
-            <div class="palette-chip" style="min-width:68px">
+            <div class="palette-chip" style="min-width:74px">
+              ${renderRankInline(r.v, 18)}
               <span class="badge ${r.badge}">${r.v}</span>
               <span class="chip-meta">${r.g}</span>
-              <div class="chip-tip"><strong>RANK ${r.v}</strong> (${r.g})<br>目安: ${r.note}<br><span class="swatch-mini" style="background:${r.hex}"></span>文字色 ${r.hex}</div>
+              <div class="chip-tip"><strong>RANK ${r.v}</strong> (${r.g})<br>目安: ${r.note}<br><span class="swatch-mini" style="background:${r.swatch}"></span>${r.hex}</div>
             </div>`).join('')}
         </div>
       </section>
 
       <section class="palette-section">
-        <strong style="font-size:13.5px">2. CLEAR（全6種 · DDRクリアランプ表現）</strong>
-        <div class="muted">バッジの中にランプとCLEARの値を表示します。</div>
-        <div class="palette-row">
-          ${clears.map(c => `
-            <div class="palette-chip" style="min-width:110px">
-              ${renderClearLamp(c.v, true)}
-              <span class="chip-meta">${c.col}</span>
-              <div class="chip-tip"><strong>${c.v}</strong><br>${c.desc}<br>ランプ色: ${c.hex}</div>
-            </div>`).join('')}
+        <strong style="font-size:13.5px">2. フレアスキル背景・全11ランク（PR #307 · クリックで画面反映）</strong>
+        <div class="muted">ダークは補助ラベル輝度を #CBD5E1 / #B8C7D9 に引き上げ、ライトは VENUS+ 等をアンバー寄り＋微影で輪郭を締めています。</div>
+        <div class="flare-preview-grid">
+          ${FLARE_RANK_THEMES.map(fr => `
+            <button class="flare-preview-card" data-pick-flare="${fr.id}" aria-pressed="${state.flareRank === fr.id}" style="background:${isLight ? fr.lightBg : fr.darkBg}">
+              <span style="font-size:10px;font-weight:700;color:var(--flare-hero-label)">ランク · ${fr.range}</span>
+              <span style="font-size:17px;font-weight:900;letter-spacing:-.03em;line-height:1.1;background:${isLight ? fr.lightTextGrad : fr.darkTextGrad};-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;${isLight ? 'filter:drop-shadow(0 1px 0 rgba(15,23,42,.15))' : ''}">${fr.label}${fr.plus ? ' ' + fr.plus : ''}</span>
+              <span style="font-size:11px;font-weight:600;color:var(--flare-hero-sub)">${fr.jp} · 合計 ${fmt(fr.score)}</span>
+            </button>`).join('')}
         </div>
       </section>
 
-      <section class="palette-section">
-        <strong style="font-size:13.5px">3. FLARE（全10段階 · DDR WORLD 公式色照合済み：V=橙 / VII=銅 / VIII=銀 / IX=金 / EX=虹）</strong>
-        <div class="palette-row">
-          ${flares.map(f => `
-            <div class="palette-chip" style="min-width:92px">
-              ${renderFlareBadge(f.v)}
-              <span class="chip-meta">${f.col}</span>
-              <div class="chip-tip"><strong>FLARE ${f.v}</strong> (${f.col})<br>背景 / 枠: ${f.hex}</div>
-            </div>`).join('')}
-        </div>
-      </section>
-
-      <div style="display:grid;grid-template-columns:1fr 1.35fr;gap:14px">
+      <div style="display:grid;grid-template-columns:1fr 1.2fr;gap:14px">
         <section class="palette-section">
-          <strong style="font-size:13.5px">4. 難易度カラー（5種 · 明暗AA+コントラスト）</strong>
+          <strong style="font-size:13.5px">3. CLEAR（全6種）</strong>
           <div class="palette-row">
-            ${diffs.map(d => `
-              <div class="palette-chip" style="min-width:86px">
-                <span class="diff-pill diff-${d.key}">${d.v}</span>
-                <span class="chip-meta">${d.s}</span>
-                <div class="chip-tip"><strong>${d.v}</strong> (${d.s})<br>背景 / 文字: ${d.hex}</div>
+            ${clears.map(c => `
+              <div class="palette-chip" style="min-width:98px">
+                ${renderClearLamp(c.v, true)}
+                <span class="chip-meta">${c.col}</span>
+                <div class="chip-tip"><strong>${c.v}</strong><br>${c.desc}<br>ランプ色: ${c.hex}</div>
               </div>`).join('')}
           </div>
         </section>
 
         <section class="palette-section">
-          <strong style="font-size:13.5px">5. フレアスキルランク（11段階グラデーション）</strong>
+          <strong style="font-size:13.5px">4. FLARE（全10段階）</strong>
           <div class="palette-row">
-            ${flareRanks.map(([name, grad, note]) => `
-              <div class="palette-chip" style="min-width:82px;padding:6px 8px">
-                <span style="font-size:13px;font-weight:900;letter-spacing:-.02em;background:${grad};-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent">${name}</span>
-                <div class="chip-tip"><strong>${name}</strong><br>${note}</div>
+            ${flares.map(f => `
+              <div class="palette-chip" style="min-width:86px">
+                ${renderFlareBadge(f.v)}
+                <span class="chip-meta">${f.col}</span>
+                <div class="chip-tip"><strong>FLARE ${f.v}</strong> (${f.col})<br>背景 / 枠: ${f.hex}</div>
               </div>`).join('')}
           </div>
         </section>
@@ -819,7 +1026,6 @@ function toast(msg) {
 function renderShell(title, bodyHtml, { showStyle = true, leftExtra = '' } = {}) {
   const navMain = [['home', 'ホーム'], ['bests', '自己ベスト'], ['history', 'プレー履歴'], ['flare', 'フレアスキル']];
   const navUtil = [['settings', '設定'], ['data', '記録の管理']];
-  // Active nav reflects where the user came from when viewing Chart Detail!
   const active = state.screen === 'detail' ? state.detailOrigin : state.screen;
 
   const monMeta = {
@@ -902,7 +1108,6 @@ function renderShell(title, bodyHtml, { showStyle = true, leftExtra = '' } = {})
 function viewHome() {
   const charts = getCharts();
   const c = charts[0];
-  // Stress test: 6-digit notes (124,850) + 4-digit kcal (1,482.6) vs typical 5-digit notes (24,680)
   const todayStats = state.stress === 'stress'
     ? { plays: '142', notes: '124,850', kcal: '1,482.6' }
     : { plays: '28', notes: '24,680', kcal: '412.8' };
@@ -1118,7 +1323,7 @@ function viewBests() {
   `);
 }
 
-/* ===== 3. Chart Detail (Origin-aware Back Button + Full Wrapping Song Title Card) ===== */
+/* ===== 3. Chart Detail ===== */
 function viewDetail() {
   const c = getCharts().find(x => x.id === state.selectedChart) || getCharts()[0];
   const backMap = {
@@ -1330,6 +1535,8 @@ function viewHistory() {
 
 /* ===== 5. Flare Skill ===== */
 function viewFlare() {
+  const isLight = state.theme === 'light';
+  const fr = getFlareTheme(state.flareRank);
   const names = state.stress === 'stress' ? LONG_OFFICIAL_TITLES : NORMAL_TITLES;
   const cats = [
     { name: 'CLASSIC', range: '1st〜X3 VS 2ndMIX', color: 'var(--flare-classic)', total: 15840, list: [
@@ -1353,27 +1560,33 @@ function viewFlare() {
   ];
 
   return renderShell('フレアスキル', `
-    <section class="card flare-hero">
+    <section class="card flare-hero" style="background:${isLight ? fr.lightBg : fr.darkBg}">
       <div>
         <div class="label-xs">ランク · ${state.style}</div>
-        <div class="flare-rank-title" style="margin-top:4px">URANUS <span style="font-size:26px">+</span></div>
-        <div class="muted" style="margin-top:2px">天王星</div>
+        <div class="flare-rank-title" style="margin-top:4px;background:${isLight ? fr.lightTextGrad : fr.darkTextGrad};-webkit-background-clip:text;background-clip:text">${fr.label}${fr.plus ? ` <span style="font-size:26px">${fr.plus}</span>` : ''}</div>
+        <div class="flare-planet-jp">${fr.jp}</div>
       </div>
       <div style="border-left:1px solid var(--border);padding-left:20px">
         <div class="label-xs">合計</div>
-        <div class="num" style="font-size:38px;font-weight:800;line-height:1.1;margin-top:4px">48,970</div>
+        <div class="num" style="font-size:38px;font-weight:800;line-height:1.1;margin-top:4px">${fmt(fr.score)}</div>
       </div>
       <div style="border-left:1px solid var(--border);padding-left:20px">
-        <div style="display:flex;justify-content:space-between;align-items:baseline">
-          <span class="label-xs">次のランクまで（URANUS ++）</span>
-          <span class="muted num">52,500</span>
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">
+          <span class="label-xs">次のランクまで</span>
+          <span class="flare-next-meta num">${fr.remain > 0 ? `${fr.nextName} / ${fmt(fr.nextScore)}` : 'MAX RANK 到達'}</span>
         </div>
-        <div class="num" style="font-size:24px;font-weight:800;color:var(--accent);margin-top:4px">あと 3,530</div>
+        <div class="num" style="font-size:24px;font-weight:800;color:var(--accent);margin-top:4px">${fr.remain > 0 ? 'あと ' + fmt(fr.remain) : 'WORLD 到達'}</div>
         <div style="height:7px;border-radius:99px;background:var(--surface-2);overflow:hidden;margin-top:8px">
-          <div style="width:62%;height:100%;background:linear-gradient(90deg, #41cdae, #6adcd5);border-radius:99px"></div>
+          <div style="width:${fr.pct}%;height:100%;background:${fr.barGrad};border-radius:99px"></div>
         </div>
       </div>
     </section>
+
+    <div class="flare-rank-strip" aria-label="フレアランク背景プレビュー切替">
+      <span class="muted" style="font-size:11px;font-weight:700;margin-right:4px">背景プレビュー:</span>
+      ${FLARE_RANK_THEMES.map(t => `
+        <button class="flare-rank-pill" data-pick-flare="${t.id}" aria-pressed="${state.flareRank === t.id}">${t.label}</button>`).join('')}
+    </div>
 
     <div class="flare-grid-3">
       ${cats.map(c => `
@@ -1422,7 +1635,7 @@ function viewFlare() {
   `);
 }
 
-/* ===== 6. Settings (Plain Everyday Language!) ===== */
+/* ===== 6. Settings ===== */
 function viewSettings() {
   return renderShell('設定', `
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start">
@@ -1520,6 +1733,7 @@ function viewData() {
 }
 
 function render() {
+  document.getElementById('g-flare-rank').value = state.flareRank;
   document.getElementById('g-stress').value = state.stress;
   document.getElementById('g-theme').value = state.theme;
   document.getElementById('g-size').value = state.size;
@@ -1540,7 +1754,7 @@ function render() {
 }
 
 document.addEventListener('click', e => {
-  const el = e.target.closest('[data-nav],[data-style],[data-home-detail],[data-bests-detail],[data-history-detail],[data-home-history],[data-sel-h],[data-bmode],[data-lv],[data-ver],[data-goal],[data-gmode],[data-set-theme],[data-act]');
+  const el = e.target.closest('[data-nav],[data-style],[data-home-detail],[data-bests-detail],[data-history-detail],[data-home-history],[data-sel-h],[data-bmode],[data-lv],[data-ver],[data-goal],[data-gmode],[data-set-theme],[data-pick-flare],[data-act]');
   if (!el) return;
   if (el.dataset.nav) {
     if (el.dataset.nav === 'history') state.historyOrigin = null;
@@ -1549,6 +1763,7 @@ document.addEventListener('click', e => {
     return;
   }
   if (el.dataset.style) { state.style = el.dataset.style; render(); return; }
+  if (el.dataset.pickFlare) { state.flareRank = el.dataset.pickFlare; state.screen = 'flare'; state.showPalette = false; render(); return; }
   if (el.dataset.homeDetail) { state.selectedChart = Number(el.dataset.homeDetail); state.detailOrigin = 'home'; state.screen = 'detail'; render(); return; }
   if (el.dataset.bestsDetail) { state.selectedChart = Number(el.dataset.bestsDetail); state.detailOrigin = 'bests'; state.screen = 'detail'; render(); return; }
   if (el.dataset.historyDetail) { state.selectedChart = Number(el.dataset.historyDetail); state.detailOrigin = 'history'; state.screen = 'detail'; render(); return; }
@@ -1574,7 +1789,7 @@ document.addEventListener('click', e => {
 });
 
 document.getElementById('g-palette-btn').addEventListener('click', () => { state.showPalette = !state.showPalette; render(); });
-
+document.getElementById('g-flare-rank').addEventListener('change', e => { state.flareRank = e.target.value; state.screen = 'flare'; render(); });
 document.getElementById('g-stress').addEventListener('change', e => { state.stress = e.target.value; render(); });
 document.getElementById('g-theme').addEventListener('change', e => { state.theme = e.target.value; render(); });
 document.getElementById('g-size').addEventListener('change', e => { state.size = e.target.value; render(); });
