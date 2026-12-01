@@ -743,11 +743,11 @@ public sealed class LocalizationViewTests(LocalizationApplicationFixture applica
                 Assert.Equal(new CornerRadius(11), window.HomeClearLamp.CornerRadius);
                 Assert.Same(window.FindResource("ScoreGaugeFillBrush"), window.HomeScoreGauge.Foreground);
                 var rankColors = theme == UserSettings.LightTheme
-                    ? new[] { "#BE185D", "#DC2626", "#857D00", "#2563EB", "#64748B" }
-                    : new[] { "#F472B6", "#F87171", "#E0E645", "#60A5FA", "#94A3B8" };
+                    ? new[] { "#BE188D", "#D93826", "#768200", "#2563EB", "#64748B" }
+                    : new[] { "#F472D0", "#FF7A66", "#D4E157", "#60A5FA", "#94A3B8" };
                 Assert.Same(window.FindResource("RankAAATextBrush"), window.HomeLatestRank.Foreground);
                 var rankOutline = Assert.IsType<System.Windows.Media.Effects.DropShadowEffect>(window.HomeLatestRank.Effect);
-                Assert.Equal(theme == UserSettings.LightTheme ? 0.75 : 0d, rankOutline.Opacity);
+                Assert.Equal(theme == UserSettings.LightTheme ? 0.18 : 0d, rankOutline.Opacity);
                 foreach (var (rank, expected) in "ABCDE".Zip(rankColors))
                 {
                     var brush = Assert.IsType<SolidColorBrush>(window.FindResource($"Rank{rank}TextBrush"));
@@ -2521,26 +2521,26 @@ public sealed class LocalizationViewTests(LocalizationApplicationFixture applica
                          ("FlareClassicCategory", "#C97C4E", "#D29067"),
                          ("FlareWhiteCategory", "#96B3C4", "#B9C9D1"),
                          ("FlareGoldCategory", "#D9A31E", "#ECBF2F"),
-                         ("BadgeYellowBackground", "#FEF9A6", "#3C4112"),
-                         ("BadgeYellowBorder", "#ADA21A", "#E0E645"),
+                         ("BadgeYellowBackground", "#F6FBC2", "#2E3810"),
+                         ("BadgeYellowBorder", "#94A30F", "#C6DC28"),
                          ("BadgeOrangeBackground", "#FFEDD5", "#5E2405"),
                          ("BadgeOrangeBorder", "#F97316", "#FF8C24"),
                          ("BadgeOrangeText", "#9A3412", "#FFE0B2"),
                          ("BadgeBronzeBackground", "#F7EBE3", "#36241E"),
                          ("BadgeBronzeBorder", "#C27849", "#C98A68"),
                          ("BadgeBronzeText", "#6B3719", "#EED0BE"),
-                         ("BadgeSilverBackground", "#F1F5F9", "#273545"),
-                         ("BadgeSilverBorder", "#94A3B8", "#CBD5E1"),
-                         ("BadgeGoldBackground", "#FEF3C7", "#4C3911"),
-                         ("BadgeGoldBorder", "#F59E0B", "#E5B83F"),
-                         ("BadgeGoldText", "#B45309", "#FFE9A6"),
+
+                         ("BadgeSilverBorder", "#6482A3", "#DDE7F2"),
+
+                         ("BadgeGoldBorder", "#D97706", "#F5B82E"),
+                         ("BadgeGoldText", "#854108", "#FFEBB3"),
                          ("BadgeCyanText", "#075985", "#B8ECFF"),
-                         ("BadgePinkText", "#9D174D", "#FFD0E8"),
-                         ("BadgeRedText", "#991B1B", "#FFD1D5"),
+                         ("BadgePinkText", "#9D1777", "#FFD6F5"),
+                         ("BadgeRedText", "#9E2415", "#FFD5CF"),
                          ("BadgeNeutralText", "#334155", "#D5DEE9"),
-                         ("RankEBadgeBackground", "#E2E8F0", "#253246"),
-                         ("RankEBadgeBorder", "#94A3B8", "#66768A"),
-                         ("RankEBadgeText", "#475569", "#D5DEE9"),
+                         ("RankEBadgeBackground", "#EEF0F3", "#1E2736"),
+                         ("RankEBadgeBorder", "#CBD5E1", "#55657A"),
+                         ("RankEBadgeText", "#556275", "#A3B1C2"),
                          ("BadgeRainbowBorder", "#A855F7", "#C084FC"),
                      })
             {
@@ -2722,17 +2722,17 @@ public sealed class LocalizationViewTests(LocalizationApplicationFixture applica
                     var light = theme == UserSettings.LightTheme;
                     AssertVerticalGradient(
                         Application.Current.FindResource("RankAAATextBrush"),
-                        light ? new[] { (0d, "#FBBF24"), (0.55, "#F59E0B"), (1d, "#D97706") }
-                              : new[] { (0d, "#FEF08A"), (0.52, "#FACC15"), (1d, "#EAB308") });
+                        light ? new[] { (0d, "#F59E0B"), (0.55, "#D97706"), (1d, "#B45309") }
+                              : new[] { (0d, "#FFF3B0"), (0.48, "#FBBF24"), (1d, "#D97706") });
                     AssertVerticalGradient(
                         Application.Current.FindResource("RankAATextBrush"),
-                        light ? new[] { (0d, "#A8BDD4"), (0.38, "#7790AD"), (0.72, "#465D78"), (1d, "#6983A1") }
-                              : new[] { (0d, "#FFFFFF"), (0.45, "#E2E8F0"), (0.8, "#94A3B8"), (1d, "#CBD5E1") });
+                        light ? new[] { (0d, "#9BB4CF"), (0.4, "#637F9E"), (0.74, "#39516D"), (1d, "#5D7896") }
+                              : new[] { (0d, "#FFFFFF"), (0.45, "#E2EBF5"), (0.8, "#94A9C2"), (1d, "#CBD9E8") });
                     var stages = new[] { "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "EX" };
                     var flareBadges = FindVisualChildren<Border>(legend)
                         .Where(badge => Equals(badge.Style, Application.Current.FindResource("FlareBadgeStyle"))).ToArray();
                     Assert.Equal(stages, flareBadges.Select(badge => Assert.IsType<string>(badge.Tag)));
-                    Assert.Equal(9, flareBadges.Take(9).Select(badge => Assert.IsType<SolidColorBrush>(badge.Background).Color).Distinct().Count());
+                    Assert.Equal(9, flareBadges.Take(9).Select(badge => badge.Background).Distinct().Count());
                     Assert.Equal(10, flareBadges.Select(badge => Assert.IsType<SolidColorBrush>(badge.BorderBrush).Color).Distinct().Count());
                     var groups = new[] { "Blue", "Cyan", "Green", "Yellow", "Orange", "Purple", "Bronze", "Silver", "Gold", "Rainbow" };
                     for (var i = 0; i < stages.Length; i++)
@@ -3008,7 +3008,7 @@ public sealed class LocalizationViewTests(LocalizationApplicationFixture applica
                 var jupiterBrush = Assert.IsType<LinearGradientBrush>(
                     Application.Current.FindResource("FlareRankJupiterBrush"));
                 Assert.Equal(
-                    new[] { "#FFFFD2B8", "#FFD7B58D", "#FFAB540B" },
+                    new[] { "#FFC27834", "#FF9E5314", "#FF783A08" },
                     jupiterBrush.GradientStops.Select(stop => stop.Color.ToString()).ToArray());
 
                 window.FlareDoubleButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -3095,7 +3095,7 @@ public sealed class LocalizationViewTests(LocalizationApplicationFixture applica
                 Assert.Equal(Visibility.Visible, window.FlareExclusionNotice.Visibility);
                 Assert.Contains("1", window.ViewModel.FlareAbnormalExclusionDisplay);
                 Assert.Same(Application.Current.FindResource("FlareRankWorldBrush"), window.FlareRankMain.Foreground);
-                Assert.Same(window.FlareRankMain.Foreground, window.FlareSummaryTint.Background);
+                Assert.Same(window.FindResource("FlareWorldBackgroundBrush"), window.FlareSummaryTint.Background);
                 Assert.Same(Application.Current.FindResource("FlareRankWorldBrush"), window.FlareRankSub.Foreground);
                 Assert.Same(Application.Current.FindResource("TextPrimaryBrush"), window.FlareTotal.Foreground);
                 Assert.All(new[] { window.FlareRankMain, window.FlareRankSub, window.FlareTotal },
@@ -3168,7 +3168,7 @@ public sealed class LocalizationViewTests(LocalizationApplicationFixture applica
                 ThemeManager.Apply(theme == UserSettings.LightTheme ? UserSettings.DarkTheme : UserSettings.LightTheme);
                 DrainDispatcher(window.Dispatcher);
                 Assert.Same(Application.Current.FindResource("FlareRankWorldBrush"), window.FlareRankMain.Foreground);
-                Assert.Same(window.FlareRankMain.Foreground, window.FlareSummaryTint.Background);
+                Assert.Same(window.FindResource("FlareWorldBackgroundBrush"), window.FlareSummaryTint.Background);
                 Assert.Same(Application.Current.FindResource("TextPrimaryBrush"), window.FlareTotal.Foreground);
                 var badge = Assert.IsType<Border>(VisualTreeHelper.GetParent(
                     FindVisualChildren<TextBlock>(columns[0]).First(text => text.Text == "FLARE EX")));
@@ -3185,7 +3185,7 @@ public sealed class LocalizationViewTests(LocalizationApplicationFixture applica
                 Assert.Equal("SUN", window.ViewModel.FlareRankMainDisplay);
                 Assert.Equal("+++", window.ViewModel.FlareRankSubDisplay);
                 Assert.Same(Application.Current.FindResource("FlareRankSunBrush"), window.FlareRankMain.Foreground);
-                Assert.Same(window.FlareRankMain.Foreground, window.FlareSummaryTint.Background);
+                Assert.Same(window.FindResource("FlareSunBackgroundBrush"), window.FlareSummaryTint.Background);
                 Assert.Same(Application.Current.FindResource("FlareRankSunBrush"), window.FlareRankSub.Foreground);
                 database.ExecuteMasterSql("UPDATE charts SET level = 8;");
                 window.ViewModel.RefreshFlareSkill();
@@ -3193,15 +3193,18 @@ public sealed class LocalizationViewTests(LocalizationApplicationFixture applica
                 Assert.Equal("SATURN", window.FlareRankMain.Text);
                 Assert.Equal("++", window.FlareRankSub.Text);
                 Assert.Same(window.FlareRankMain.Foreground, window.FlareRankSub.Foreground);
-                Assert.Same(window.FlareRankMain.Foreground, window.FlareSummaryTint.Background);
+                Assert.Same(window.FindResource("FlareSaturnBackgroundBrush"), window.FlareSummaryTint.Background);
+                Assert.Same(window.FindResource("FlareSaturnProgressBrush"), Assert.Single(FindVisualChildren<ProgressBar>(window.FlareSummary)).Foreground);
                 AssertVerticalGradient(window.FlareRankMain.Foreground,
-                    (0d, "#FFA8DD"), (0.5, "#C2457F"), (1d, "#562060"));
+                    theme == UserSettings.LightTheme
+                        ? new[] { (0d, "#FFB3E2"), (0.52, "#D95796"), (1d, "#7E2D8A") }
+                        : new[] { (0d, "#D63384"), (0.52, "#A8286B"), (1d, "#641E6B") });
                 window.FlareDoubleButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 DrainDispatcher(window.Dispatcher);
                 Assert.Equal("0", window.ViewModel.FlareTotalDisplay);
                 Assert.Equal("NONE", window.ViewModel.FlareRankMainDisplay);
                 Assert.Same(Application.Current.FindResource("FlareRankNoneBrush"), window.FlareRankMain.Foreground);
-                Assert.Same(window.FlareRankMain.Foreground, window.FlareSummaryTint.Background);
+                Assert.Same(window.FindResource("FlareNoneBackgroundBrush"), window.FlareSummaryTint.Background);
                 Assert.All(new[] { window.ViewModel.FlareClassic, window.ViewModel.FlareWhite, window.ViewModel.FlareGold },
                     category => { Assert.Empty(category.TopCharts); Assert.False(category.HasRunnerUp); });
                 Assert.All(columns, column => Assert.Single(FindVisualChildren<TextBlock>(column),

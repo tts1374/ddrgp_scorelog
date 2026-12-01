@@ -166,7 +166,7 @@ function PlayerBanner({ player, selectedStyle, onStyleChange }: {
     window.clearTimeout(copyTimeout.current);
     copyTimeout.current = window.setTimeout(() => setCopyMessage(""), 3500);
   };
-  return <section className="dossier-banner" aria-labelledby="player-name">
+  return <section className="dossier-banner" data-flare-rank={flare.rank.main} aria-labelledby="player-name">
     <div className="dossier-identity">
       <h1 className="dossier-name" id="player-name">{player.display_name}</h1>
       <div className="style-switch" role="group" aria-label="プレイスタイル">
@@ -476,7 +476,7 @@ function FlareView({ state, mobile, response, loading, error, retry }: {
     ? response.categories.filter(({ category }) => category === filter) : response.categories;
 
   return <section aria-label="フレアスキルの内訳">
-    <div className="flare-progress-card">
+    <div className="flare-progress-card" data-flare-rank={response.rank.main}>
       <div>
         <h2>{playStyle[state.style]} フレアスキルランク</h2>
         <FlareRankName rank={response.rank} />

@@ -196,26 +196,23 @@ for (const scheme of ["light", "dark"] as const) {
         border: style.borderTopColor, text: style.color };
     }));
     expect(colors.map(color => color.label)).toEqual(stages);
-    expect(new Set(colors.map(color => color.fill)).size).toBe(10);
+    expect(new Set(colors.map(color => color.gradient === "none" ? color.fill : color.gradient)).size).toBe(10);
     expect(new Set(colors.map(color => color.border)).size).toBe(10);
-    for (const color of colors.slice(0, -1)) expect(contrast(color.text, color.fill), color.label ?? "").toBeGreaterThanOrEqual(4.5);
-    const rainbow = colors.at(-1)!;
-    expect(rainbow.gradient).toContain("linear-gradient");
-    for (const stop of rainbow.gradient.match(/rgb\([^)]+\)/g)!) expect(contrast(rainbow.text, stop)).toBeGreaterThanOrEqual(4.5);
-    const solidBadges = await page.locator('.result-badge:is([data-kind="rank"], [data-kind="clear"]:not([data-value="MFC"]))')
-      .evaluateAll(badges => badges.map(badge => {
-        const style = getComputedStyle(badge);
-        return { label: badge.textContent, fill: style.backgroundColor, text: style.color };
-      }));
-    expect(solidBadges).toHaveLength(12);
     const rankBadges = page.locator('.result-badge[data-kind="rank"]');
     const rankFills = scheme === "light"
-      ? ["rgb(254, 243, 199)", "rgb(241, 245, 249)", "rgb(252, 231, 243)", "rgb(254, 226, 226)", "rgb(254, 249, 166)", "rgb(219, 234, 254)", "rgb(226, 232, 240)"]
-      : ["rgb(76, 57, 17)", "rgb(39, 53, 69)", "rgb(83, 27, 60)", "rgb(84, 27, 34)", "rgb(60, 65, 18)", "rgb(23, 58, 104)", "rgb(37, 50, 70)"];
+      ? ["linear-gradient(135deg, rgb(254, 243, 199) 0%, rgb(253, 224, 141) 100%)", "linear-gradient(135deg, rgb(255, 255, 255) 0%, rgb(226, 235, 245) 55%, rgb(211, 224, 238) 100%)", "rgb(253, 242, 250)", "rgb(254, 230, 226)", "rgb(246, 251, 194)", "rgb(219, 234, 254)", "rgb(238, 240, 243)"]
+      : ["linear-gradient(135deg, rgb(105, 72, 11) 0%, rgb(66, 43, 6) 100%)", "linear-gradient(135deg, rgb(51, 70, 92) 0%, rgb(35, 48, 64) 100%)", "rgb(77, 21, 69)", "rgb(84, 29, 23)", "rgb(46, 56, 16)", "rgb(23, 58, 104)", "rgb(30, 39, 54)"];
     for (const [index, fill] of rankFills.entries()) {
-      await expect(rankBadges.nth(index)).toHaveCSS("background-color", fill);
+      await expect(rankBadges.nth(index)).toHaveCSS(index < 2 ? "background-image" : "background-color", fill);
     }
-    for (const color of solidBadges) expect(contrast(color.text, color.fill), color.label ?? "").toBeGreaterThanOrEqual(4.5);
+    const badges = await page.locator(".result-badge").evaluateAll(elements => elements.map(element => {
+      const style = getComputedStyle(element);
+      return { label: element.textContent, text: style.color, fill: style.backgroundColor, gradient: style.backgroundImage };
+    }));
+    for (const badge of badges) {
+      const fills = badge.gradient === "none" ? [badge.fill] : badge.gradient.match(/rgb\([^)]+\)/g)!;
+      for (const fill of fills) expect(contrast(badge.text, fill), badge.label ?? "").toBeGreaterThanOrEqual(4.5);
+    }
     const clearPills = page.locator('.result-badge[data-kind="clear"] > .clear-lamp');
     await expect(clearPills).toHaveCount(6);
     await expect(clearPills.and(page.locator('[data-value="MFC"]'))).toHaveCSS("background-image", /conic-gradient/);

@@ -800,6 +800,7 @@
             <Setter Property="HorizontalAlignment" Value="Right" />
         </Style>
         <Style x:Key="FlareRankTextStyle" TargetType="TextBlock">
+            <Setter Property="Effect" Value="{DynamicResource FlareRankTextOutline}" />
             <Setter Property="FontFamily" Value="Arial Black, Segoe UI" />
             <Setter Property="FontWeight" Value="Black" />
             <Setter Property="Foreground" Value="{DynamicResource FlareRankNoneBrush}" />
@@ -819,7 +820,6 @@
         <Style x:Key="FlareRankProgressStyle" TargetType="ProgressBar">
             <Setter Property="Height" Value="7" />
             <Setter Property="Background" Value="{DynamicResource SurfaceSecondaryBrush}" />
-            <Setter Property="Foreground" Value="{DynamicResource AccentPrimaryBrush}" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="Template">
                 <Setter.Value>
@@ -833,6 +833,34 @@
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
+            <Setter Property="Foreground" Value="{DynamicResource FlareNoneProgressBrush}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding FlareRankMainDisplay}" Value="MERCURY"><Setter Property="Foreground" Value="{DynamicResource FlareMercuryProgressBrush}" /></DataTrigger>
+                <DataTrigger Binding="{Binding FlareRankMainDisplay}" Value="VENUS"><Setter Property="Foreground" Value="{DynamicResource FlareVenusProgressBrush}" /></DataTrigger>
+                <DataTrigger Binding="{Binding FlareRankMainDisplay}" Value="EARTH"><Setter Property="Foreground" Value="{DynamicResource FlareEarthProgressBrush}" /></DataTrigger>
+                <DataTrigger Binding="{Binding FlareRankMainDisplay}" Value="MARS"><Setter Property="Foreground" Value="{DynamicResource FlareMarsProgressBrush}" /></DataTrigger>
+                <DataTrigger Binding="{Binding FlareRankMainDisplay}" Value="JUPITER"><Setter Property="Foreground" Value="{DynamicResource FlareJupiterProgressBrush}" /></DataTrigger>
+                <DataTrigger Binding="{Binding FlareRankMainDisplay}" Value="SATURN"><Setter Property="Foreground" Value="{DynamicResource FlareSaturnProgressBrush}" /></DataTrigger>
+                <DataTrigger Binding="{Binding FlareRankMainDisplay}" Value="URANUS"><Setter Property="Foreground" Value="{DynamicResource FlareUranusProgressBrush}" /></DataTrigger>
+                <DataTrigger Binding="{Binding FlareRankMainDisplay}" Value="NEPTUNE"><Setter Property="Foreground" Value="{DynamicResource FlareNeptuneProgressBrush}" /></DataTrigger>
+                <DataTrigger Binding="{Binding FlareRankMainDisplay}" Value="SUN"><Setter Property="Foreground" Value="{DynamicResource FlareSunProgressBrush}" /></DataTrigger>
+                <DataTrigger Binding="{Binding FlareRankMainDisplay}" Value="WORLD"><Setter Property="Foreground" Value="{DynamicResource FlareWorldProgressBrush}" /></DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="FlareSummaryTintStyle" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource FlareNoneBackgroundBrush}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding FlareRankMainDisplay}" Value="MERCURY"><Setter Property="Background" Value="{DynamicResource FlareMercuryBackgroundBrush}" /></DataTrigger>
+                <DataTrigger Binding="{Binding FlareRankMainDisplay}" Value="VENUS"><Setter Property="Background" Value="{DynamicResource FlareVenusBackgroundBrush}" /></DataTrigger>
+                <DataTrigger Binding="{Binding FlareRankMainDisplay}" Value="EARTH"><Setter Property="Background" Value="{DynamicResource FlareEarthBackgroundBrush}" /></DataTrigger>
+                <DataTrigger Binding="{Binding FlareRankMainDisplay}" Value="MARS"><Setter Property="Background" Value="{DynamicResource FlareMarsBackgroundBrush}" /></DataTrigger>
+                <DataTrigger Binding="{Binding FlareRankMainDisplay}" Value="JUPITER"><Setter Property="Background" Value="{DynamicResource FlareJupiterBackgroundBrush}" /></DataTrigger>
+                <DataTrigger Binding="{Binding FlareRankMainDisplay}" Value="SATURN"><Setter Property="Background" Value="{DynamicResource FlareSaturnBackgroundBrush}" /></DataTrigger>
+                <DataTrigger Binding="{Binding FlareRankMainDisplay}" Value="URANUS"><Setter Property="Background" Value="{DynamicResource FlareUranusBackgroundBrush}" /></DataTrigger>
+                <DataTrigger Binding="{Binding FlareRankMainDisplay}" Value="NEPTUNE"><Setter Property="Background" Value="{DynamicResource FlareNeptuneBackgroundBrush}" /></DataTrigger>
+                <DataTrigger Binding="{Binding FlareRankMainDisplay}" Value="SUN"><Setter Property="Background" Value="{DynamicResource FlareSunBackgroundBrush}" /></DataTrigger>
+                <DataTrigger Binding="{Binding FlareRankMainDisplay}" Value="WORLD"><Setter Property="Background" Value="{DynamicResource FlareWorldBackgroundBrush}" /></DataTrigger>
+            </Style.Triggers>
         </Style>
         <DataTemplate x:Key="FlareSkillCategoryTemplate">
             <Border Margin="6,0" Padding="0" Background="{DynamicResource SurfacePrimaryBrush}"
@@ -2277,15 +2305,7 @@
 
                             <Border x:Name="FlareSummary" Padding="0" Style="{StaticResource CardStyle}" Margin="0,0,0,10">
                                 <Grid>
-                                    <Border x:Name="FlareSummaryTint" CornerRadius="5" IsHitTestVisible="False"
-                                            Background="{Binding Foreground, ElementName=FlareRankMain}">
-                                        <Border.OpacityMask>
-                                            <RadialGradientBrush Center="0.12,0.5" GradientOrigin="0.12,0.5" RadiusX="0.48" RadiusY="3.5">
-                                                <GradientStop Color="#2E000000" Offset="0" />
-                                                <GradientStop Color="#00000000" Offset="1" />
-                                            </RadialGradientBrush>
-                                        </Border.OpacityMask>
-                                    </Border>
+                                    <Border x:Name="FlareSummaryTint" CornerRadius="5" IsHitTestVisible="False" Style="{StaticResource FlareSummaryTintStyle}" />
                                     <Grid Margin="{DynamicResource PanelPadding}">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="1.05*" />
@@ -2293,7 +2313,7 @@
                                             <ColumnDefinition Width="1.45*" />
                                         </Grid.ColumnDefinitions>
                                         <StackPanel VerticalAlignment="Center" Margin="0,0,18,0">
-                                            <TextBlock Text="ランク" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            <TextBlock Text="ランク" FontSize="11" Foreground="{DynamicResource FlareHeroLabelBrush}" />
                                             <Viewbox Stretch="Uniform" StretchDirection="DownOnly" HorizontalAlignment="Left" Margin="0,3,0,0">
                                                 <StackPanel Orientation="Horizontal">
                                                     <TextBlock x:Name="FlareRankMain" Text="{Binding FlareRankMainDisplay}" FontSize="42"
@@ -2302,7 +2322,7 @@
                                                                Style="{StaticResource FlareRankTextStyle}" VerticalAlignment="Top" Margin="5,4,0,0" />
                                                 </StackPanel>
                                             </Viewbox>
-                                            <TextBlock Text="{Binding FlareRankJapaneseDisplay}" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}">
+                                            <TextBlock Text="{Binding FlareRankJapaneseDisplay}" FontSize="11" Foreground="{DynamicResource FlareHeroSubBrush}">
                                                 <TextBlock.Style>
                                                     <Style TargetType="TextBlock">
                                                         <Style.Triggers>
@@ -2316,19 +2336,19 @@
                                         </StackPanel>
                                         <Border Grid.Column="1" BorderBrush="{DynamicResource BorderDefaultBrush}" BorderThickness="1,0,0,0">
                                             <StackPanel VerticalAlignment="Center" Margin="14,0,12,0">
-                                                <TextBlock Text="合計" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                <TextBlock Text="合計" FontSize="11" Foreground="{DynamicResource FlareHeroLabelBrush}" />
                                                 <TextBlock x:Name="FlareTotal" Text="{Binding FlareTotalDisplay}" Style="{StaticResource ScorebookEmphasisNumberStyle}"
                                                            FontSize="36" Margin="0,4,0,0" />
                                             </StackPanel>
                                         </Border>
                                         <Border Grid.Column="2" BorderBrush="{DynamicResource BorderDefaultBrush}" BorderThickness="1,0,0,0">
                                             <StackPanel VerticalAlignment="Center" Margin="14,0,0,0">
-                                                <TextBlock Text="次のランクまで" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                <TextBlock Text="次のランクまで" FontSize="11" Foreground="{DynamicResource FlareHeroLabelBrush}" />
                                                 <WrapPanel Margin="0,4,0,0">
                                                     <TextBlock Text="{Binding FlarePointsToNextDisplay}" Style="{StaticResource ScorebookDisplayNumberStyle}"
                                                                Foreground="{DynamicResource AccentPrimaryBrush}"
                                                                FontSize="24" Margin="0,0,10,0" TextWrapping="Wrap" />
-                                                    <TextBlock Text="{Binding FlareNextRankThresholdDisplay}" Style="{StaticResource ScorebookSecondaryNumberStyle}"
+                                                    <TextBlock Foreground="{DynamicResource FlareHeroSubBrush}" Text="{Binding FlareNextRankThresholdDisplay}" Style="{StaticResource ScorebookSecondaryNumberStyle}"
                                                                VerticalAlignment="Bottom" Margin="0,0,0,3" TextWrapping="Wrap" />
                                                 </WrapPanel>
                                                 <ProgressBar Value="{Binding FlareRankProgress, Mode=OneWay}" Maximum="100" Margin="0,7,0,0"
