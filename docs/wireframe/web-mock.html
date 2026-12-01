@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>GP Score Log — Web Zero-Base Redesign Concept</title>
+<title>GP Score Log — Web Zero-Base Redesign Concept v3</title>
 <style>
 *, *::before, *::after { box-sizing: border-box; }
 html, body {
@@ -52,7 +52,7 @@ button, select { cursor: pointer; }
 }
 .concept-strip strong { color: #e2e8f0; }
 
-/* ===== Shared Design Tokens (Identical to App Zero-Base Concept) ===== */
+/* ===== Shared Design Tokens (Identical to App Zero-Base Concept v3) ===== */
 .web-root {
   --canvas: #0b0f17;
   --header-bg: rgba(15, 21, 32, .88);
@@ -64,6 +64,8 @@ button, select { cursor: pointer; }
   --text: #f1f5f9;
   --text-2: #94a3b8;
   --text-3: #94a3b8;
+  --flare-hero-label: #cbd5e1;
+  --flare-hero-sub: #b8c7d9;
   --accent: #60a5fa;
   --accent-solid: #3b82f6;
   --accent-soft: rgba(96, 165, 250, .14);
@@ -85,18 +87,19 @@ button, select { cursor: pointer; }
   --flare-white: #b9c9d1;
   --flare-gold: #ecbf2f;
 
-  --b-gold-bg: #4c3911; --b-gold-bd: #e5b83f; --b-gold-fg: #ffe9a6;
-  --b-yellow-bg: #3c4112; --b-yellow-bd: #e0e645; --b-yellow-fg: #f2f78a;
+  /* Result badges (v3: clearer hue separation for AAA vs C, A vs B, AA vs E) */
+  --b-gold-bg: linear-gradient(135deg, #69480b 0%, #422b06 100%); --b-gold-bd: #f5b82e; --b-gold-fg: #ffebb3;
+  --b-yellow-bg: #2e3810; --b-yellow-bd: #c6dc28; --b-yellow-fg: #eef78c;
   --b-cyan-bg: #123e52; --b-cyan-bd: #46b9e9; --b-cyan-fg: #b8ecff;
   --b-green-bg: #153f2a; --b-green-bd: #4ad17a; --b-green-fg: #b9f5cd;
   --b-blue-bg: #173a68; --b-blue-bd: #65a8ff; --b-blue-fg: #c7e0ff;
   --b-orange-bg: #5e2405; --b-orange-bd: #ff8c24; --b-orange-fg: #ffe0b2;
   --b-purple-bg: #3b2a59; --b-purple-bd: #b48af5; --b-purple-fg: #e4d4ff;
   --b-bronze-bg: #36241e; --b-bronze-bd: #c98a68; --b-bronze-fg: #eed0be;
-  --b-silver-bg: #273545; --b-silver-bd: #cbd5e1; --b-silver-fg: #f1f5f9;
-  --b-red-bg: #541b22; --b-red-bd: #f26a78; --b-red-fg: #ffd1d5;
-  --b-pink-bg: #531b3c; --b-pink-bd: #e06aae; --b-pink-fg: #ffd0e8;
-  --b-slate-bg: #253246; --b-slate-bd: #66768a; --b-slate-fg: #d5dee9;
+  --b-silver-bg: linear-gradient(135deg, #33465c 0%, #233040 100%); --b-silver-bd: #dde7f2; --b-silver-fg: #f8fafc;
+  --b-red-bg: #541d17; --b-red-bd: #ff6b57; --b-red-fg: #ffd5cf;
+  --b-pink-bg: #4d1545; --b-pink-bd: #ec5bc8; --b-pink-fg: #ffd6f5;
+  --b-slate-bg: #1e2736; --b-slate-bd: #55657a; --b-slate-fg: #a3b1c2;
   --b-ex-bg: linear-gradient(90deg, #68252d 0%, #5a4310 25%, #153f2a 50%, #123e52 75%, #3b2a59 100%);
   --b-ex-bd: #c084fc; --b-ex-fg: #f0e9ff;
 
@@ -125,6 +128,8 @@ button, select { cursor: pointer; }
   --text: #0f172a;
   --text-2: #475569;
   --text-3: #64748b;
+  --flare-hero-label: #475569;
+  --flare-hero-sub: #475569;
   --accent: #2563eb;
   --accent-solid: #2563eb;
   --accent-soft: rgba(37, 99, 235, .10);
@@ -145,18 +150,19 @@ button, select { cursor: pointer; }
   --flare-white: #96b3c4;
   --flare-gold: #d9a31e;
 
-  --b-gold-bg: #fef3c7; --b-gold-bd: #eab308; --b-gold-fg: #854d0e;
-  --b-yellow-bg: #fef9a6; --b-yellow-bd: #ada21a; --b-yellow-fg: #524600;
+  /* Result badges (v3 Light calibrated: rich gold vs lemon C, cool platinum AA vs muted neutral E, magenta A vs coral-red B) */
+  --b-gold-bg: linear-gradient(135deg, #fef3c7 0%, #fde08d 100%); --b-gold-bd: #d97706; --b-gold-fg: #854108;
+  --b-yellow-bg: #f6fbc2; --b-yellow-bd: #94a30f; --b-yellow-fg: #495200;
   --b-cyan-bg: #e0f2fe; --b-cyan-bd: #38bdf8; --b-cyan-fg: #075985;
   --b-green-bg: #dcfce7; --b-green-bd: #22c55e; --b-green-fg: #166534;
   --b-blue-bg: #dbeafe; --b-blue-bd: #2563eb; --b-blue-fg: #1e3a8a;
   --b-orange-bg: #ffedd5; --b-orange-bd: #f97316; --b-orange-fg: #9a3412;
   --b-purple-bg: #ede9fe; --b-purple-bd: #8b5cf6; --b-purple-fg: #5b21b6;
   --b-bronze-bg: #f7ebe3; --b-bronze-bd: #c27849; --b-bronze-fg: #6b3719;
-  --b-silver-bg: #e2e8f0; --b-silver-bd: #7c8fa8; --b-silver-fg: #334155;
-  --b-red-bg: #fee2e2; --b-red-bd: #ef4444; --b-red-fg: #991b1b;
-  --b-pink-bg: #fce7f3; --b-pink-bd: #f472b6; --b-pink-fg: #9d174d;
-  --b-slate-bg: #f1f5f9; --b-slate-bd: #94a3b8; --b-slate-fg: #334155;
+  --b-silver-bg: linear-gradient(135deg, #ffffff 0%, #e2ebf5 55%, #d3e0ee 100%); --b-silver-bd: #6482a3; --b-silver-fg: #1e3a5f;
+  --b-red-bg: #fee6e2; --b-red-bd: #e54835; --b-red-fg: #9e2415;
+  --b-pink-bg: #fdf2fa; --b-pink-bd: #db27a7; --b-pink-fg: #9d1777;
+  --b-slate-bg: #eef0f3; --b-slate-bd: #cbd5e1; --b-slate-fg: #556275;
   --b-ex-bg: linear-gradient(90deg, #fecaca 0%, #fef3c7 25%, #dcfce7 50%, #e0f2fe 75%, #f3e8ff 100%);
   --b-ex-bd: #a855f7; --b-ex-fg: #0f172a;
 
@@ -249,7 +255,7 @@ details.info-pop[open] summary { background: var(--accent-solid); border-color: 
 }
 .web-root.mobile .info-pop-body { left: -110px; width: 280px; }
 
-/* ===== DDR Official Semantic Visuals (Identical to App) ===== */
+/* ===== DDR Official Semantic Visuals (Identical to App v3 — DDR WORLD 7 Color Groups) ===== */
 .diff-pill { display: inline-flex; align-items: center; justify-content: center; padding: 2px 7px; border-radius: 5px; font-size: 10.5px; font-weight: 800; line-height: 1.3; white-space: nowrap; }
 .diff-bgn { background: var(--diff-bgn-bg); color: var(--diff-bgn-fg); }
 .diff-bas { background: var(--diff-bas-bg); color: var(--diff-bas-fg); }
@@ -263,17 +269,39 @@ details.info-pop[open] summary { background: var(--accent-solid); border-color: 
 .diff-bar.exp { background: var(--diff-exp); }
 .diff-bar.cha { background: var(--diff-cha); }
 
-.rank-inline { font-weight: 900; letter-spacing: -.03em; line-height: 1; }
-.rank-upper { color: #facc15; }
-.rank-b { color: #46b9e9; }
-.rank-c { color: #f472b6; }
-.rank-d { color: #f26a78; }
+.rank-inline {
+  display: inline-block;
+  font-weight: 900; letter-spacing: -.03em; line-height: 1;
+}
+.rank-aaa {
+  background: linear-gradient(180deg, #fff3b0 0%, #fbbf24 48%, #d97706 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent;
+}
+.rank-aa {
+  background: linear-gradient(180deg, #ffffff 0%, #e2ebf5 45%, #94a9c2 80%, #cbd9e8 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent;
+}
+.rank-a { color: #f472d0; }
+.rank-b { color: #ff7a66; }
+.rank-c { color: #d4e157; }
+.rank-d { color: #60a5fa; }
 .rank-e { color: #94a3b8; }
-.web-root.light .rank-upper { color: #a16207; }
-.web-root.light .rank-b { color: #0369a1; }
-.web-root.light .rank-c { color: #be185d; }
-.web-root.light .rank-d { color: #b91c1c; }
-.web-root.light .rank-e { color: #475569; }
+
+.web-root.light .rank-aaa {
+  background: linear-gradient(180deg, #f59e0b 0%, #d97706 55%, #b45309 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 1px 0 rgba(120, 53, 15, .18));
+}
+.web-root.light .rank-aa {
+  background: linear-gradient(180deg, #9bb4cf 0%, #637f9e 40%, #39516d 74%, #5d7896 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 1px 0 rgba(15, 23, 42, .14));
+}
+.web-root.light .rank-a { color: #be188d; }
+.web-root.light .rank-b { color: #d93826; }
+.web-root.light .rank-c { color: #768200; }
+.web-root.light .rank-d { color: #2563eb; }
+.web-root.light .rank-e { color: #64748b; }
 
 .clear-lamp {
   display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px 2px 7px; min-height: 22px; border-radius: 99px;
@@ -289,7 +317,7 @@ details.info-pop[open] summary { background: var(--accent-solid); border-color: 
 
 .badge {
   display: inline-flex; align-items: center; justify-content: center; padding: 2px 8px; min-height: 22px; border-radius: 5px;
-  border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--text); font-size: 10.5px; font-weight: 800; white-space: nowrap;
+  border: 1px solid var(--b-slate-bd); background: var(--b-slate-bg); color: var(--b-slate-fg); font-size: 10.5px; font-weight: 800; white-space: nowrap;
 }
 .badge.gold { background: var(--b-gold-bg); border-color: var(--b-gold-bd); color: var(--b-gold-fg); }
 .badge.yellow { background: var(--b-yellow-bg); border-color: var(--b-yellow-bd); color: var(--b-yellow-fg); }
@@ -337,10 +365,11 @@ details.info-pop[open] summary { background: var(--accent-solid); border-color: 
 
 /* ===== 2. Zero-Base Public Player Dossier ===== */
 .dossier-banner {
-  background: radial-gradient(circle at 88% 20%, rgba(106, 220, 213, .16), transparent 46%), var(--surface);
+  background: var(--surface);
   border: 1px solid var(--border); border-radius: 14px; padding: 18px 22px;
   display: grid; grid-template-columns: minmax(0, 1.15fr) auto; gap: 20px; align-items: center;
 }
+.dossier-banner .muted { color: var(--flare-hero-sub); }
 .web-root.tablet .dossier-banner, .web-root.mobile .dossier-banner { grid-template-columns: 1fr; padding: 16px; gap: 14px; }
 
 .dossier-name { margin: 0; font-size: 28px; font-weight: 800; letter-spacing: -.03em; line-height: 1.15; overflow-wrap: anywhere; }
@@ -356,22 +385,18 @@ details.info-pop[open] summary { background: var(--accent-solid); border-color: 
 .web-root.mobile .kpi-chip-card { flex: 1 1 130px; min-width: 0; }
 
 .flare-rank-inline {
+  display: inline-block;
   font-size: 22px; font-weight: 900; line-height: 1.05; letter-spacing: -.03em;
-  background: linear-gradient(180deg, #cefff9 0%, #6adcd5 55%, #41cdae 100%);
-  -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent;
-}
-.web-root.light .flare-rank-inline {
-  background: linear-gradient(180deg, #0d9488 0%, #0f766e 55%, #115e59 100%);
   -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent;
 }
 .flare-rank-big {
-  font-size: 40px; font-weight: 900; line-height: 1; letter-spacing: -.04em;
-  background: linear-gradient(180deg, #cefff9 0%, #6adcd5 55%, #41cdae 100%);
+  display: inline-block;
+  font-size: 40px; font-weight: 900; line-height: 1.05; letter-spacing: -.04em;
   -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent;
 }
+.web-root.light .flare-rank-inline,
 .web-root.light .flare-rank-big {
-  background: linear-gradient(180deg, #0d9488 0%, #0f766e 55%, #115e59 100%);
-  -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 1px 0 rgba(15, 23, 42, .16));
 }
 
 .cat-mini-bar { display: flex; gap: 3px; height: 4px; border-radius: 99px; overflow: hidden; margin-top: 6px; }
@@ -463,13 +488,26 @@ table.w-table tbody tr:last-child td { border-bottom: 0; }
   display: grid; grid-template-columns: 4px minmax(0, 1fr); gap: 11px;
 }
 
-/* Flare Skill View */
+/* Flare Skill View (v3: All 11 Ranks + High-Contrast Hero Labels) */
 .flare-progress-card {
-  background: radial-gradient(circle at 12% 50%, rgba(106, 220, 213, .16), transparent 48%), var(--surface);
+  background: var(--surface);
   border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px;
   display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 24px; align-items: center;
 }
+.flare-progress-card .label-xs { color: var(--flare-hero-label); }
+.flare-progress-card .muted { color: var(--flare-hero-sub); }
+.flare-progress-card .flare-planet-jp { font-size: 12.5px; font-weight: 600; color: var(--flare-hero-sub); margin-top: 3px; }
 .web-root.mobile .flare-progress-card { grid-template-columns: 1fr; gap: 14px; }
+
+.flare-rank-strip {
+  display: flex; align-items: center; gap: 5px; flex-wrap: wrap; margin-top: 12px;
+}
+.flare-rank-pill {
+  border: 1px solid var(--border); background: var(--surface); color: var(--text-2);
+  border-radius: 6px; padding: 3px 8px; font-size: 11px; font-weight: 700;
+}
+.flare-rank-pill:hover { border-color: var(--accent); color: var(--text); }
+.flare-rank-pill[aria-pressed="true"] { background: var(--accent-solid); border-color: var(--accent-solid); color: #fff; }
 
 .flare-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 14px; }
 .web-root.tablet .flare-grid-3, .web-root.mobile .flare-grid-3 { grid-template-columns: 1fr; }
@@ -508,13 +546,21 @@ table.w-table tbody tr:last-child td { border-bottom: 0; }
   display: flex; align-items: center; justify-content: center; padding: 20px;
 }
 .modal-card {
-  width: min(720px, 100%); max-height: 90%; overflow: auto;
+  width: min(820px, 100%); max-height: 90%; overflow: auto;
   background: var(--surface); border: 1px solid var(--border-strong); border-radius: 14px;
   padding: 20px 22px; box-shadow: 0 24px 60px rgba(0,0,0,.5); display: grid; gap: 14px;
 }
 .legend-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .web-root.mobile .legend-grid { grid-template-columns: 1fr; }
 .legend-box { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; display: grid; gap: 8px; }
+.flare-preview-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 7px; }
+.flare-preview-card {
+  border: 1px solid var(--border); border-radius: 9px; padding: 8px 10px;
+  text-align: left; display: flex; flex-direction: column; gap: 2px;
+  transition: transform .1s, border-color .1s;
+}
+.flare-preview-card:hover { border-color: var(--accent); transform: translateY(-1px); }
+.flare-preview-card[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 </style>
 </head>
 <body>
@@ -522,11 +568,27 @@ table.w-table tbody tr:last-child td { border-bottom: 0; }
 <header class="showcase-bar">
   <div class="showcase-title">
     <h1>GP Score Log — Web Zero-Base Redesign</h1>
-    <span class="showcase-pill">ページ構成もゼロベース · App 完全統一</span>
+    <span class="showcase-pill">v3 · 配色識別性＆全11フレアランク背景統一</span>
     <a class="nav-link-chip" href="app-mock.html">← App モックへ戻る</a>
   </div>
   <div class="showcase-controls">
     <div class="page-switcher" id="page-switcher"></div>
+    <label>フレアランク
+      <select id="w-flare-rank">
+        <option value="AUTO">スタイル連動（SP:URANUS / DP:SATURN）</option>
+        <option value="NONE">NONE（なし）</option>
+        <option value="MERCURY">MERCURY（水星）</option>
+        <option value="VENUS">VENUS（金星）</option>
+        <option value="EARTH">EARTH（地球）</option>
+        <option value="MARS">MARS（火星）</option>
+        <option value="JUPITER">JUPITER（木星）</option>
+        <option value="SATURN">SATURN（土星）</option>
+        <option value="URANUS">URANUS（天王星）</option>
+        <option value="NEPTUNE">NEPTUNE（海王星）</option>
+        <option value="SUN">SUN（太陽）</option>
+        <option value="WORLD">WORLD（世界）</option>
+      </select>
+    </label>
     <label>ストレス
       <select id="w-stress">
         <option value="stress">最長公式曲名</option>
@@ -551,7 +613,7 @@ table.w-table tbody tr:last-child td { border-bottom: 0; }
 
 <div class="stage">
   <div class="concept-strip">
-    <div><strong>ゼロベース構成変更：</strong>①公開ページの「概要」タブを廃止→上部プレイヤーバナー（フレアスキル常時表示）＋左レベル別進捗レール＋右スコア一覧の2ペイン化で1画面完結 ②絞り込みチップ・行クリック詳細展開・色の見方モーダル追加 ③マイページを「公開ページ＆PC連携」＋「アカウント＆削除」の2カラム管理ハブへ再設計 ④TOPは事実ベースの2カラム構成＋ローカル/Web役割比較</div>
+    <div><strong>v3 統一反映：</strong>①App版と同一のv3カラートークン（<code>AAA</code>金グラデ vs <code>C</code>レモン黄、ライト<code>AA</code>クール銀 vs <code>E</code>ニュートラル灰、<code>A</code>マゼンタ vs <code>B</code>朱赤） ②公開ページ上部バナー＆フレアスキルカードに全11ランク背景と高コントラスト補助ラベルを適用（SP/DP連動＋全11ランク即時切替） ③「色の見方」モーダルに共通スタイル見本と全11ランク背景プレビューを追加</div>
   </div>
   <div id="mount"></div>
 </div>
@@ -561,8 +623,9 @@ table.w-table tbody tr:last-child td { border-bottom: 0; }
 
 const state = {
   page: 'player',     // 'home' | 'player' | 'profile' | 'connect'
-  playerView: 'best', // 'best' | 'flare' (2 modes only — Overview merged into Dossier!)
+  playerView: 'best', // 'best' | 'flare'
   style: 'SP',        // 'SP' | 'DP'
+  flareRankOverride: 'AUTO', // 'AUTO' | 'NONE'..'WORLD'
   railMode: 'level',  // 'level' | 'version' | 'title'
   level: 14,
   version: 'DDR A20',
@@ -578,6 +641,136 @@ const state = {
   stress: 'stress',
   toast: '',
 };
+
+/* ===== All 11 Flare Skill Rank Themes (Shared with App v3 — PR #307 calibrated) ===== */
+const FLARE_RANK_THEMES = [
+  {
+    id: 'NONE', label: 'NONE', plus: '', jp: 'なし', score: 0,
+    nextName: 'NONE +', nextScore: 500, remain: 500, pct: 0, range: '0〜',
+    darkBg: 'linear-gradient(100deg, rgba(148,163,184,.16) 0%, rgba(100,116,139,.05) 36%, transparent 62%), var(--surface)',
+    lightBg: 'linear-gradient(100deg, rgba(148,163,184,.18) 0%, rgba(203,213,225,.08) 36%, transparent 62%), var(--surface)',
+    darkBannerBg: 'linear-gradient(265deg, rgba(148,163,184,.16) 0%, rgba(100,116,139,.05) 38%, transparent 64%), var(--surface)',
+    lightBannerBg: 'linear-gradient(265deg, rgba(148,163,184,.18) 0%, rgba(203,213,225,.08) 38%, transparent 64%), var(--surface)',
+    darkTextGrad: 'linear-gradient(180deg, #e2e8f0 0%, #94a3b8 55%, #64748b 100%)',
+    lightTextGrad: 'linear-gradient(180deg, #748091 0%, #4b5563 55%, #334155 100%)',
+    barGrad: 'linear-gradient(90deg, #64748b, #94a3b8)',
+  },
+  {
+    id: 'MERCURY', label: 'MERCURY', plus: '+', jp: '水星', score: 3192,
+    nextName: 'MERCURY ++', nextScore: 4000, remain: 808, pct: 60, range: '2,000〜',
+    darkBg: 'linear-gradient(100deg, rgba(0,158,220,.26) 0%, rgba(0,121,187,.09) 36%, transparent 64%), var(--surface)',
+    lightBg: 'linear-gradient(100deg, rgba(56,189,248,.18) 0%, rgba(186,230,253,.10) 36%, transparent 64%), var(--surface)',
+    darkBannerBg: 'linear-gradient(265deg, rgba(0,158,220,.24) 0%, rgba(0,121,187,.08) 38%, transparent 64%), var(--surface)',
+    lightBannerBg: 'linear-gradient(265deg, rgba(56,189,248,.17) 0%, rgba(186,230,253,.09) 38%, transparent 64%), var(--surface)',
+    darkTextGrad: 'linear-gradient(180deg, #7dd8fa 0%, #1cb0eb 52%, #007ec4 100%)',
+    lightTextGrad: 'linear-gradient(180deg, #0ea5e9 0%, #0284c7 52%, #0369a1 100%)',
+    barGrad: 'linear-gradient(90deg, #0284c7, #38bdf8)',
+  },
+  {
+    id: 'VENUS', label: 'VENUS', plus: '+', jp: '金星', score: 7448,
+    nextName: 'VENUS ++', nextScore: 8000, remain: 552, pct: 72, range: '6,000〜',
+    darkBg: 'linear-gradient(100deg, rgba(245,166,18,.26) 0%, rgba(227,102,19,.09) 36%, transparent 64%), var(--surface)',
+    lightBg: 'linear-gradient(100deg, rgba(251,191,36,.18) 0%, rgba(254,243,199,.12) 36%, transparent 64%), var(--surface)',
+    darkBannerBg: 'linear-gradient(265deg, rgba(245,166,18,.24) 0%, rgba(227,102,19,.08) 38%, transparent 64%), var(--surface)',
+    lightBannerBg: 'linear-gradient(265deg, rgba(251,191,36,.17) 0%, rgba(254,243,199,.10) 38%, transparent 64%), var(--surface)',
+    darkTextGrad: 'linear-gradient(180deg, #ffe066 0%, #ffb500 52%, #e36613 100%)',
+    lightTextGrad: 'linear-gradient(180deg, #e09100 0%, #c77200 52%, #9c4706 100%)',
+    barGrad: 'linear-gradient(90deg, #d97706, #f59e0b)',
+  },
+  {
+    id: 'EARTH', label: 'EARTH', plus: '+', jp: '地球', score: 12768,
+    nextName: 'EARTH ++', nextScore: 13000, remain: 232, pct: 92, range: '10,000〜',
+    darkBg: 'linear-gradient(100deg, rgba(0,195,134,.25) 0%, rgba(0,109,116,.10) 36%, transparent 64%), var(--surface)',
+    lightBg: 'linear-gradient(100deg, rgba(16,185,129,.17) 0%, rgba(209,250,229,.10) 36%, transparent 64%), var(--surface)',
+    darkBannerBg: 'linear-gradient(265deg, rgba(0,195,134,.23) 0%, rgba(0,109,116,.09) 38%, transparent 64%), var(--surface)',
+    lightBannerBg: 'linear-gradient(265deg, rgba(16,185,129,.16) 0%, rgba(209,250,229,.09) 38%, transparent 64%), var(--surface)',
+    darkTextGrad: 'linear-gradient(180deg, #4df0bd 0%, #00c386 52%, #007d85 100%)',
+    lightTextGrad: 'linear-gradient(180deg, #10b981 0%, #059669 52%, #046c6a 100%)',
+    barGrad: 'linear-gradient(90deg, #059669, #10b981)',
+  },
+  {
+    id: 'MARS', label: 'MARS', plus: '++', jp: '火星', score: 20216,
+    nextName: 'MARS +++', nextScore: 22000, remain: 1784, pct: 41, range: '16,000〜',
+    darkBg: 'linear-gradient(100deg, rgba(255,56,0,.24) 0%, rgba(160,21,0,.09) 36%, transparent 64%), var(--surface)',
+    lightBg: 'linear-gradient(100deg, rgba(248,113,113,.17) 0%, rgba(254,226,226,.10) 36%, transparent 64%), var(--surface)',
+    darkBannerBg: 'linear-gradient(265deg, rgba(255,56,0,.22) 0%, rgba(160,21,0,.08) 38%, transparent 64%), var(--surface)',
+    lightBannerBg: 'linear-gradient(265deg, rgba(248,113,113,.16) 0%, rgba(254,226,226,.09) 38%, transparent 64%), var(--surface)',
+    darkTextGrad: 'linear-gradient(180deg, #ff9aa8 0%, #ff4719 52%, #b91c1c 100%)',
+    lightTextGrad: 'linear-gradient(180deg, #ef4444 0%, #dc2626 52%, #991b1b 100%)',
+    barGrad: 'linear-gradient(90deg, #dc2626, #f97316)',
+  },
+  {
+    id: 'JUPITER', label: 'JUPITER', plus: '+', jp: '木星', score: 27450,
+    nextName: 'JUPITER ++', nextScore: 29000, remain: 1550, pct: 55, range: '24,000〜',
+    darkBg: 'linear-gradient(100deg, rgba(215,181,141,.24) 0%, rgba(171,84,11,.10) 36%, transparent 64%), var(--surface)',
+    lightBg: 'linear-gradient(100deg, rgba(217,155,95,.18) 0%, rgba(254,240,224,.12) 36%, transparent 64%), var(--surface)',
+    darkBannerBg: 'linear-gradient(265deg, rgba(215,181,141,.22) 0%, rgba(171,84,11,.09) 38%, transparent 64%), var(--surface)',
+    lightBannerBg: 'linear-gradient(265deg, rgba(217,155,95,.17) 0%, rgba(254,240,224,.11) 38%, transparent 64%), var(--surface)',
+    darkTextGrad: 'linear-gradient(180deg, #ffe0cb 0%, #e0b484 52%, #b55a10 100%)',
+    lightTextGrad: 'linear-gradient(180deg, #c27834 0%, #9e5314 52%, #783a08 100%)',
+    barGrad: 'linear-gradient(90deg, #b45309, #d99b5f)',
+  },
+  {
+    id: 'SATURN', label: 'SATURN', plus: '++', jp: '土星', score: 36420,
+    nextName: 'URANUS', nextScore: 38000, remain: 1580, pct: 72, range: '34,000〜',
+    darkBg: 'linear-gradient(100deg, rgba(194,69,127,.26) 0%, rgba(86,32,96,.12) 36%, transparent 64%), var(--surface)',
+    lightBg: 'linear-gradient(100deg, rgba(219,39,119,.15) 0%, rgba(243,232,255,.12) 36%, transparent 64%), var(--surface)',
+    darkBannerBg: 'linear-gradient(265deg, rgba(194,69,127,.24) 0%, rgba(86,32,96,.11) 38%, transparent 64%), var(--surface)',
+    lightBannerBg: 'linear-gradient(265deg, rgba(219,39,119,.14) 0%, rgba(243,232,255,.11) 38%, transparent 64%), var(--surface)',
+    darkTextGrad: 'linear-gradient(180deg, #ffb3e2 0%, #d95796 52%, #7e2d8a 100%)',
+    lightTextGrad: 'linear-gradient(180deg, #d63384 0%, #a8286b 52%, #641e6b 100%)',
+    barGrad: 'linear-gradient(90deg, #9d174d, #db2777)',
+  },
+  {
+    id: 'URANUS', label: 'URANUS', plus: '+', jp: '天王星', score: 48970,
+    nextName: 'URANUS ++', nextScore: 52500, remain: 3530, pct: 62, range: '45,000〜',
+    darkBg: 'linear-gradient(100deg, rgba(106,220,213,.24) 0%, rgba(65,205,174,.09) 36%, transparent 64%), var(--surface)',
+    lightBg: 'linear-gradient(100deg, rgba(45,212,191,.18) 0%, rgba(204,251,241,.12) 36%, transparent 64%), var(--surface)',
+    darkBannerBg: 'linear-gradient(265deg, rgba(106,220,213,.22) 0%, rgba(65,205,174,.08) 38%, transparent 64%), var(--surface)',
+    lightBannerBg: 'linear-gradient(265deg, rgba(45,212,191,.17) 0%, rgba(204,251,241,.11) 38%, transparent 64%), var(--surface)',
+    darkTextGrad: 'linear-gradient(180deg, #cefff9 0%, #6adcd5 52%, #31b89a 100%)',
+    lightTextGrad: 'linear-gradient(180deg, #14b8a6 0%, #0d7d74 52%, #0f5f59 100%)',
+    barGrad: 'linear-gradient(90deg, #0d9488, #2dd4bf)',
+  },
+  {
+    id: 'NEPTUNE', label: 'NEPTUNE', plus: '+', jp: '海王星', score: 65120,
+    nextName: 'NEPTUNE ++', nextScore: 67500, remain: 2380, pct: 64, range: '60,000〜',
+    darkBg: 'linear-gradient(100deg, rgba(79,107,219,.28) 0%, rgba(53,53,108,.12) 36%, transparent 64%), var(--surface)',
+    lightBg: 'linear-gradient(100deg, rgba(79,70,229,.15) 0%, rgba(224,231,255,.14) 36%, transparent 64%), var(--surface)',
+    darkBannerBg: 'linear-gradient(265deg, rgba(79,107,219,.26) 0%, rgba(53,53,108,.11) 38%, transparent 64%), var(--surface)',
+    lightBannerBg: 'linear-gradient(265deg, rgba(79,70,229,.14) 0%, rgba(224,231,255,.13) 38%, transparent 64%), var(--surface)',
+    darkTextGrad: 'linear-gradient(180deg, #c7d6f7 0%, #6682e8 52%, #3c4db8 100%)',
+    lightTextGrad: 'linear-gradient(180deg, #4f46e5 0%, #3730a3 52%, #292578 100%)',
+    barGrad: 'linear-gradient(90deg, #3730a3, #6366f1)',
+  },
+  {
+    id: 'SUN', label: 'SUN', plus: '+', jp: '太陽', score: 80420,
+    nextName: 'SUN ++', nextScore: 82500, remain: 2080, pct: 71, range: '75,000〜',
+    darkBg: 'linear-gradient(100deg, rgba(255,140,0,.27) 0%, rgba(255,31,0,.10) 36%, transparent 64%), var(--surface)',
+    lightBg: 'linear-gradient(100deg, rgba(251,146,60,.20) 0%, rgba(255,237,213,.14) 36%, transparent 64%), var(--surface)',
+    darkBannerBg: 'linear-gradient(265deg, rgba(255,140,0,.25) 0%, rgba(255,31,0,.09) 38%, transparent 64%), var(--surface)',
+    lightBannerBg: 'linear-gradient(265deg, rgba(251,146,60,.19) 0%, rgba(255,237,213,.13) 38%, transparent 64%), var(--surface)',
+    darkTextGrad: 'linear-gradient(180deg, #ffd04d 0%, #ff7b00 52%, #e62400 100%)',
+    lightTextGrad: 'linear-gradient(180deg, #ea580c 0%, #c2410c 52%, #9a1b0a 100%)',
+    barGrad: 'linear-gradient(90deg, #dc2626, #f59e0b)',
+  },
+  {
+    id: 'WORLD', label: 'WORLD', plus: '', jp: '世界', score: 91240,
+    nextName: 'MAX RANK', nextScore: 90000, remain: 0, pct: 100, range: '90,000〜',
+    darkBg: 'linear-gradient(105deg, rgba(183,130,255,.22) 0%, rgba(251,101,135,.15) 18%, rgba(255,241,30,.10) 34%, rgba(150,255,143,.09) 48%, transparent 68%), var(--surface)',
+    lightBg: 'linear-gradient(105deg, rgba(168,85,247,.16) 0%, rgba(244,63,94,.11) 18%, rgba(234,179,8,.10) 34%, rgba(34,197,94,.08) 48%, transparent 68%), var(--surface)',
+    darkBannerBg: 'linear-gradient(255deg, rgba(183,130,255,.22) 0%, rgba(251,101,135,.14) 18%, rgba(255,241,30,.09) 34%, rgba(150,255,143,.08) 48%, transparent 68%), var(--surface)',
+    lightBannerBg: 'linear-gradient(255deg, rgba(168,85,247,.15) 0%, rgba(244,63,94,.10) 18%, rgba(234,179,8,.09) 34%, rgba(34,197,94,.07) 48%, transparent 68%), var(--surface)',
+    darkTextGrad: 'linear-gradient(180deg, #c499ff 0%, #ff7393 36%, #fff159 68%, #8aff84 100%)',
+    lightTextGrad: 'linear-gradient(180deg, #7c3aed 0%, #db2777 36%, #ca8a04 68%, #15803d 100%)',
+    barGrad: 'linear-gradient(90deg, #9333ea, #ec4899, #eab308, #22c55e)',
+  },
+];
+
+function getActiveFlareTheme(st) {
+  const id = state.flareRankOverride === 'AUTO' ? st.rank : state.flareRankOverride;
+  return FLARE_RANK_THEMES.find(x => x.id === id) || FLARE_RANK_THEMES[7];
+}
 
 const NORMAL_TITLES = [
   ['POSSESSION', 'TAG underground', 'DDR X2'],
@@ -601,7 +794,7 @@ const LONG_TITLES = [
 
 const STYLE_DATA = {
   SP: {
-    rank: 'URANUS', sub: '+', jp: '天王星', total: 48970, nextRank: 'WORLD', nextNeed: 1030, nextPct: 86,
+    rank: 'URANUS', sub: '+', jp: '天王星', total: 48970, nextRank: 'URANUS ++', nextNeed: 3530, nextPct: 62,
     classic: 15840, white: 16210, gold: 16920,
     borders: { CLASSIC: 508, WHITE: 524, GOLD: 545 },
     recordedCharts: 412, aaaCount: 184, fcCount: 136,
@@ -619,9 +812,9 @@ const STYLE_DATA = {
       { id: 's1', diff: 'DIFFICULT', key: 'dif', short: 'DIF', level: 14, score: 991420, ex: 1412, rank: 'AAA', clear: 'GFC', flare: 'IX', flarePt: 885, flareCat: 'GOLD' },
       { id: 's2', diff: 'EXPERT', key: 'exp', short: 'EXP', level: 14, score: 988230, ex: 1368, rank: 'AA+', clear: 'CLEAR', flare: 'VIII', flarePt: 851, flareCat: 'WHITE' },
       { id: 's3', diff: 'EXPERT', key: 'exp', short: 'EXP', level: 14, score: 985990, ex: 1410, rank: 'AA+', clear: 'FC', flare: 'VII', flarePt: 817, flareCat: 'CLASSIC' },
-      { id: 's4', diff: 'CHALLENGE', key: 'cha', short: 'CHA', level: 14, score: 981210, ex: 1257, rank: 'AA+', clear: 'CLEAR', flare: 'VI', flarePt: 782, flareCat: 'WHITE' },
-      { id: 's5', diff: 'EXPERT', key: 'exp', short: 'EXP', level: 14, score: 977360, ex: 989, rank: 'AA', clear: 'GFC', flare: 'V', flarePt: 748, flareCat: 'GOLD' },
-      { id: 's6', diff: 'BASIC', key: 'bas', short: 'BAS', level: 14, score: 999810, ex: 1492, rank: 'AAA', clear: 'PFC', flare: 'EX', flarePt: 920, flareCat: 'CLASSIC' },
+      { id: 's4', diff: 'CHALLENGE', key: 'cha', short: 'CHA', level: 14, score: 862410, ex: 1257, rank: 'A+', clear: 'CLEAR', flare: 'VI', flarePt: 782, flareCat: 'WHITE' },
+      { id: 's5', diff: 'EXPERT', key: 'exp', short: 'EXP', level: 14, score: 742360, ex: 989, rank: 'B+', clear: 'CLEAR', flare: 'V', flarePt: 748, flareCat: 'GOLD' },
+      { id: 's6', diff: 'BASIC', key: 'bas', short: 'BAS', level: 14, score: 638810, ex: 617, rank: 'C+', clear: 'CLEAR', flare: 'IV', flarePt: 714, flareCat: 'CLASSIC' },
       { id: 's7', diff: 'BEGINNER', key: 'bgn', short: 'BGN', level: 14, score: 998500, ex: 1460, rank: 'AAA', clear: 'MFC', flare: 'EX', flarePt: 920, flareCat: 'GOLD' },
     ],
   },
@@ -641,7 +834,7 @@ const STYLE_DATA = {
     rows: [
       { id: 'd1', diff: 'EXPERT', key: 'exp', short: 'EXP', level: 14, score: 992180, ex: 1388, rank: 'AAA', clear: 'PFC', flare: 'IX', flarePt: 885, flareCat: 'GOLD' },
       { id: 'd2', diff: 'DIFFICULT', key: 'dif', short: 'DIF', level: 14, score: 984120, ex: 1290, rank: 'AA+', clear: 'FC', flare: 'VII', flarePt: 817, flareCat: 'WHITE' },
-      { id: 'd3', diff: 'CHALLENGE', key: 'cha', short: 'CHA', level: 14, score: 969440, ex: 1142, rank: 'AA', clear: 'CLEAR', flare: 'V', flarePt: 748, flareCat: 'CLASSIC' },
+      { id: 'd3', diff: 'CHALLENGE', key: 'cha', short: 'CHA', level: 14, score: 849440, ex: 1142, rank: 'A', clear: 'CLEAR', flare: 'V', flarePt: 748, flareCat: 'CLASSIC' },
       { id: 'd4', diff: 'EXPERT', key: 'exp', short: 'EXP', level: 14, score: 995210, ex: 1421, rank: 'AAA', clear: 'GFC', flare: 'EX', flarePt: 920, flareCat: 'GOLD' },
     ],
   },
@@ -651,7 +844,29 @@ const VERSIONS = ['DDR WORLD','DDR A3','DDR A20 PLUS','DDR A20','DDR A','DDR (20
 
 const fmt = n => n == null ? '—' : n.toLocaleString('en-US');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const rankCls = r => !r ? 'rank-e' : r.startsWith('A') ? 'rank-upper' : r.startsWith('B') ? 'rank-b' : r.startsWith('C') ? 'rank-c' : r.startsWith('D') ? 'rank-d' : 'rank-e';
+const rankCls = r => {
+  if (!r) return 'rank-e';
+  if (r === 'AAA') return 'rank-aaa';
+  if (r.startsWith('AA')) return 'rank-aa';
+  if (r.startsWith('A')) return 'rank-a';
+  if (r.startsWith('B')) return 'rank-b';
+  if (r.startsWith('C')) return 'rank-c';
+  if (r.startsWith('D')) return 'rank-d';
+  return 'rank-e';
+};
+const rankGroupLabel = r => {
+  if (!r) return '—';
+  if (r === 'AAA') return 'AAA (リッチ金グラデーション)';
+  if (r.startsWith('AA')) return 'AA帯 (AA+〜AA- · クール銀グラデーション)';
+  if (r.startsWith('A')) return 'A帯 (A+〜A- · マゼンタピンク系)';
+  if (r.startsWith('B')) return 'B帯 (B+〜B- · 朱色レッド系)';
+  if (r.startsWith('C')) return 'C帯 (C+〜C- · レモン黄系)';
+  if (r.startsWith('D')) return 'D帯 (D+〜D · 青系)';
+  return 'E (ニュートラルグレー)';
+};
+function renderRankInline(rank, sizePx = 14, extraStyle = '') {
+  return `<span class="rank-inline ${rankCls(rank)}" style="font-size:${sizePx}px;${extraStyle}" title="RANK ${rank} · ${rankGroupLabel(rank)}">${rank}</span>`;
+}
 const lampCls = c => ({ MFC: 'lamp-mfc', PFC: 'lamp-pfc', GFC: 'lamp-gfc', FC: 'lamp-fc', CLEAR: 'lamp-clear', FAILED: 'lamp-failed' }[c] || 'lamp-clear');
 const flareCls = f => ({ EX: 'ex', IX: 'gold', VIII: 'silver', VII: 'bronze', VI: 'purple', V: 'orange', IV: 'yellow', III: 'green', II: 'cyan', I: 'blue' }[f] || '');
 
@@ -707,28 +922,52 @@ function toast(msg) {
 
 function renderLegendModal() {
   if (!state.showLegend) return '';
+  const isLight = state.theme === 'light';
+  const activeFr = getActiveFlareTheme(getStyleObj());
+  const diffs = [
+    ['BEGINNER', 'bgn'], ['BASIC', 'bas'], ['DIFFICULT', 'dif'], ['EXPERT', 'exp'], ['CHALLENGE', 'cha'],
+  ];
+  const rankGroups = [
+    { sample: 'AAA', label: 'AAA', badge: 'gold', name: '金' },
+    { sample: 'AA', label: 'AA+〜AA-', badge: 'silver', name: '銀' },
+    { sample: 'A', label: 'A+〜A-', badge: 'pink', name: 'マゼンタ' },
+    { sample: 'B', label: 'B+〜B-', badge: 'red', name: '朱赤' },
+    { sample: 'C', label: 'C+〜C-', badge: 'yellow', name: 'レモン黄' },
+    { sample: 'D', label: 'D+〜D', badge: 'blue', name: '青' },
+    { sample: 'E', label: 'E', badge: 'slate', name: '灰' },
+  ];
   return `
     <div class="modal-backdrop" data-act="close-legend">
       <div class="modal-card">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
           <div>
-            <h2 style="margin:0;font-size:17px">色の見方（DDR WORLD 公式準拠）</h2>
-            <p class="muted" style="margin:2px 0 0;font-size:12px">アプリ版・Web版で共通の色ルールを使用しています。</p>
+            <h2 style="margin:0;font-size:17px">色の見方（DDR WORLD 公式準拠 · v3 統一）</h2>
+            <p class="muted" style="margin:2px 0 0;font-size:12px">アプリ版・Web版で共通の色ルールを使用しています。ライト／ダーク切替や全11フレアランク背景も確認できます。</p>
           </div>
-          <button class="btn sm" data-act="close-legend">閉じる</button>
+          <div style="display:flex;gap:8px">
+            <button class="btn sm" data-act="flip-theme">${isLight ? 'ダークで確認' : 'ライトで確認'}</button>
+            <button class="btn sm primary" data-act="close-legend">閉じる</button>
+          </div>
         </div>
         <div class="legend-grid">
-          <div class="legend-box">
-            <strong style="font-size:12.5px">RANK</strong>
-            <div style="display:flex;gap:12px;flex-wrap:wrap;font-size:14px">
-              <span><strong class="badge gold">AAA〜A-</strong> <span class="muted">金</span></span>
-              <span><strong class="badge cyan">B+〜B-</strong> <span class="muted">水</span></span>
-              <span><strong class="badge pink">C+〜C-</strong> <span class="muted">桃</span></span>
-              <span><strong class="badge red">D+〜D</strong> <span class="muted">赤</span></span>
-              <span><strong class="badge slate">E</strong> <span class="muted">灰</span></span>
+          <div class="legend-box" style="grid-column:1 / -1">
+            <strong style="font-size:12.5px">難易度</strong>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+              ${diffs.map(([label, key]) => `<span class="diff-pill diff-${key}">${label}</span>`).join('')}
             </div>
           </div>
-          <div class="legend-box">
+          <div class="legend-box" style="grid-column:1 / -1">
+            <strong style="font-size:12.5px">RANK（DDR WORLD 7色グループ · 誤認防止チューニング済み）</strong>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:13px">
+              ${rankGroups.map(g => `
+                <span style="display:inline-flex;align-items:center;gap:5px">
+                  ${renderRankInline(g.sample, 14)}
+                  <strong class="badge ${g.badge}">${g.label}</strong>
+                  <span class="muted" style="font-size:11.5px">${g.name}</span>
+                </span>`).join('')}
+            </div>
+          </div>
+          <div class="legend-box" style="grid-column:1 / -1">
             <strong style="font-size:12.5px">CLEAR（クリアランプ）</strong>
             <div style="display:flex;gap:6px;flex-wrap:wrap">
               ${['MFC','PFC','GFC','FC','CLEAR','FAILED'].map(clear => renderClearLamp(clear, true)).join('')}
@@ -746,6 +985,17 @@ function renderLegendModal() {
               <span style="display:inline-flex;align-items:center;gap:6px"><span style="width:12px;height:12px;border-radius:3px;background:var(--flare-classic)"></span><strong>CLASSIC</strong>（1st〜X3 VS 2ndMIX）</span>
               <span style="display:inline-flex;align-items:center;gap:6px"><span style="width:12px;height:12px;border-radius:3px;background:var(--flare-white)"></span><strong>WHITE</strong>（2013〜A）</span>
               <span style="display:inline-flex;align-items:center;gap:6px"><span style="width:12px;height:12px;border-radius:3px;background:var(--flare-gold)"></span><strong>GOLD</strong>（A20〜WORLD）</span>
+            </div>
+          </div>
+          <div class="legend-box" style="grid-column:1 / -1">
+            <strong style="font-size:12.5px">フレアスキル背景・全11ランク（クリックで公開ページに反映）</strong>
+            <div class="flare-preview-grid">
+              ${FLARE_RANK_THEMES.map(fr => `
+                <button class="flare-preview-card" data-pick-flare="${fr.id}" aria-pressed="${activeFr.id === fr.id}" style="background:${isLight ? fr.lightBg : fr.darkBg}">
+                  <span style="font-size:10px;font-weight:700;color:var(--flare-hero-label)">${fr.range}</span>
+                  <span style="font-size:15px;font-weight:900;letter-spacing:-.03em;line-height:1.1;background:${isLight ? fr.lightTextGrad : fr.darkTextGrad};-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;${isLight ? 'filter:drop-shadow(0 1px 0 rgba(15,23,42,.15))' : ''}">${fr.label}${fr.plus ? ' ' + fr.plus : ''}</span>
+                  <span style="font-size:11px;font-weight:600;color:var(--flare-hero-sub)">${fr.jp}</span>
+                </button>`).join('')}
             </div>
           </div>
         </div>
@@ -817,7 +1067,7 @@ function viewLanding() {
                 </div>
               </div>
               <div style="text-align:right;flex-shrink:0">
-                <div><strong class="num" style="font-size:14px">${fmt(it.score)}</strong> <span class="rank-inline ${rankCls(it.rank)}" style="font-size:12px;margin-left:3px">${it.rank}</span></div>
+                <div><strong class="num" style="font-size:14px">${fmt(it.score)}</strong> ${renderRankInline(it.rank, 12, 'margin-left:3px')}</div>
                 <div style="display:flex;gap:4px;justify-content:flex-end;margin-top:3px">
                   ${renderClearLamp(it.clear)}
                   ${renderFlareBadge(it.flare)}
@@ -875,6 +1125,8 @@ function viewLanding() {
 /* ===== 2. Zero-Base Public Player Dossier ===== */
 function viewPlayer() {
   const st = getStyleObj();
+  const fr = getActiveFlareTheme(st);
+  const isLight = state.theme === 'light';
   const rows = getRows();
   const isMobile = state.size === 'mobile';
   const curLv = st.levels.find(x => x.lv === state.level) || st.levels[0];
@@ -882,6 +1134,12 @@ function viewPlayer() {
   const pAaa = Math.round(curLv.aaa / curLv.total * 100);
   const pAa = Math.round(curLv.aa / curLv.total * 100);
   const pA = Math.round(curLv.a / curLv.total * 100);
+
+  const displayScore = state.flareRankOverride === 'AUTO' ? st.total : fr.score;
+  const displayNextName = state.flareRankOverride === 'AUTO' ? st.nextRank : fr.nextName;
+  const displayRemain = state.flareRankOverride === 'AUTO' ? st.nextNeed : fr.remain;
+  const displayPct = state.flareRankOverride === 'AUTO' ? st.nextPct : fr.pct;
+  const rankTextGrad = isLight ? fr.lightTextGrad : fr.darkTextGrad;
 
   const catSum = st.classic + st.white + st.gold;
 
@@ -931,7 +1189,7 @@ function viewPlayer() {
                   </div>
                   <div style="display:flex;align-items:baseline;gap:6px">
                     <strong class="num" style="font-size:18px">${fmt(r.score)}</strong>
-                    <span class="rank-inline ${rankCls(r.rank)}" style="font-size:14px">${r.rank}</span>
+                    ${renderRankInline(r.rank, 14)}
                   </div>
                 </div>
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:6px;border-top:1px solid var(--border)">
@@ -975,7 +1233,7 @@ function viewPlayer() {
                     <td><span class="diff-pill diff-${r.key}">${r.short}</span> <span class="muted num" style="margin-left:3px;font-weight:700">Lv.${r.level}</span></td>
                     <td>
                       <span class="num" style="font-size:15.5px;font-weight:800">${fmt(r.score)}</span>
-                      <span class="rank-inline ${rankCls(r.rank)}" style="font-size:13px;margin-left:7px">${r.rank}</span>
+                      ${renderRankInline(r.rank, 13, 'margin-left:7px')}
                     </td>
                     <td class="num muted" style="font-weight:700">${fmt(r.ex)}</td>
                     <td>${renderClearLamp(r.clear)}</td>
@@ -1076,29 +1334,38 @@ function viewPlayer() {
       : cats;
 
     workspaceHtml = `
-      <section class="flare-progress-card">
+      <section class="flare-progress-card" style="background:${isLight ? fr.lightBg : fr.darkBg}">
         <div>
           <div class="label-xs">${state.style === 'SP' ? 'SINGLE' : 'DOUBLE'} フレアスキルランク</div>
-          <div class="flare-rank-big" style="margin-top:4px">${st.rank} <span style="font-size:24px">${st.sub}</span></div>
-          <div class="muted">${st.jp}</div>
+          <div class="flare-rank-big" style="margin-top:4px;background:${rankTextGrad};-webkit-background-clip:text;background-clip:text">${fr.label}${fr.plus ? ` <span style="font-size:24px">${fr.plus}</span>` : ''}</div>
+          <div class="flare-planet-jp">${fr.jp}</div>
         </div>
         <div style="min-width:0;display:grid;gap:8px">
           <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap">
             <div>
               <span class="label-xs">トータル</span>
-              <strong class="num" style="font-size:32px;margin-left:8px">${fmt(st.total)}</strong>
+              <strong class="num" style="font-size:32px;margin-left:8px">${fmt(displayScore)}</strong>
             </div>
             <div class="muted" style="font-size:12.5px">
-              次のランク <strong style="color:var(--text)">${st.nextRank}</strong> まであと <strong class="num" style="color:var(--accent)">${fmt(st.nextNeed)} pt</strong>
+              ${displayRemain > 0
+                ? `次のランク <strong style="color:var(--text)">${displayNextName}</strong> まであと <strong class="num" style="color:var(--accent)">${fmt(displayRemain)} pt</strong>`
+                : `<strong style="color:var(--text)">MAX RANK 到達</strong>`}
             </div>
           </div>
-          <div class="lv-rail-bar" style="height:8px"><div class="lv-rail-fill" style="width:${st.nextPct}%"></div></div>
+          <div class="lv-rail-bar" style="height:8px"><div class="lv-rail-fill" style="width:${displayPct}%;background:${fr.barGrad}"></div></div>
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
             <span class="muted" style="font-size:11.5px">CLASSIC / WHITE / GOLD 各上位30譜面の合計から算出</span>
             ${infoPop('公開フレアスキルの算出', 'GP で公開された自己ベストの FLARE 実績から算出します。ローカルアプリやゲーム内の値と異なる場合があります。')}
           </div>
         </div>
       </section>
+
+      <div class="flare-rank-strip" aria-label="フレアランク背景プレビュー切替">
+        <span class="muted" style="font-size:11px;font-weight:700;margin-right:4px">背景プレビュー:</span>
+        <button class="flare-rank-pill" data-pick-flare="AUTO" aria-pressed="${state.flareRankOverride === 'AUTO'}">連動</button>
+        ${FLARE_RANK_THEMES.map(t => `
+          <button class="flare-rank-pill" data-pick-flare="${t.id}" aria-pressed="${state.flareRankOverride === t.id}">${t.label}</button>`).join('')}
+      </div>
 
       ${isMobile ? `
         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:12px">
@@ -1143,7 +1410,7 @@ function viewPlayer() {
 
   return renderWebShell(`
     <main class="web-shell">
-      <section class="dossier-banner">
+      <section class="dossier-banner" style="background:${isLight ? fr.lightBannerBg : fr.darkBannerBg}">
         <div style="min-width:0;display:grid;gap:8px">
           <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
             <h1 class="dossier-name">${state.stress === 'stress' ? 'DDR_PLAYER_LONG_DISPLAY_NAME_2026' : 'PLAYER_DDR'}</h1>
@@ -1162,8 +1429,8 @@ function viewPlayer() {
         <div class="dossier-kpis">
           <div class="kpi-chip-card" style="min-width:210px">
             <div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px">
-              <span class="flare-rank-inline">${st.rank} ${st.sub}</span>
-              <strong class="num" style="font-size:18px">${fmt(st.total)}</strong>
+              <span class="flare-rank-inline" style="background:${rankTextGrad};-webkit-background-clip:text;background-clip:text">${fr.label}${fr.plus ? ' ' + fr.plus : ''}</span>
+              <strong class="num" style="font-size:18px">${fmt(displayScore)}</strong>
             </div>
             <div class="cat-mini-bar" title="CLASSIC / WHITE / GOLD 比率">
               <span style="width:${Math.round(st.classic / catSum * 100)}%;background:var(--flare-classic)"></span>
@@ -1302,6 +1569,7 @@ function renderSwitcher() {
 
 function render() {
   renderSwitcher();
+  document.getElementById('w-flare-rank').value = state.flareRankOverride;
   document.getElementById('w-stress').value = state.stress;
   document.getElementById('w-theme').value = state.theme;
   document.getElementById('w-size').value = state.size;
@@ -1321,7 +1589,7 @@ function render() {
 }
 
 document.addEventListener('click', e => {
-  const el = e.target.closest('[data-page],[data-pview],[data-wstyle],[data-rail],[data-wlv],[data-wver],[data-qf],[data-expand-row],[data-fcat],[data-act]');
+  const el = e.target.closest('[data-page],[data-pview],[data-wstyle],[data-rail],[data-wlv],[data-wver],[data-qf],[data-expand-row],[data-fcat],[data-pick-flare],[data-act]');
   if (!el) return;
   if (el.tagName === 'A') e.preventDefault();
   if (el.dataset.page) { state.page = el.dataset.page; state.showLegend = false; render(); return; }
@@ -1331,6 +1599,12 @@ document.addEventListener('click', e => {
     const avail = STYLE_DATA[state.style].levels;
     if (!avail.some(x => x.lv === state.level)) state.level = avail[0].lv;
     state.expandedRowId = null;
+    render(); return;
+  }
+  if (el.dataset.pickFlare) {
+    state.flareRankOverride = el.dataset.pickFlare;
+    state.page = 'player';
+    state.showLegend = false;
     render(); return;
   }
   if (el.dataset.rail) { state.railMode = el.dataset.rail; render(); return; }
@@ -1343,6 +1617,7 @@ document.addEventListener('click', e => {
   const a = el.dataset.act;
   if (a === 'open-legend') { state.showLegend = true; render(); }
   else if (a === 'close-legend' && (!el.classList.contains('modal-backdrop') || e.target === el)) { state.showLegend = false; render(); }
+  else if (a === 'flip-theme') { state.theme = state.theme === 'dark' ? 'light' : 'dark'; render(); }
   else if (a === 'toggle-flare-more') { state.flareExpanded = !state.flareExpanded; render(); }
   else if (a === 'copy-url') toast('公開URLをコピーしました');
   else if (a === 'save-name') toast('公開プレーヤー名を保存しました');
@@ -1353,6 +1628,7 @@ document.addEventListener('click', e => {
   else if (a === 'danger-demo') toast('再認証と確認画面を経て安全に実行されます');
 });
 
+document.getElementById('w-flare-rank').addEventListener('change', e => { state.flareRankOverride = e.target.value; state.page = 'player'; render(); });
 document.getElementById('w-stress').addEventListener('change', e => { state.stress = e.target.value; render(); });
 document.getElementById('w-theme').addEventListener('change', e => { state.theme = e.target.value; render(); });
 document.getElementById('w-size').addEventListener('change', e => { state.size = e.target.value; render(); });

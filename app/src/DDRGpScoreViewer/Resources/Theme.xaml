@@ -70,20 +70,167 @@
     <LinearGradientBrush x:Key="NavigationBackgroundBrush" StartPoint="0,0" EndPoint="1,0.36">
         <GradientStop Color="#F2F6FD" Offset="0" /><GradientStop Color="#FFFFFF" Offset="0.62" /><GradientStop Color="#F9F7FC" Offset="1" />
     </LinearGradientBrush>
-    <LinearGradientBrush x:Key="FlareSummaryBackgroundBrush" StartPoint="0,0" EndPoint="1,0.36">
-        <GradientStop Color="#F8F6FC" Offset="0" /><GradientStop Color="#FFFFFF" Offset="0.42" /><GradientStop Color="#EEF3FD" Offset="1" />
+    <LinearGradientBrush x:Key="FlareNoneBackgroundBrush" StartPoint="0,0.412" EndPoint="1,0.588">
+        <GradientStop Color="#2E94A3B8" Offset="0" />
+        <GradientStop Color="#14CBD5E1" Offset="0.36" />
+        <GradientStop Color="#00000000" Offset="0.62" />
     </LinearGradientBrush>
-    <LinearGradientBrush x:Key="FlareRankNoneBrush" StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#DEDEDE" Offset="0" /><GradientStop Color="#7A7A7B" Offset="0.5" /><GradientStop Color="#393B3B" Offset="1" /></LinearGradientBrush>
-    <LinearGradientBrush x:Key="FlareRankMercuryBrush" StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#60CCF4" Offset="0" /><GradientStop Color="#009EDC" Offset="0.5" /><GradientStop Color="#0079BB" Offset="1" /></LinearGradientBrush>
-    <LinearGradientBrush x:Key="FlareRankVenusBrush" StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#FFCD01" Offset="0" /><GradientStop Color="#FFB500" Offset="0.5" /><GradientStop Color="#E36613" Offset="1" /></LinearGradientBrush>
-    <LinearGradientBrush x:Key="FlareRankEarthBrush" StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#00D296" Offset="0" /><GradientStop Color="#00C386" Offset="0.5" /><GradientStop Color="#006D74" Offset="1" /></LinearGradientBrush>
-    <LinearGradientBrush x:Key="FlareRankMarsBrush" StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#FF8C9D" Offset="0" /><GradientStop Color="#FF3800" Offset="0.5" /><GradientStop Color="#A01500" Offset="1" /></LinearGradientBrush>
-    <LinearGradientBrush x:Key="FlareRankJupiterBrush" StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#FFD2B8" Offset="0" /><GradientStop Color="#D7B58D" Offset="0.5" /><GradientStop Color="#AB540B" Offset="1" /></LinearGradientBrush>
-    <LinearGradientBrush x:Key="FlareRankSaturnBrush" StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#FFA8DD" Offset="0" /><GradientStop Color="#C2457F" Offset="0.5" /><GradientStop Color="#562060" Offset="1" /></LinearGradientBrush>
-    <LinearGradientBrush x:Key="FlareRankUranusBrush" StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#CEFFF9" Offset="0" /><GradientStop Color="#6ADCD5" Offset="0.5" /><GradientStop Color="#41CDAE" Offset="1" /></LinearGradientBrush>
-    <LinearGradientBrush x:Key="FlareRankNeptuneBrush" StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#AFBDE0" Offset="0" /><GradientStop Color="#23379A" Offset="0.5" /><GradientStop Color="#35356C" Offset="1" /></LinearGradientBrush>
-    <LinearGradientBrush x:Key="FlareRankSunBrush" StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#FFB200" Offset="0" /><GradientStop Color="#FF7300" Offset="0.5" /><GradientStop Color="#FF1F00" Offset="1" /></LinearGradientBrush>
-    <LinearGradientBrush x:Key="FlareRankWorldBrush" StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#B782FF" Offset="0" /><GradientStop Color="#FB6587" Offset="0.33" /><GradientStop Color="#FFF11E" Offset="0.66" /><GradientStop Color="#96FF8F" Offset="1" /></LinearGradientBrush>
+    <LinearGradientBrush x:Key="FlareNoneProgressBrush" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#64748B" Offset="0" />
+        <GradientStop Color="#94A3B8" Offset="1" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="FlareMercuryBackgroundBrush" StartPoint="0,0.412" EndPoint="1,0.588">
+        <GradientStop Color="#2E38BDF8" Offset="0" />
+        <GradientStop Color="#1ABAE6FD" Offset="0.36" />
+        <GradientStop Color="#00000000" Offset="0.64" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="FlareMercuryProgressBrush" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#0284C7" Offset="0" />
+        <GradientStop Color="#38BDF8" Offset="1" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="FlareVenusBackgroundBrush" StartPoint="0,0.412" EndPoint="1,0.588">
+        <GradientStop Color="#2EFBBF24" Offset="0" />
+        <GradientStop Color="#1FFEF3C7" Offset="0.36" />
+        <GradientStop Color="#00000000" Offset="0.64" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="FlareVenusProgressBrush" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#D97706" Offset="0" />
+        <GradientStop Color="#F59E0B" Offset="1" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="FlareEarthBackgroundBrush" StartPoint="0,0.412" EndPoint="1,0.588">
+        <GradientStop Color="#2B10B981" Offset="0" />
+        <GradientStop Color="#1AD1FAE5" Offset="0.36" />
+        <GradientStop Color="#00000000" Offset="0.64" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="FlareEarthProgressBrush" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#059669" Offset="0" />
+        <GradientStop Color="#10B981" Offset="1" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="FlareMarsBackgroundBrush" StartPoint="0,0.412" EndPoint="1,0.588">
+        <GradientStop Color="#2BF87171" Offset="0" />
+        <GradientStop Color="#1AFEE2E2" Offset="0.36" />
+        <GradientStop Color="#00000000" Offset="0.64" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="FlareMarsProgressBrush" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#DC2626" Offset="0" />
+        <GradientStop Color="#F97316" Offset="1" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="FlareJupiterBackgroundBrush" StartPoint="0,0.412" EndPoint="1,0.588">
+        <GradientStop Color="#2ED99B5F" Offset="0" />
+        <GradientStop Color="#1FFEF0E0" Offset="0.36" />
+        <GradientStop Color="#00000000" Offset="0.64" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="FlareJupiterProgressBrush" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#B45309" Offset="0" />
+        <GradientStop Color="#D99B5F" Offset="1" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="FlareSaturnBackgroundBrush" StartPoint="0,0.412" EndPoint="1,0.588">
+        <GradientStop Color="#26DB2777" Offset="0" />
+        <GradientStop Color="#1FF3E8FF" Offset="0.36" />
+        <GradientStop Color="#00000000" Offset="0.64" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="FlareSaturnProgressBrush" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#9D174D" Offset="0" />
+        <GradientStop Color="#DB2777" Offset="1" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="FlareUranusBackgroundBrush" StartPoint="0,0.412" EndPoint="1,0.588">
+        <GradientStop Color="#2E2DD4BF" Offset="0" />
+        <GradientStop Color="#1FCCFBF1" Offset="0.36" />
+        <GradientStop Color="#00000000" Offset="0.64" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="FlareUranusProgressBrush" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#0D9488" Offset="0" />
+        <GradientStop Color="#2DD4BF" Offset="1" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="FlareNeptuneBackgroundBrush" StartPoint="0,0.412" EndPoint="1,0.588">
+        <GradientStop Color="#264F46E5" Offset="0" />
+        <GradientStop Color="#24E0E7FF" Offset="0.36" />
+        <GradientStop Color="#00000000" Offset="0.64" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="FlareNeptuneProgressBrush" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#3730A3" Offset="0" />
+        <GradientStop Color="#6366F1" Offset="1" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="FlareSunBackgroundBrush" StartPoint="0,0.412" EndPoint="1,0.588">
+        <GradientStop Color="#33FB923C" Offset="0" />
+        <GradientStop Color="#24FFEDD5" Offset="0.36" />
+        <GradientStop Color="#00000000" Offset="0.64" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="FlareSunProgressBrush" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#DC2626" Offset="0" />
+        <GradientStop Color="#F59E0B" Offset="1" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="FlareWorldBackgroundBrush" StartPoint="0,0.366" EndPoint="1,0.634">
+        <GradientStop Color="#29A855F7" Offset="0" />
+        <GradientStop Color="#1CF43F5E" Offset="0.18" />
+        <GradientStop Color="#1AEAB308" Offset="0.34" />
+        <GradientStop Color="#1422C55E" Offset="0.48" />
+        <GradientStop Color="#00000000" Offset="0.68" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="FlareWorldProgressBrush" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#9333EA" Offset="0" />
+        <GradientStop Color="#EC4899" Offset="0.333333" />
+        <GradientStop Color="#EAB308" Offset="0.666667" />
+        <GradientStop Color="#22C55E" Offset="1" />
+    </LinearGradientBrush>
+    <SolidColorBrush x:Key="FlareHeroLabelBrush" Color="#475569" />
+    <SolidColorBrush x:Key="FlareHeroSubBrush" Color="#475569" />
+    <LinearGradientBrush x:Key="FlareRankNoneBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#748091" Offset="0" />
+        <GradientStop Color="#4B5563" Offset="0.55" />
+        <GradientStop Color="#334155" Offset="1" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="FlareRankMercuryBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#0EA5E9" Offset="0" />
+        <GradientStop Color="#0284C7" Offset="0.52" />
+        <GradientStop Color="#0369A1" Offset="1" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="FlareRankVenusBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#E09100" Offset="0" />
+        <GradientStop Color="#C77200" Offset="0.52" />
+        <GradientStop Color="#9C4706" Offset="1" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="FlareRankEarthBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#10B981" Offset="0" />
+        <GradientStop Color="#059669" Offset="0.52" />
+        <GradientStop Color="#046C6A" Offset="1" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="FlareRankMarsBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#EF4444" Offset="0" />
+        <GradientStop Color="#DC2626" Offset="0.52" />
+        <GradientStop Color="#991B1B" Offset="1" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="FlareRankJupiterBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#C27834" Offset="0" />
+        <GradientStop Color="#9E5314" Offset="0.52" />
+        <GradientStop Color="#783A08" Offset="1" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="FlareRankSaturnBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#D63384" Offset="0" />
+        <GradientStop Color="#A8286B" Offset="0.52" />
+        <GradientStop Color="#641E6B" Offset="1" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="FlareRankUranusBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#14B8A6" Offset="0" />
+        <GradientStop Color="#0D7D74" Offset="0.52" />
+        <GradientStop Color="#0F5F59" Offset="1" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="FlareRankNeptuneBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#4F46E5" Offset="0" />
+        <GradientStop Color="#3730A3" Offset="0.52" />
+        <GradientStop Color="#292578" Offset="1" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="FlareRankSunBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#EA580C" Offset="0" />
+        <GradientStop Color="#C2410C" Offset="0.52" />
+        <GradientStop Color="#9A1B0A" Offset="1" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="FlareRankWorldBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#7C3AED" Offset="0" />
+        <GradientStop Color="#DB2777" Offset="0.36" />
+        <GradientStop Color="#CA8A04" Offset="0.68" />
+        <GradientStop Color="#15803D" Offset="1" />
+    </LinearGradientBrush>
     <SolidColorBrush x:Key="FlareClassicCategoryBrush" Color="#C97C4E" />
     <SolidColorBrush x:Key="FlareWhiteCategoryBrush" Color="#96B3C4" />
     <SolidColorBrush x:Key="FlareGoldCategoryBrush" Color="#D9A31E" />
@@ -147,23 +294,43 @@
     <SolidColorBrush x:Key="BadgeNeutralBackgroundBrush" Color="#F1F5F9" />
     <SolidColorBrush x:Key="BadgeNeutralBorderBrush" Color="#94A3B8" />
     <SolidColorBrush x:Key="BadgeNeutralTextBrush" Color="#334155" />
-    <SolidColorBrush x:Key="BadgeGoldBackgroundBrush" Color="#FEF3C7" />
-    <SolidColorBrush x:Key="BadgeGoldBorderBrush" Color="#EAB308" />
-    <SolidColorBrush x:Key="BadgeGoldTextBrush" Color="#854D0E" />
-    <SolidColorBrush x:Key="RankUpperTextBrush" Color="#A16207" />
-    <SolidColorBrush x:Key="RankBTextBrush" Color="#0369A1" />
-    <SolidColorBrush x:Key="RankCTextBrush" Color="#BE185D" />
-    <SolidColorBrush x:Key="RankDTextBrush" Color="#B91C1C" />
-    <SolidColorBrush x:Key="RankETextBrush" Color="#475569" />
+    <LinearGradientBrush x:Key="BadgeGoldBackgroundBrush" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#FEF3C7" Offset="0" />
+        <GradientStop Color="#FDE08D" Offset="1" />
+    </LinearGradientBrush>
+    <SolidColorBrush x:Key="BadgeGoldBorderBrush" Color="#D97706" />
+    <SolidColorBrush x:Key="BadgeGoldTextBrush" Color="#854108" />
+    <LinearGradientBrush x:Key="RankAAATextBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#F59E0B" Offset="0" />
+        <GradientStop Color="#D97706" Offset="0.55" />
+        <GradientStop Color="#B45309" Offset="1" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="RankAATextBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#9BB4CF" Offset="0" />
+        <GradientStop Color="#637F9E" Offset="0.4" />
+        <GradientStop Color="#39516D" Offset="0.74" />
+        <GradientStop Color="#5D7896" Offset="1" />
+    </LinearGradientBrush>
+    <DropShadowEffect x:Key="FlareRankTextOutline" Color="#0F172A" Direction="270" ShadowDepth="1" BlurRadius="0" Opacity=".16" />
+    <DropShadowEffect x:Key="RankAAATextOutline" Color="#78350F" Direction="270" ShadowDepth="1" BlurRadius="0" Opacity=".18" />
+    <DropShadowEffect x:Key="RankAATextOutline" Color="#0F172A" Direction="270" ShadowDepth="1" BlurRadius="0" Opacity=".14" />
+    <SolidColorBrush x:Key="RankATextBrush" Color="#BE188D" />
+    <SolidColorBrush x:Key="RankBTextBrush" Color="#D93826" />
+    <SolidColorBrush x:Key="RankCTextBrush" Color="#768200" />
+    <SolidColorBrush x:Key="RankDTextBrush" Color="#2563EB" />
+    <SolidColorBrush x:Key="RankETextBrush" Color="#64748B" />
+    <SolidColorBrush x:Key="RankEBadgeBackgroundBrush" Color="#EEF0F3" />
+    <SolidColorBrush x:Key="RankEBadgeBorderBrush" Color="#CBD5E1" />
+    <SolidColorBrush x:Key="RankEBadgeTextBrush" Color="#556275" />
     <SolidColorBrush x:Key="BadgeCyanBackgroundBrush" Color="#E0F2FE" />
     <SolidColorBrush x:Key="BadgeCyanBorderBrush" Color="#38BDF8" />
     <SolidColorBrush x:Key="BadgeCyanTextBrush" Color="#075985" />
-    <SolidColorBrush x:Key="BadgePinkBackgroundBrush" Color="#FCE7F3" />
-    <SolidColorBrush x:Key="BadgePinkBorderBrush" Color="#F472B6" />
-    <SolidColorBrush x:Key="BadgePinkTextBrush" Color="#9D174D" />
-    <SolidColorBrush x:Key="BadgeRedBackgroundBrush" Color="#FEE2E2" />
-    <SolidColorBrush x:Key="BadgeRedBorderBrush" Color="#EF4444" />
-    <SolidColorBrush x:Key="BadgeRedTextBrush" Color="#991B1B" />
+    <SolidColorBrush x:Key="BadgePinkBackgroundBrush" Color="#FDF2FA" />
+    <SolidColorBrush x:Key="BadgePinkBorderBrush" Color="#DB27A7" />
+    <SolidColorBrush x:Key="BadgePinkTextBrush" Color="#9D1777" />
+    <SolidColorBrush x:Key="BadgeRedBackgroundBrush" Color="#FEE6E2" />
+    <SolidColorBrush x:Key="BadgeRedBorderBrush" Color="#E54835" />
+    <SolidColorBrush x:Key="BadgeRedTextBrush" Color="#9E2415" />
     <SolidColorBrush x:Key="BadgeGreenBackgroundBrush" Color="#DCFCE7" />
     <SolidColorBrush x:Key="BadgeGreenBorderBrush" Color="#22C55E" />
     <SolidColorBrush x:Key="BadgeGreenTextBrush" Color="#166534" />
@@ -173,18 +340,22 @@
     <SolidColorBrush x:Key="BadgePurpleBackgroundBrush" Color="#EDE9FE" />
     <SolidColorBrush x:Key="BadgePurpleBorderBrush" Color="#8B5CF6" />
     <SolidColorBrush x:Key="BadgePurpleTextBrush" Color="#5B21B6" />
-    <SolidColorBrush x:Key="BadgeYellowBackgroundBrush" Color="#FEF9A6" />
-    <SolidColorBrush x:Key="BadgeYellowBorderBrush" Color="#ADA21A" />
-    <SolidColorBrush x:Key="BadgeYellowTextBrush" Color="#524600" />
+    <SolidColorBrush x:Key="BadgeYellowBackgroundBrush" Color="#F6FBC2" />
+    <SolidColorBrush x:Key="BadgeYellowBorderBrush" Color="#94A30F" />
+    <SolidColorBrush x:Key="BadgeYellowTextBrush" Color="#495200" />
     <SolidColorBrush x:Key="BadgeOrangeBackgroundBrush" Color="#FFEDD5" />
     <SolidColorBrush x:Key="BadgeOrangeBorderBrush" Color="#F97316" />
     <SolidColorBrush x:Key="BadgeOrangeTextBrush" Color="#9A3412" />
     <SolidColorBrush x:Key="BadgeBronzeBackgroundBrush" Color="#F7EBE3" />
     <SolidColorBrush x:Key="BadgeBronzeBorderBrush" Color="#C27849" />
     <SolidColorBrush x:Key="BadgeBronzeTextBrush" Color="#6B3719" />
-    <SolidColorBrush x:Key="BadgeSilverBackgroundBrush" Color="#E2E8F0" />
-    <SolidColorBrush x:Key="BadgeSilverBorderBrush" Color="#7C8FA8" />
-    <SolidColorBrush x:Key="BadgeSilverTextBrush" Color="#334155" />
+    <LinearGradientBrush x:Key="BadgeSilverBackgroundBrush" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#FFFFFF" Offset="0" />
+        <GradientStop Color="#E2EBF5" Offset="0.55" />
+        <GradientStop Color="#D3E0EE" Offset="1" />
+    </LinearGradientBrush>
+    <SolidColorBrush x:Key="BadgeSilverBorderBrush" Color="#6482A3" />
+    <SolidColorBrush x:Key="BadgeSilverTextBrush" Color="#1E3A5F" />
     <LinearGradientBrush x:Key="BadgeRainbowBackgroundBrush" StartPoint="0,0" EndPoint="1,0">
         <GradientStop Color="#FECACA" Offset="0" />
         <GradientStop Color="#FEF3C7" Offset="0.25" />

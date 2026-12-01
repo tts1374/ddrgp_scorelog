@@ -97,24 +97,27 @@ a:not(.site-brand):not(.management-button) { color: var(--primary); }
 .diff-exp { color: var(--diff-exp-fg); background: var(--diff-exp-bg); }
 .diff-cha { color: var(--diff-cha-fg); background: var(--diff-cha-bg); }
 .result-badge { border-color: var(--badge-neutral-border); color: var(--badge-neutral-text); background: var(--badge-neutral-bg); }
-.result-badge[data-kind="rank"]:is([data-value="AAA"], [data-value="AA+"], [data-value="AA"], [data-value="AA-"], [data-value="A+"], [data-value="A"], [data-value="A-"]),
+.result-badge[data-kind="rank"][data-value="AAA"],
 .result-badge[data-kind="clear"][data-value="PFC"],
 .result-badge[data-kind="flare"][data-value="IX"] { border-color: var(--badge-gold-border); color: var(--badge-gold-text); background: var(--badge-gold-bg); }
-.result-badge[data-kind="rank"]:is([data-value="B+"], [data-value="B"], [data-value="B-"]),
+.result-badge[data-kind="rank"]:is([data-value="A+"], [data-value="A"], [data-value="A-"]) { border-color: var(--badge-pink-border); color: var(--badge-pink-text); background: var(--badge-pink-bg); }
+.result-badge[data-kind="rank"][data-value="E"] { border-color: var(--rank-e-badge-border); color: var(--rank-e-badge-text); background: var(--rank-e-badge-bg); }
 .result-badge[data-kind="clear"][data-value="CLEAR"],
 .result-badge[data-kind="flare"][data-value="II"] { border-color: var(--badge-cyan-border); color: var(--badge-cyan-text); background: var(--badge-cyan-bg); }
-.result-badge[data-kind="rank"]:is([data-value="C+"], [data-value="C"], [data-value="C-"]) { border-color: var(--badge-pink-border); color: var(--badge-pink-text); background: var(--badge-pink-bg); }
-.result-badge[data-kind="rank"]:is([data-value="D+"], [data-value="D"]),
+.result-badge[data-kind="rank"][data-value^="B"],
 .result-badge[data-kind="clear"][data-value="FAILED"] { border-color: var(--badge-red-border); color: var(--badge-red-text); background: var(--badge-red-bg); }
 .result-badge[data-kind="clear"][data-value="GFC"],
 .result-badge[data-kind="flare"][data-value="III"] { border-color: var(--badge-green-border); color: var(--badge-green-text); background: var(--badge-green-bg); }
 .result-badge[data-kind="clear"][data-value="FC"],
 .result-badge[data-kind="clear"][data-value="FULL COMBO"],
+.result-badge[data-kind="rank"][data-value^="D"],
 .result-badge[data-kind="flare"][data-value="I"] { border-color: var(--badge-blue-border); color: var(--badge-blue-text); background: var(--badge-blue-bg); }
 .result-badge[data-kind="flare"][data-value="VI"] { border-color: var(--badge-purple-border); color: var(--badge-purple-text); background: var(--badge-purple-bg); }
+.result-badge[data-kind="rank"][data-value^="C"],
 .result-badge[data-kind="flare"][data-value="IV"] { border-color: var(--badge-yellow-border); color: var(--badge-yellow-text); background: var(--badge-yellow-bg); }
 .result-badge[data-kind="flare"][data-value="V"] { border-color: var(--badge-orange-border); color: var(--badge-orange-text); background: var(--badge-orange-bg); }
 .result-badge[data-kind="flare"][data-value="VII"] { border-color: var(--badge-bronze-border); color: var(--badge-bronze-text); background: var(--badge-bronze-bg); }
+.result-badge[data-kind="rank"]:is([data-value="AA+"], [data-value="AA"], [data-value="AA-"]),
 .result-badge[data-kind="flare"][data-value="VIII"] { border-color: var(--badge-silver-border); color: var(--badge-silver-text); background: var(--badge-silver-bg); }
 .result-badge[data-kind="clear"][data-value="MFC"],
 .result-badge[data-kind="flare"][data-value="EX"] { border-color: var(--badge-rainbow-border); color: var(--badge-rainbow-text); background: var(--badge-rainbow-bg); }
@@ -168,7 +171,7 @@ input[type=checkbox] { accent-color: var(--primary); width: 16px; height: 16px; 
 .dossier-banner {
   display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 20px;
   padding: 18px 22px; border: 1px solid var(--border); border-radius: 14px;
-  background: radial-gradient(circle at 87% 18%, color-mix(in srgb, var(--primary) var(--hero-tint), transparent), transparent 53%), var(--panel);
+  background: var(--flare-banner-bg);
 }
 .dossier-name { margin: 0; font-size: clamp(24px, 4vw, 32px); line-height: 1.16; letter-spacing: -.03em; overflow-wrap: anywhere; }
 .dossier-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin-top: 10px; }
@@ -318,19 +321,27 @@ p.player-caption { margin: 8px 0 0; }
 }
 .score-number { font-size: 15px; }
 .no-best { color: var(--muted); font-weight: 650; white-space: nowrap; }
-:is(.public-player-page, .home-page) .result-badge.rank-inline {
+.result-badge[data-kind="rank"].rank-inline {
   min-height: 0; padding: 0; border: 0; background: none; font-size: 12px;
 }
-:is(.public-player-page, .home-page) .rank-inline:is([data-value="AAA"], [data-value="AA+"], [data-value="AA"], [data-value="AA-"], [data-value="A+"], [data-value="A"], [data-value="A-"]) { color: var(--rank-upper-text); }
-:is(.public-player-page, .home-page) .rank-inline[data-value^="B"] { color: #0369a1; }
-:is(.public-player-page, .home-page) .rank-inline[data-value^="C"] { color: #be185d; }
-:is(.public-player-page, .home-page) .rank-inline[data-value^="D"] { color: #b91c1c; }
-:is(.public-player-page, .home-page) .rank-inline[data-value="E"] { color: #475569; }
-@media (prefers-color-scheme: dark) {
-  :is(.public-player-page, .home-page) .rank-inline[data-value^="B"] { color: #46b9e9; }
-  :is(.public-player-page, .home-page) .rank-inline[data-value^="C"] { color: #f472b6; }
-  :is(.public-player-page, .home-page) .rank-inline[data-value^="D"] { color: #f26a78; }
-  :is(.public-player-page, .home-page) .rank-inline[data-value="E"] { color: #94a3b8; }
+.rank-inline[data-kind="rank"]:is([data-value="A+"], [data-value="A"], [data-value="A-"]) { color: var(--rank-a-text); }
+.rank-inline[data-kind="rank"][data-value^="B"] { color: var(--rank-b-text); }
+.rank-inline[data-kind="rank"][data-value^="C"] { color: var(--rank-c-text); }
+.rank-inline[data-kind="rank"][data-value^="D"] { color: var(--rank-d-text); }
+.rank-inline[data-kind="rank"][data-value="E"] { border-color: var(--rank-e-badge-border); color: var(--rank-e-text); }
+.rank-inline[data-kind="rank"][data-value="AAA"] {
+  --rank-gradient: var(--rank-aaa-gradient);
+  --rank-outline: var(--rank-aaa-outline);
+}
+.rank-inline[data-kind="rank"]:is([data-value="AA+"], [data-value="AA"], [data-value="AA-"]) {
+  --rank-gradient: var(--rank-aa-gradient);
+  --rank-outline: var(--rank-aa-outline);
+}
+.result-badge.rank-inline[data-kind="rank"]:is([data-value="AAA"], [data-value="AA+"], [data-value="AA"], [data-value="AA-"]) {
+  color: transparent;
+  background: var(--rank-gradient);
+  background-clip: text;
+  filter: var(--rank-outline);
 }
 .clear-lamp-pill {
   display: inline-flex; align-items: center; gap: 5px; min-height: 22px; padding: 3px 6px; border-radius: 99px;
@@ -363,25 +374,144 @@ p.player-caption { margin: 8px 0 0; }
 :is(.score-row, .mobile-best-card, .flare-target-row, .home-preview-row)[data-difficulty="EXPERT"] { --difficulty-color: var(--diff-exp); }
 :is(.score-row, .mobile-best-card, .flare-target-row, .home-preview-row)[data-difficulty="CHALLENGE"] { --difficulty-color: var(--diff-cha); }
 
-.flare-progress-card { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); align-items: center; gap: 16px; }
+.flare-progress-card { background: var(--flare-card-bg); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); align-items: center; gap: 16px; }
 .flare-progress-metric { display: grid; gap: 4px; }
 .flare-progress-header, .flare-progress-total { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; }
 .flare-progress-header { justify-content: space-between; }
 .flare-total-value { display: block; font-size: 28px; line-height: 1.2; }
-.flare-rank-name { --rank-color: #7a7a7b; --rank-gradient: linear-gradient(180deg,#dedede 0%,#7a7a7b 50%,#393b3b 100%); display: flex; align-items: flex-start; gap: 5px; margin-block: 5px; font-size: clamp(26px, 4vw, 40px); font-weight: 850; letter-spacing: -.04em; line-height: 1; }
+.flare-rank-name { display: flex; align-items: flex-start; gap: 5px; margin-block: 5px; font-size: clamp(26px, 4vw, 40px); font-weight: 850; letter-spacing: -.04em; line-height: 1; }
 .dossier-kpi .flare-rank-name { margin: 0; gap: 3px; font-size: 21px; }
 
-.flare-rank-name[data-rank="MERCURY"] { --rank-color: #009edc; --rank-gradient: linear-gradient(180deg,#60ccf4 0%,#009edc 50%,#0079bb 100%); }
-.flare-rank-name[data-rank="VENUS"] { --rank-color: #ffb500; --rank-gradient: linear-gradient(180deg,#ffcd01 0%,#ffb500 50%,#e36613 100%); }
-.flare-rank-name[data-rank="EARTH"] { --rank-color: #00c386; --rank-gradient: linear-gradient(180deg,#00d296 0%,#00c386 50%,#006d74 100%); }
-.flare-rank-name[data-rank="MARS"] { --rank-color: #ff3800; --rank-gradient: linear-gradient(180deg,#ff8c9d 0%,#ff3800 50%,#a01500 100%); }
-.flare-rank-name[data-rank="JUPITER"] { --rank-color: #d7b58d; --rank-gradient: linear-gradient(180deg,#ffd2b8 0%,#d7b58d 50%,#ab540b 100%); }
-.flare-rank-name[data-rank="SATURN"] { --rank-color: #c2457f; --rank-gradient: linear-gradient(180deg,#ffa8dd 0%,#c2457f 50%,#562060 100%); }
-.flare-rank-name[data-rank="URANUS"] { --rank-color: #6adcd5; --rank-gradient: linear-gradient(180deg,#cefff9 0%,#6adcd5 50%,#41cdae 100%); }
-.flare-rank-name[data-rank="NEPTUNE"] { --rank-color: #23379a; --rank-gradient: linear-gradient(180deg,#afbde0 0%,#23379a 50%,#35356c 100%); }
-.flare-rank-name[data-rank="SUN"] { --rank-color: #ff7300; --rank-gradient: linear-gradient(180deg,#ffb200 0%,#ff7300 50%,#ff1f00 100%); }
-.flare-rank-name[data-rank="WORLD"] { --rank-color: #fb6587; --rank-gradient: linear-gradient(180deg,#b782ff 0%,#fb6587 33%,#fff11e 66%,#96ff8f 100%); }
-.flare-rank-main, .flare-rank-sub { color: var(--rank-color); background: var(--rank-gradient); background-clip: text; -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+[data-flare-rank="NONE"] {
+  --flare-card-bg: linear-gradient(100deg, rgba(148,163,184,.18) 0%, rgba(203,213,225,.08) 36%, transparent 62%), var(--panel);
+  --flare-banner-bg: linear-gradient(265deg, rgba(148,163,184,.18) 0%, rgba(203,213,225,.08) 38%, transparent 64%), var(--panel);
+  --flare-text: linear-gradient(180deg, #748091 0%, #4b5563 55%, #334155 100%);
+  --flare-bar: linear-gradient(90deg, #64748b, #94a3b8);
+}
+[data-flare-rank="MERCURY"] {
+  --flare-card-bg: linear-gradient(100deg, rgba(56,189,248,.18) 0%, rgba(186,230,253,.10) 36%, transparent 64%), var(--panel);
+  --flare-banner-bg: linear-gradient(265deg, rgba(56,189,248,.17) 0%, rgba(186,230,253,.09) 38%, transparent 64%), var(--panel);
+  --flare-text: linear-gradient(180deg, #0ea5e9 0%, #0284c7 52%, #0369a1 100%);
+  --flare-bar: linear-gradient(90deg, #0284c7, #38bdf8);
+}
+[data-flare-rank="VENUS"] {
+  --flare-card-bg: linear-gradient(100deg, rgba(251,191,36,.18) 0%, rgba(254,243,199,.12) 36%, transparent 64%), var(--panel);
+  --flare-banner-bg: linear-gradient(265deg, rgba(251,191,36,.17) 0%, rgba(254,243,199,.10) 38%, transparent 64%), var(--panel);
+  --flare-text: linear-gradient(180deg, #e09100 0%, #c77200 52%, #9c4706 100%);
+  --flare-bar: linear-gradient(90deg, #d97706, #f59e0b);
+}
+[data-flare-rank="EARTH"] {
+  --flare-card-bg: linear-gradient(100deg, rgba(16,185,129,.17) 0%, rgba(209,250,229,.10) 36%, transparent 64%), var(--panel);
+  --flare-banner-bg: linear-gradient(265deg, rgba(16,185,129,.16) 0%, rgba(209,250,229,.09) 38%, transparent 64%), var(--panel);
+  --flare-text: linear-gradient(180deg, #10b981 0%, #059669 52%, #046c6a 100%);
+  --flare-bar: linear-gradient(90deg, #059669, #10b981);
+}
+[data-flare-rank="MARS"] {
+  --flare-card-bg: linear-gradient(100deg, rgba(248,113,113,.17) 0%, rgba(254,226,226,.10) 36%, transparent 64%), var(--panel);
+  --flare-banner-bg: linear-gradient(265deg, rgba(248,113,113,.16) 0%, rgba(254,226,226,.09) 38%, transparent 64%), var(--panel);
+  --flare-text: linear-gradient(180deg, #ef4444 0%, #dc2626 52%, #991b1b 100%);
+  --flare-bar: linear-gradient(90deg, #dc2626, #f97316);
+}
+[data-flare-rank="JUPITER"] {
+  --flare-card-bg: linear-gradient(100deg, rgba(217,155,95,.18) 0%, rgba(254,240,224,.12) 36%, transparent 64%), var(--panel);
+  --flare-banner-bg: linear-gradient(265deg, rgba(217,155,95,.17) 0%, rgba(254,240,224,.11) 38%, transparent 64%), var(--panel);
+  --flare-text: linear-gradient(180deg, #c27834 0%, #9e5314 52%, #783a08 100%);
+  --flare-bar: linear-gradient(90deg, #b45309, #d99b5f);
+}
+[data-flare-rank="SATURN"] {
+  --flare-card-bg: linear-gradient(100deg, rgba(219,39,119,.15) 0%, rgba(243,232,255,.12) 36%, transparent 64%), var(--panel);
+  --flare-banner-bg: linear-gradient(265deg, rgba(219,39,119,.14) 0%, rgba(243,232,255,.11) 38%, transparent 64%), var(--panel);
+  --flare-text: linear-gradient(180deg, #d63384 0%, #a8286b 52%, #641e6b 100%);
+  --flare-bar: linear-gradient(90deg, #9d174d, #db2777);
+}
+[data-flare-rank="URANUS"] {
+  --flare-card-bg: linear-gradient(100deg, rgba(45,212,191,.18) 0%, rgba(204,251,241,.12) 36%, transparent 64%), var(--panel);
+  --flare-banner-bg: linear-gradient(265deg, rgba(45,212,191,.17) 0%, rgba(204,251,241,.11) 38%, transparent 64%), var(--panel);
+  --flare-text: linear-gradient(180deg, #14b8a6 0%, #0d7d74 52%, #0f5f59 100%);
+  --flare-bar: linear-gradient(90deg, #0d9488, #2dd4bf);
+}
+[data-flare-rank="NEPTUNE"] {
+  --flare-card-bg: linear-gradient(100deg, rgba(79,70,229,.15) 0%, rgba(224,231,255,.14) 36%, transparent 64%), var(--panel);
+  --flare-banner-bg: linear-gradient(265deg, rgba(79,70,229,.14) 0%, rgba(224,231,255,.13) 38%, transparent 64%), var(--panel);
+  --flare-text: linear-gradient(180deg, #4f46e5 0%, #3730a3 52%, #292578 100%);
+  --flare-bar: linear-gradient(90deg, #3730a3, #6366f1);
+}
+[data-flare-rank="SUN"] {
+  --flare-card-bg: linear-gradient(100deg, rgba(251,146,60,.20) 0%, rgba(255,237,213,.14) 36%, transparent 64%), var(--panel);
+  --flare-banner-bg: linear-gradient(265deg, rgba(251,146,60,.19) 0%, rgba(255,237,213,.13) 38%, transparent 64%), var(--panel);
+  --flare-text: linear-gradient(180deg, #ea580c 0%, #c2410c 52%, #9a1b0a 100%);
+  --flare-bar: linear-gradient(90deg, #dc2626, #f59e0b);
+}
+[data-flare-rank="WORLD"] {
+  --flare-card-bg: linear-gradient(105deg, rgba(168,85,247,.16) 0%, rgba(244,63,94,.11) 18%, rgba(234,179,8,.10) 34%, rgba(34,197,94,.08) 48%, transparent 68%), var(--panel);
+  --flare-banner-bg: linear-gradient(255deg, rgba(168,85,247,.15) 0%, rgba(244,63,94,.10) 18%, rgba(234,179,8,.09) 34%, rgba(34,197,94,.07) 48%, transparent 68%), var(--panel);
+  --flare-text: linear-gradient(180deg, #7c3aed 0%, #db2777 36%, #ca8a04 68%, #15803d 100%);
+  --flare-bar: linear-gradient(90deg, #9333ea, #ec4899, #eab308, #22c55e);
+}
+[data-flare-rank] { --flare-label: #475569; --flare-sub: #475569; --flare-shadow: drop-shadow(0 1px 0 rgba(15,23,42,.16)); }
+@media (prefers-color-scheme: dark) {
+  [data-flare-rank="NONE"] {
+    --flare-card-bg: linear-gradient(100deg, rgba(148,163,184,.16) 0%, rgba(100,116,139,.05) 36%, transparent 62%), var(--panel);
+    --flare-banner-bg: linear-gradient(265deg, rgba(148,163,184,.16) 0%, rgba(100,116,139,.05) 38%, transparent 64%), var(--panel);
+    --flare-text: linear-gradient(180deg, #e2e8f0 0%, #94a3b8 55%, #64748b 100%);
+  }
+  [data-flare-rank="MERCURY"] {
+    --flare-card-bg: linear-gradient(100deg, rgba(0,158,220,.26) 0%, rgba(0,121,187,.09) 36%, transparent 64%), var(--panel);
+    --flare-banner-bg: linear-gradient(265deg, rgba(0,158,220,.24) 0%, rgba(0,121,187,.08) 38%, transparent 64%), var(--panel);
+    --flare-text: linear-gradient(180deg, #7dd8fa 0%, #1cb0eb 52%, #007ec4 100%);
+  }
+  [data-flare-rank="VENUS"] {
+    --flare-card-bg: linear-gradient(100deg, rgba(245,166,18,.26) 0%, rgba(227,102,19,.09) 36%, transparent 64%), var(--panel);
+    --flare-banner-bg: linear-gradient(265deg, rgba(245,166,18,.24) 0%, rgba(227,102,19,.08) 38%, transparent 64%), var(--panel);
+    --flare-text: linear-gradient(180deg, #ffe066 0%, #ffb500 52%, #e36613 100%);
+  }
+  [data-flare-rank="EARTH"] {
+    --flare-card-bg: linear-gradient(100deg, rgba(0,195,134,.25) 0%, rgba(0,109,116,.10) 36%, transparent 64%), var(--panel);
+    --flare-banner-bg: linear-gradient(265deg, rgba(0,195,134,.23) 0%, rgba(0,109,116,.09) 38%, transparent 64%), var(--panel);
+    --flare-text: linear-gradient(180deg, #4df0bd 0%, #00c386 52%, #007d85 100%);
+  }
+  [data-flare-rank="MARS"] {
+    --flare-card-bg: linear-gradient(100deg, rgba(255,56,0,.24) 0%, rgba(160,21,0,.09) 36%, transparent 64%), var(--panel);
+    --flare-banner-bg: linear-gradient(265deg, rgba(255,56,0,.22) 0%, rgba(160,21,0,.08) 38%, transparent 64%), var(--panel);
+    --flare-text: linear-gradient(180deg, #ff9aa8 0%, #ff4719 52%, #b91c1c 100%);
+  }
+  [data-flare-rank="JUPITER"] {
+    --flare-card-bg: linear-gradient(100deg, rgba(215,181,141,.24) 0%, rgba(171,84,11,.10) 36%, transparent 64%), var(--panel);
+    --flare-banner-bg: linear-gradient(265deg, rgba(215,181,141,.22) 0%, rgba(171,84,11,.09) 38%, transparent 64%), var(--panel);
+    --flare-text: linear-gradient(180deg, #ffe0cb 0%, #e0b484 52%, #b55a10 100%);
+  }
+  [data-flare-rank="SATURN"] {
+    --flare-card-bg: linear-gradient(100deg, rgba(194,69,127,.26) 0%, rgba(86,32,96,.12) 36%, transparent 64%), var(--panel);
+    --flare-banner-bg: linear-gradient(265deg, rgba(194,69,127,.24) 0%, rgba(86,32,96,.11) 38%, transparent 64%), var(--panel);
+    --flare-text: linear-gradient(180deg, #ffb3e2 0%, #d95796 52%, #7e2d8a 100%);
+  }
+  [data-flare-rank="URANUS"] {
+    --flare-card-bg: linear-gradient(100deg, rgba(106,220,213,.24) 0%, rgba(65,205,174,.09) 36%, transparent 64%), var(--panel);
+    --flare-banner-bg: linear-gradient(265deg, rgba(106,220,213,.22) 0%, rgba(65,205,174,.08) 38%, transparent 64%), var(--panel);
+    --flare-text: linear-gradient(180deg, #cefff9 0%, #6adcd5 52%, #31b89a 100%);
+  }
+  [data-flare-rank="NEPTUNE"] {
+    --flare-card-bg: linear-gradient(100deg, rgba(79,107,219,.28) 0%, rgba(53,53,108,.12) 36%, transparent 64%), var(--panel);
+    --flare-banner-bg: linear-gradient(265deg, rgba(79,107,219,.26) 0%, rgba(53,53,108,.11) 38%, transparent 64%), var(--panel);
+    --flare-text: linear-gradient(180deg, #c7d6f7 0%, #6682e8 52%, #3c4db8 100%);
+  }
+  [data-flare-rank="SUN"] {
+    --flare-card-bg: linear-gradient(100deg, rgba(255,140,0,.27) 0%, rgba(255,31,0,.10) 36%, transparent 64%), var(--panel);
+    --flare-banner-bg: linear-gradient(265deg, rgba(255,140,0,.25) 0%, rgba(255,31,0,.09) 38%, transparent 64%), var(--panel);
+    --flare-text: linear-gradient(180deg, #ffd04d 0%, #ff7b00 52%, #e62400 100%);
+  }
+  [data-flare-rank="WORLD"] {
+    --flare-card-bg: linear-gradient(105deg, rgba(183,130,255,.22) 0%, rgba(251,101,135,.15) 18%, rgba(255,241,30,.10) 34%, rgba(150,255,143,.09) 48%, transparent 68%), var(--panel);
+    --flare-banner-bg: linear-gradient(255deg, rgba(183,130,255,.22) 0%, rgba(251,101,135,.14) 18%, rgba(255,241,30,.09) 34%, rgba(150,255,143,.08) 48%, transparent 68%), var(--panel);
+    --flare-text: linear-gradient(180deg, #c499ff 0%, #ff7393 36%, #fff159 68%, #8aff84 100%);
+  }
+  [data-flare-rank] { --flare-label: #cbd5e1; --flare-sub: #b8c7d9; --flare-shadow: none; }
+}
+.flare-rank-main, .flare-rank-sub { color: var(--main); background: var(--flare-text); filter: var(--flare-shadow); background-clip: text; -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+.flare-progress-card h2, .dossier-banner .player-caption { color: var(--flare-label); }
+.flare-progress-card .player-caption, #flare-progress-label { color: var(--flare-sub); }
+.flare-progress-card progress::-webkit-progress-value { background: var(--flare-bar); }
+.flare-progress-card progress::-moz-progress-bar { background: var(--flare-bar); }
 .flare-rank-sub { font-size: .6em; margin-top: .14em; }
 .flare-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
 .flare-category-panel { min-width: 0; border: 1px solid var(--border); border-top: 4px solid var(--border-strong); border-radius: 12px; background: var(--panel); }

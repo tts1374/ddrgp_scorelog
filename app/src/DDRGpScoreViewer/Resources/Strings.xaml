@@ -580,7 +580,8 @@
     <sys:String x:Key="← プレー履歴に戻る">← プレー履歴に戻る</sys:String>
     <sys:String x:Key="← ホームに戻る">← ホームに戻る</sys:String>
     <sys:String x:Key="最近のプレー">最近のプレー</sys:String>
-    <sys:String x:Key="AAA {0:N0} 到達（+{1:N0}）">AAA {0:N0} 到達（+{1:N0}）</sys:String>
-    <sys:String x:Key="AAA {0:N0} まであと {1:N0}">AAA {0:N0} まであと {1:N0}</sys:String>
     <sys:String x:Key="開発者向け操作">開発者向け操作</sys:String>
+    <sys:String x:Key="次はクリア">次はクリア</sys:String>
+    <sys:String x:Key="AAA到達">AAA到達</sys:String>
+    <sys:String x:Key="{}{0} {1:N0} まであと {2:N0}">{0} {1:N0} まであと {2:N0}</sys:String>
 </ResourceDictionary>

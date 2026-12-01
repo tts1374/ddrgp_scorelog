@@ -160,6 +160,9 @@ public sealed record ChartBestItem(
         ? "—"
         : FlareRank;
     public string VersionDisplay => string.IsNullOrWhiteSpace(Version) ? "—" : Version;
+    public string DetailVersionDisplay => Version is "A20 PL US" or "DanceDanceRevolution A20 PL US" or "A20 PLUS"
+        ? "DanceDanceRevolution A20 PLUS"
+        : VersionDisplay;
     public string PlayCountDisplay => Localization.Format("{0} 回", PlayCount);
     public string RankBadgeGroup => ResultBadgeColors.RankGroup(Rank);
     public string ClearBadgeGroup => ResultBadgeColors.ClearGroup(ClearType);
@@ -174,7 +177,9 @@ internal static class ResultBadgeColors
 {
     public static string RankGroup(string rank) => rank switch
     {
-        "AAA" or "AA+" or "AA" or "AA-" or "A+" or "A" or "A-" => "Upper",
+        "AAA" => "AAA",
+        "AA+" or "AA" or "AA-" => "AA",
+        "A+" or "A" or "A-" => "A",
         "B+" or "B" or "B-" => "B",
         "C+" or "C" or "C-" => "C",
         "D+" or "D" => "D",

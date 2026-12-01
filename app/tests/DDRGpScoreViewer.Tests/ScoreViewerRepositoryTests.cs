@@ -27,7 +27,7 @@ public sealed class ScoreViewerRepositoryTests
     }
 
     [Theory]
-    [InlineData("AAA", "Upper")]
+    [InlineData("AAA", "AAA")]
     [InlineData("B", "B")]
     [InlineData("C", "C")]
     [InlineData("D", "D")]
@@ -312,7 +312,7 @@ public sealed class ScoreViewerRepositoryTests
         Assert.Equal("DDR WORLD", best.Version);
         Assert.Equal("AA+", best.RankDisplay);
         Assert.Equal("FC", best.ClearDisplay);
-        Assert.Equal("Upper", best.RankBadgeGroup);
+        Assert.Equal("AA", best.RankBadgeGroup);
         Assert.Equal("Fc", best.ClearBadgeGroup);
         Assert.Equal("IX", best.FlareRankDisplay);
         Assert.Equal("IX", best.FlareBadgeGroup);

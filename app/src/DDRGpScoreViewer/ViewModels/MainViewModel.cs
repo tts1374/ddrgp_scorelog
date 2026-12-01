@@ -862,7 +862,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
     public string ChartDetailChartMetadata =>
         ChartDetailChart is { } chart
-            ? $"{chart.PlayStyleDisplay} · {chart.LevelDisplay} · {chart.VersionDisplay}"
+            ? $"{chart.PlayStyleDisplay} · {chart.LevelDisplay} · {chart.DetailVersionDisplay}"
             : "—";
 
     public string ChartDetailBestScoreDisplay => ChartDetailChart?.BestScoreDisplay ?? "—";

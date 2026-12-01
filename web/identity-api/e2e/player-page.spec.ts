@@ -240,11 +240,33 @@ for (const width of [1280, 768, 390]) {
         ))).toBe(true);
       }
       const inlineRankColors = {
-        light: { AAA: "rgb(161, 98, 7)", B: "rgb(3, 105, 161)", C: "rgb(190, 24, 93)", D: "rgb(185, 28, 28)", E: "rgb(71, 85, 105)" },
-        dark: { AAA: "rgb(250, 204, 21)", B: "rgb(70, 185, 233)", C: "rgb(244, 114, 182)", D: "rgb(242, 106, 120)", E: "rgb(148, 163, 184)" },
+        light: { A: "rgb(190, 24, 141)", B: "rgb(217, 56, 38)", C: "rgb(118, 130, 0)", D: "rgb(37, 99, 235)", E: "rgb(100, 116, 139)" },
+        dark: { A: "rgb(244, 114, 208)", B: "rgb(255, 122, 102)", C: "rgb(212, 225, 87)", D: "rgb(96, 165, 250)", E: "rgb(148, 163, 184)" },
       };
-      for (const [rank, color] of Object.entries(inlineRankColors[scheme])) {
-        await expect(rows.locator(`.rank-inline[data-value="${rank}"]`)).toHaveCSS("color", color);
+      const gradients = {
+        light: {
+          AAA: "linear-gradient(rgb(245, 158, 11) 0%, rgb(217, 119, 6) 55%, rgb(180, 83, 9) 100%)",
+          AA: "linear-gradient(rgb(155, 180, 207) 0%, rgb(99, 127, 158) 40%, rgb(57, 81, 109) 74%, rgb(93, 120, 150) 100%)",
+        },
+        dark: {
+          AAA: "linear-gradient(rgb(255, 243, 176) 0%, rgb(251, 191, 36) 48%, rgb(217, 119, 6) 100%)",
+          AA: "linear-gradient(rgb(255, 255, 255) 0%, rgb(226, 235, 245) 45%, rgb(148, 169, 194) 80%, rgb(203, 217, 232) 100%)",
+        },
+      };
+      for (const rank of ranks) {
+        const label = rows.locator(`.rank-inline[data-value="${rank}"]`);
+        await expect(label).toHaveText(rank);
+        await expect(label).toHaveCSS("border-top-width", "0px");
+        if (rank.startsWith("AA")) {
+          const group = rank === "AAA" ? "AAA" : "AA";
+          // Chromium may serialize the default vertical angle explicitly.
+          await expect.poll(async () => (await label.evaluate(element => getComputedStyle(element).backgroundImage))
+            .replace("180deg, ", "")).toBe(gradients[scheme][group]);
+          await expect(label).toHaveCSS("background-clip", "text");
+          await expect(label).toHaveCSS("filter", scheme === "light" ? /drop-shadow/ : "none");
+        } else {
+          await expect(label).toHaveCSS("color", inlineRankColors[scheme][rank[0] as "A" | "B" | "C" | "D" | "E"]);
+        }
       }
       await noOverflow(page);
 
@@ -287,6 +309,11 @@ for (const width of [1280, 768, 390]) {
       await page.getByRole("tab", { name: "フレアスキル" }).click();
       await expect(page.getByRole("heading", { name: "SINGLE フレアスキルランク" })).toBeVisible();
       await expect(page.getByRole("progressbar", { name: /URANUS\+\+\+.*1,250 pt/ })).toHaveAttribute("max", "3750");
+      await expect(page.locator(".dossier-banner")).toHaveCSS("background-image", /linear-gradient\(265deg/);
+      const progressCard = page.locator(".flare-progress-card");
+      await expect(progressCard).toHaveAttribute("data-flare-rank", "URANUS");
+      await expect(progressCard).toHaveCSS("background-image", /linear-gradient\(100deg/);
+      await expect(progressCard.locator(".flare-rank-main")).toHaveCSS("filter", scheme === "light" ? /drop-shadow/ : "none");
       const classic = page.locator('[data-flare-category="classic"].flare-category-panel');
       const white = page.locator('[data-flare-category="white"].flare-category-panel');
       const gold = page.locator('[data-flare-category="gold"].flare-category-panel');

@@ -162,7 +162,15 @@
         <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
         <Setter Property="FontWeight" Value="ExtraBold" />
         <Style.Triggers>
-            <Trigger Property="Tag" Value="Upper"><Setter Property="Foreground" Value="{DynamicResource RankUpperTextBrush}" /></Trigger>
+            <Trigger Property="Tag" Value="AAA">
+                <Setter Property="Foreground" Value="{DynamicResource RankAAATextBrush}" />
+                <Setter Property="Effect" Value="{DynamicResource RankAAATextOutline}" />
+            </Trigger>
+            <Trigger Property="Tag" Value="AA">
+                <Setter Property="Foreground" Value="{DynamicResource RankAATextBrush}" />
+                <Setter Property="Effect" Value="{DynamicResource RankAATextOutline}" />
+            </Trigger>
+            <Trigger Property="Tag" Value="A"><Setter Property="Foreground" Value="{DynamicResource RankATextBrush}" /></Trigger>
             <Trigger Property="Tag" Value="B"><Setter Property="Foreground" Value="{DynamicResource RankBTextBrush}" /></Trigger>
             <Trigger Property="Tag" Value="C"><Setter Property="Foreground" Value="{DynamicResource RankCTextBrush}" /></Trigger>
             <Trigger Property="Tag" Value="D"><Setter Property="Foreground" Value="{DynamicResource RankDTextBrush}" /></Trigger>
@@ -272,6 +280,10 @@
     <Style x:Key="ScorebookDisplayNumberStyle" TargetType="TextBlock" BasedOn="{StaticResource ScorebookNumberStyle}">
         <Setter Property="FontFamily" Value="Segoe UI Variable Display, Segoe UI, Yu Gothic UI" />
         <Setter Property="FontWeight" Value="Bold" />
+    </Style>
+    <Style x:Key="ScorebookEmphasisNumberStyle" TargetType="TextBlock" BasedOn="{StaticResource ScorebookDisplayNumberStyle}">
+        <Setter Property="FontFamily" Value="Arial Black, Segoe UI" />
+        <Setter Property="FontWeight" Value="Black" />
     </Style>
     <Style x:Key="ScorebookSecondaryNumberStyle" TargetType="TextBlock" BasedOn="{StaticResource ScorebookNumberStyle}">
         <Setter Property="FontSize" Value="12" />
@@ -466,31 +478,41 @@
         <Setter Property="BorderBrush" Value="{DynamicResource BadgeNeutralBorderBrush}" />
         <Setter Property="MinWidth" Value="42" />
         <Style.Triggers>
-            <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="Upper">
+            <Trigger Property="Tag" Value="AAA">
                 <Setter Property="Background" Value="{DynamicResource BadgeGoldBackgroundBrush}" />
                 <Setter Property="BorderBrush" Value="{DynamicResource BadgeGoldBorderBrush}" />
                 <Setter Property="TextElement.Foreground" Value="{DynamicResource BadgeGoldTextBrush}" />
-            </DataTrigger>
-            <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="B">
-                <Setter Property="Background" Value="{DynamicResource BadgeCyanBackgroundBrush}" />
-                <Setter Property="BorderBrush" Value="{DynamicResource BadgeCyanBorderBrush}" />
-                <Setter Property="TextElement.Foreground" Value="{DynamicResource BadgeCyanTextBrush}" />
-            </DataTrigger>
-            <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="C">
+            </Trigger>
+            <Trigger Property="Tag" Value="AA">
+                <Setter Property="Background" Value="{DynamicResource BadgeSilverBackgroundBrush}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource BadgeSilverBorderBrush}" />
+                <Setter Property="TextElement.Foreground" Value="{DynamicResource BadgeSilverTextBrush}" />
+            </Trigger>
+            <Trigger Property="Tag" Value="A">
                 <Setter Property="Background" Value="{DynamicResource BadgePinkBackgroundBrush}" />
                 <Setter Property="BorderBrush" Value="{DynamicResource BadgePinkBorderBrush}" />
                 <Setter Property="TextElement.Foreground" Value="{DynamicResource BadgePinkTextBrush}" />
-            </DataTrigger>
-            <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="D">
+            </Trigger>
+            <Trigger Property="Tag" Value="B">
                 <Setter Property="Background" Value="{DynamicResource BadgeRedBackgroundBrush}" />
                 <Setter Property="BorderBrush" Value="{DynamicResource BadgeRedBorderBrush}" />
                 <Setter Property="TextElement.Foreground" Value="{DynamicResource BadgeRedTextBrush}" />
-            </DataTrigger>
-            <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="E">
-                <Setter Property="Background" Value="{DynamicResource BadgeNeutralBackgroundBrush}" />
-                <Setter Property="BorderBrush" Value="{DynamicResource BadgeNeutralBorderBrush}" />
-                <Setter Property="TextElement.Foreground" Value="{DynamicResource BadgeNeutralTextBrush}" />
-            </DataTrigger>
+            </Trigger>
+            <Trigger Property="Tag" Value="C">
+                <Setter Property="Background" Value="{DynamicResource BadgeYellowBackgroundBrush}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource BadgeYellowBorderBrush}" />
+                <Setter Property="TextElement.Foreground" Value="{DynamicResource BadgeYellowTextBrush}" />
+            </Trigger>
+            <Trigger Property="Tag" Value="D">
+                <Setter Property="Background" Value="{DynamicResource BadgeBlueBackgroundBrush}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource BadgeBlueBorderBrush}" />
+                <Setter Property="TextElement.Foreground" Value="{DynamicResource BadgeBlueTextBrush}" />
+            </Trigger>
+            <Trigger Property="Tag" Value="E">
+                <Setter Property="Background" Value="{DynamicResource RankEBadgeBackgroundBrush}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource RankEBadgeBorderBrush}" />
+                <Setter Property="TextElement.Foreground" Value="{DynamicResource RankEBadgeTextBrush}" />
+            </Trigger>
         </Style.Triggers>
     </Style>
 
@@ -677,8 +699,14 @@
                             <TextBlock Text="{DynamicResource 色の見方}" FontSize="16" FontWeight="SemiBold" />
                             <TextBlock Text="RANK" Style="{StaticResource ColorLegendGroupTitleStyle}" />
                             <WrapPanel>
-                                <Border Style="{StaticResource RankBadgeStyle}" Tag="Upper" Margin="0,4,6,0">
-                                    <TextBlock Text="AAA–A-" Style="{StaticResource BadgeTextStyle}" />
+                                <Border Style="{StaticResource RankBadgeStyle}" Tag="AAA" Margin="0,4,6,0">
+                                    <TextBlock Text="AAA" Style="{StaticResource BadgeTextStyle}" />
+                                </Border>
+                                <Border Style="{StaticResource RankBadgeStyle}" Tag="AA" Margin="0,4,6,0">
+                                    <TextBlock Text="AA+–AA-" Style="{StaticResource BadgeTextStyle}" />
+                                </Border>
+                                <Border Style="{StaticResource RankBadgeStyle}" Tag="A" Margin="0,4,6,0">
+                                    <TextBlock Text="A+–A-" Style="{StaticResource BadgeTextStyle}" />
                                 </Border>
                                 <Border Style="{StaticResource RankBadgeStyle}" Tag="B" Margin="0,4,6,0">
                                     <TextBlock Text="B+–B-" Style="{StaticResource BadgeTextStyle}" />

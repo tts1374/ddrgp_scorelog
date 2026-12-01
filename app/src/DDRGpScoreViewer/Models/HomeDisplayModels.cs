@@ -1,6 +1,7 @@
 using System.Globalization;
 using DDRGpScoreViewer;
 using DDRGpScoreViewer.Data;
+using DDRGpScoreViewer.Runtime;
 
 namespace DDRGpScoreViewer.Models;
 
@@ -214,11 +215,25 @@ public sealed class HomePlayItem
         ? $"EX {ExScoreUpdateAmountDisplay}"
         : "—";
 
-    public string AaaTargetDisplay => Play.Score >= AaaTarget
-        ? Localization.Format("AAA {0:N0} 到達（+{1:N0}）", AaaTarget, Play.Score - AaaTarget)
-        : Localization.Format("AAA {0:N0} まであと {1:N0}", AaaTarget, AaaTarget - Play.Score);
+    public bool HasFlare => FlareBadgeGroup != "None";
 
-    private const int AaaTarget = 990_000;
+    private bool NeedsClear => Rank == "E" || ClearBadgeGroup == "Failed";
+
+    private (string Rank, int Score)? NextGoal => NeedsClear || Rank == "AAA"
+        ? null
+        : AppOwnedResultVisualEvidenceProducer.NextScoreRank(Play.Score);
+
+    public string ScoreGoalDisplay => NextGoal is { } goal
+        ? Localization.Format("{0} {1:N0} まであと {2:N0}", goal.Rank, goal.Score, goal.Score - Play.Score)
+        : Localization.Get(NeedsClear ? "次はクリア" : "AAA到達");
+
+    public bool HasScoreGoal => NextGoal.HasValue;
+
+    public System.Windows.GridLength GoalMarkerStart =>
+        new(NextGoal?.Score ?? 0, System.Windows.GridUnitType.Star);
+
+    public System.Windows.GridLength GoalMarkerEnd =>
+        new(1_000_000 - (NextGoal?.Score ?? 0), System.Windows.GridUnitType.Star);
 
     private static string FormatDelta(int current, int? previous)
     {

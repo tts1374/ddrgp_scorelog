@@ -37,13 +37,13 @@ public sealed class ThemeTests
         Assert.Equal(expected, UserSettings.NormalizeTheme(input));
 
     [Theory]
-    [InlineData("AAA", "Upper")]
-    [InlineData("AA+", "Upper")]
-    [InlineData("AA", "Upper")]
-    [InlineData("AA-", "Upper")]
-    [InlineData("A+", "Upper")]
-    [InlineData("A", "Upper")]
-    [InlineData("A-", "Upper")]
+    [InlineData("AAA", "AAA")]
+    [InlineData("AA+", "AA")]
+    [InlineData("AA", "AA")]
+    [InlineData("AA-", "AA")]
+    [InlineData("A+", "A")]
+    [InlineData("A", "A")]
+    [InlineData("A-", "A")]
     [InlineData("B+", "B")]
     [InlineData("B", "B")]
     [InlineData("B-", "B")]
@@ -91,7 +91,38 @@ public sealed class ThemeTests
     public void Flare_color_group_is_shared_by_bests_and_history(string? flare, string expected)
     {
         Assert.Equal(expected, (Best with { FlareRank = flare }).FlareBadgeGroup);
-        Assert.Equal(expected, (Play with { FlareRank = flare }).FlareBadgeGroup);
+        var play = Play with { FlareRank = flare };
+        Assert.Equal(expected, play.FlareBadgeGroup);
+        Assert.Equal(flare != null, new HomePlayItem(play, null, null).HasFlare);
+    }
+
+    [Theory]
+    [InlineData("D", 540000, "CLEAR", "D+", 550000)]
+    [InlineData("AA", 920000, "CLEAR", "AA+", 950000)]
+    [InlineData("AA+", 950000, "CLEAR", "AAA", 990000)]
+    [InlineData("E", 540000, "CLEAR", null, 0)]
+    [InlineData("AA", 920000, "FAILED", null, 0)]
+    [InlineData("AAA", 990000, "CLEAR", null, 0)]
+    public void Home_goal_matches_marker(string rank, int score, string clear, string? target, int boundary)
+    {
+        var item = new HomePlayItem(Play with { Rank = rank, Score = score, ClearType = clear }, null, null);
+        Assert.Equal(target != null, item.HasScoreGoal);
+        Assert.Equal(boundary, item.GoalMarkerStart.Value);
+        Assert.Equal(1_000_000 - boundary, item.GoalMarkerEnd.Value);
+        var expected = target == null ? Localization.Get(rank == "AAA" ? "AAA到達" : "次はクリア")
+            : Localization.Format("{0} {1:N0} まであと {2:N0}", target, boundary, boundary - score);
+        Assert.Equal(expected, item.ScoreGoalDisplay);
+    }
+
+    [Theory]
+    [InlineData("A20 PL US")]
+    [InlineData("DanceDanceRevolution A20 PL US")]
+    [InlineData("DanceDanceRevolution A20 PLUS")]
+    public void Chart_detail_displays_canonical_version(string version)
+    {
+        var chart = Best with { Version = version };
+        Assert.Equal("DanceDanceRevolution A20 PLUS", chart.DetailVersionDisplay);
+        Assert.Equal(version, chart.Version);
     }
 
     private static readonly ChartBestItem Best = new("song", "chart", "Title", "SINGLE", "EXPERT",
