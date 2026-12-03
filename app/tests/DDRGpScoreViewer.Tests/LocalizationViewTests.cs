@@ -482,6 +482,172 @@ public sealed class LocalizationViewTests(LocalizationApplicationFixture applica
             $"'{text.Text}' exceeds its row");
     }
 
+    [Fact]
+    public void Best_and_history_align_different_scores_levels_and_badges()
+    {
+        using var fixture = new DatabaseFixture();
+        var results = new (string Difficulty, int Level, int Score, string Rank, string Clear, string? Flare)[]
+        {
+            ("BEGINNER", 7, 1_000_000, "AAA", "MFC", "EX"),
+            ("BASIC", 7, 985_420, "AA+", "PFC", "IX"),
+            ("DIFFICULT", 12, 915_000, "AA", "GFC", "VIII"),
+            ("EXPERT", 17, 850_000, "A", "FC", "V"),
+            ("CHALLENGE", 18, 800_000, "A", "LIFE4", "III"),
+            ("EXPERT", 16, 700_000, "B", "CLEAR", "I"),
+            ("CHALLENGE", 18, 400_000, "E", "FAILED", null),
+            ("DIFFICULT", 9, 600_000, "", "", null),
+        };
+        var playedAt = DateTimeOffset.Parse("2026-10-18T14:26:12+09:00");
+        for (var index = 0; index < results.Length; index++)
+        {
+            var (difficulty, level, score, rank, clear, flare) = results[index];
+            var id = $"alignment-{index}";
+            fixture.AddMasterSongAndChart(id, id, "Artist", id, "SINGLE", difficulty, level);
+            fixture.AddPlay(id, playedAt.AddMinutes(-index).ToString("O"), score, 1_200, id, id, flare);
+            fixture.ExecuteScoreSql($"UPDATE plays SET rank = '{rank}', clear_type = '{clear}' WHERE play_id = '{id}'");
+        }
+        fixture.AddMasterSongAndChart("unplayed", "Unplayed", "Artist", "unplayed", "SINGLE", "BASIC", 8);
+        fixture.AddMasterSongAndChart("double", "Double", "Artist", "double", "DOUBLE", "CHALLENGE", 18);
+        fixture.AddPlay("double", playedAt.AddMinutes(1).ToString("O"), 1_000_000, 9_999, "double", "double", "VIII");
+        fixture.AddPlay("missing-master", playedAt.AddMinutes(-10).ToString("O"), 700_000, 1_200, "missing-song", "missing-chart");
+
+        applicationFixture.Run(() =>
+        {
+            PrepareStartupResources();
+            var window = new MainWindow(StartupPaths(fixture)) { MinWidth = 1280, Width = 1280, Height = 760 };
+            try
+            {
+                window.ViewModel.Load(fixture.ScorePath, fixture.MasterPath, fixture.CatalogPath, persist: false);
+                window.Show();
+                window.BestNavigation.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                window.BestTitleModeButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                DrainDispatcher(window.Dispatcher);
+                var best = window.BestChartGrid;
+                var bestLevelStarts = new HashSet<double>();
+                var bestRankStarts = new HashSet<double>();
+                var bestClearStarts = new HashSet<(double Lamp, double Label)>();
+                foreach (var item in best.Items.Cast<ChartBestItem>())
+                {
+                    best.ScrollIntoView(item);
+                    DrainDispatcher(window.Dispatcher);
+                    var row = Assert.IsType<DataGridRow>(best.ItemContainerGenerator.ContainerFromItem(item));
+                    bestLevelStarts.Add(AssertChartCellFits(ChartTableCell(row, 1), item.DifficultyShortDisplay));
+                    var scoreCell = ChartTableCell(row, 2);
+                    var score = FindTextBinding(scoreCell, "BestScoreDisplay");
+                    Assert.Equal(item.BestScoreDisplay, score.Text);
+                    AssertTextFits(score, scoreCell);
+                    if (item.HasRank)
+                    {
+                        var rank = FindTextBinding(scoreCell, "RankDisplay");
+                        AssertTextFits(rank, scoreCell);
+                        bestRankStarts.Add(rank.TranslatePoint(new Point(), scoreCell).X);
+                    }
+                    AssertClearLampFits(ChartTableCell(row, 5), item.ClearDisplay, bestClearStarts);
+                    AssertChartBadgeFits(ChartTableCell(row, 6), item.FlareRankDisplay, 42);
+                }
+                Assert.Single(bestLevelStarts);
+                Assert.Single(bestRankStarts);
+                Assert.Single(bestClearStarts);
+
+                window.HistoryNavigation.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                DrainDispatcher(window.Dispatcher);
+                var history = window.RecentPlayGrid;
+                foreach (var index in new[] { 2, 5, 6, 7 })
+                {
+                    Assert.True(history.Columns[index].Width.IsAbsolute);
+                    Assert.Equal(history.Columns[index].Width.Value, history.Columns[index].ActualWidth);
+                }
+                var historyLevelStarts = new HashSet<double>();
+                var historyClearStarts = new HashSet<(double Lamp, double Label)>();
+                foreach (var item in history.Items.Cast<PlayHistoryItem>())
+                {
+                    history.ScrollIntoView(item);
+                    DrainDispatcher(window.Dispatcher);
+                    var row = Assert.IsType<DataGridRow>(history.ItemContainerGenerator.ContainerFromItem(item));
+                    var chartCell = ChartTableCell(row, 2);
+                    var playStyle = FindTextBinding(chartCell, "PlayStyleDisplay");
+                    Assert.Equal(19, playStyle.ActualWidth);
+                    Assert.Equal(TextAlignment.Center, playStyle.TextAlignment);
+                    AssertTextFits(playStyle, chartCell);
+                    historyLevelStarts.Add(AssertChartCellFits(chartCell, item.DifficultyShortDisplay, item.MasterReferenceMissing));
+                    if (item.MasterReferenceMissing)
+                    {
+                        var chart = Assert.IsType<StackPanel>(playStyle.Parent);
+                        Assert.Equal(item.ChartDisplay, chart.ToolTip);
+                    }
+                    AssertClearLampFits(ChartTableCell(row, 6), item.ClearDisplay, historyClearStarts);
+                    AssertChartBadgeFits(ChartTableCell(row, 7), item.FlareRank ?? "—", 42);
+                }
+                Assert.Single(historyLevelStarts);
+                Assert.Single(historyClearStarts);
+            }
+            finally
+            {
+                window.PrepareForApplicationExit();
+                window.Close();
+            }
+        });
+    }
+
+    private static DataGridCell ChartTableCell(DataGridRow row, int column) =>
+        Assert.Single(FindVisualChildren<DataGridCell>(row), cell => cell.Column.DisplayIndex == column);
+
+    private static double AssertChartCellFits(DataGridCell cell, string label, bool allowTrimming = false)
+    {
+        var difficulty = FindTextBinding(cell, "DifficultyShortDisplay");
+        Assert.Equal(label, difficulty.Text);
+        Assert.Equal(TextAlignment.Center, difficulty.TextAlignment);
+        var badge = Assert.IsType<Border>(difficulty.Parent);
+        Assert.Equal(40, badge.ActualWidth);
+        if (allowTrimming)
+        {
+            Assert.Equal(TextTrimming.CharacterEllipsis, difficulty.TextTrimming);
+        }
+        else
+        {
+            AssertTextFits(difficulty, badge);
+        }
+        var level = FindTextBinding(cell, "LevelDisplay");
+        AssertTextFits(level, cell);
+        return level.TranslatePoint(new Point(), cell).X;
+    }
+
+    private static void AssertClearLampFits(
+        DataGridCell cell, string label, HashSet<(double Lamp, double Label)> starts)
+    {
+        var text = AssertChartBadgeFits(cell, label, 68);
+        if (label == "—")
+        {
+            return;
+        }
+
+        var content = Assert.IsType<StackPanel>(text.Parent);
+        var lamp = Assert.IsType<Border>(content.Parent);
+        var dot = Assert.Single(FindVisualChildren<System.Windows.Shapes.Ellipse>(content));
+        AssertTextFits(text, lamp);
+        starts.Add((dot.TranslatePoint(new Point(), cell).X, text.TranslatePoint(new Point(), cell).X));
+    }
+
+    private static TextBlock AssertChartBadgeFits(DataGridCell cell, string label, double width)
+    {
+        var slot = Assert.Single(FindVisualChildren<Grid>(cell));
+        Assert.Equal(width, slot.ActualWidth);
+        Assert.True(slot.TranslatePoint(new Point(), cell).X + slot.ActualWidth <= cell.ActualWidth - cell.Padding.Right + 0.5);
+        var text = Assert.Single(FindVisualChildren<TextBlock>(slot), block => block.IsVisible);
+        Assert.Equal(label, text.Text);
+        AssertTextFits(text, slot);
+        if (label == "—")
+        {
+            Assert.InRange(text.TranslatePoint(new Point(), slot).X - (width - text.ActualWidth) / 2, -0.5, 0.5);
+        }
+        else
+        {
+            var badge = Assert.Single(FindVisualChildren<Border>(slot), border => border.IsVisible);
+            Assert.Equal(width, badge.ActualWidth);
+        }
+        return text;
+    }
+
     [Theory]
     [InlineData(true, "ja", "light", 1280, 760)]
     [InlineData(false, "en", "dark", 960, 640)]
@@ -2106,6 +2272,7 @@ public sealed class LocalizationViewTests(LocalizationApplicationFixture applica
     [Theory]
     [InlineData("ja", "light", 1280, 760)]
     [InlineData("ja", "dark", 1280, 760)]
+    [InlineData("ja", "light", 1024, 640)]
     [InlineData("ja", "light", 960, 640)]
     [InlineData("ja", "dark", 960, 640)]
     [InlineData("en", "light", 1280, 760)]
@@ -2252,6 +2419,9 @@ public sealed class LocalizationViewTests(LocalizationApplicationFixture applica
                     AssertRightAlignedHeaders(window.ChartDetailHistoryGrid, 2, 5, 6);
                     var historyGrid = window.ChartDetailHistoryGrid;
                     var historyRow = Assert.IsType<DataGridRow>(historyGrid.ItemContainerGenerator.ContainerFromIndex(0));
+                    var latest = Assert.IsType<HomePlayItem>(historyRow.Item);
+                    AssertChartBadgeFits(ChartTableCell(historyRow, 3), latest.ClearDisplay, 68);
+                    AssertChartBadgeFits(ChartTableCell(historyRow, 4), latest.Play.FlareRank ?? "—", 42);
                     var date = AssertNumberTypography(historyRow, "Play.PlayedAtDisplay", 12, FontWeights.Normal, secondaryBrush);
                     Assert.Equal(TextWrapping.Wrap, date.TextWrapping);
                     Assert.Equal(date.Text, date.ToolTip);
