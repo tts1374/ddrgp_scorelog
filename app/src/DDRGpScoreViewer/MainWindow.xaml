@@ -321,8 +321,8 @@
 
         <DataTemplate x:Key="ChartClearLampTemplate">
             <Grid Width="68" HorizontalAlignment="Left" VerticalAlignment="Center">
-                <Border x:Name="Lamp" Style="{StaticResource ClearLampPillStyle}" Padding="5,2">
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                <Border x:Name="Lamp" Style="{StaticResource ClearLampPillStyle}" Padding="6,2">
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
                         <Ellipse Style="{StaticResource ClearLampStyle}" Tag="{Binding ClearBadgeGroup}" Width="8" Height="8" Margin="0,0,5,0" />
                         <TextBlock Text="{Binding ClearDisplay}" Style="{StaticResource BadgeTextStyle}" FontSize="11" />
                     </StackPanel>

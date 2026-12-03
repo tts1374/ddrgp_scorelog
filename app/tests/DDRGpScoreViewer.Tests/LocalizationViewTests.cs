@@ -525,6 +525,7 @@ public sealed class LocalizationViewTests(LocalizationApplicationFixture applica
                 var best = window.BestChartGrid;
                 var bestLevelStarts = new HashSet<double>();
                 var bestRankStarts = new HashSet<double>();
+                var bestClearStarts = new HashSet<(double Lamp, double Label)>();
                 foreach (var item in best.Items.Cast<ChartBestItem>())
                 {
                     best.ScrollIntoView(item);
@@ -541,11 +542,12 @@ public sealed class LocalizationViewTests(LocalizationApplicationFixture applica
                         AssertTextFits(rank, scoreCell);
                         bestRankStarts.Add(rank.TranslatePoint(new Point(), scoreCell).X);
                     }
-                    AssertChartBadgeFits(ChartTableCell(row, 5), item.ClearDisplay, 68);
+                    AssertClearLampFits(ChartTableCell(row, 5), item.ClearDisplay, bestClearStarts);
                     AssertChartBadgeFits(ChartTableCell(row, 6), item.FlareRankDisplay, 42);
                 }
                 Assert.Single(bestLevelStarts);
                 Assert.Single(bestRankStarts);
+                Assert.Single(bestClearStarts);
 
                 window.HistoryNavigation.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 DrainDispatcher(window.Dispatcher);
@@ -556,6 +558,7 @@ public sealed class LocalizationViewTests(LocalizationApplicationFixture applica
                     Assert.Equal(history.Columns[index].Width.Value, history.Columns[index].ActualWidth);
                 }
                 var historyLevelStarts = new HashSet<double>();
+                var historyClearStarts = new HashSet<(double Lamp, double Label)>();
                 foreach (var item in history.Items.Cast<PlayHistoryItem>())
                 {
                     history.ScrollIntoView(item);
@@ -572,10 +575,11 @@ public sealed class LocalizationViewTests(LocalizationApplicationFixture applica
                         var chart = Assert.IsType<StackPanel>(playStyle.Parent);
                         Assert.Equal(item.ChartDisplay, chart.ToolTip);
                     }
-                    AssertChartBadgeFits(ChartTableCell(row, 6), item.ClearDisplay, 68);
+                    AssertClearLampFits(ChartTableCell(row, 6), item.ClearDisplay, historyClearStarts);
                     AssertChartBadgeFits(ChartTableCell(row, 7), item.FlareRank ?? "—", 42);
                 }
                 Assert.Single(historyLevelStarts);
+                Assert.Single(historyClearStarts);
             }
             finally
             {
@@ -608,7 +612,23 @@ public sealed class LocalizationViewTests(LocalizationApplicationFixture applica
         return level.TranslatePoint(new Point(), cell).X;
     }
 
-    private static void AssertChartBadgeFits(DataGridCell cell, string label, double width)
+    private static void AssertClearLampFits(
+        DataGridCell cell, string label, HashSet<(double Lamp, double Label)> starts)
+    {
+        var text = AssertChartBadgeFits(cell, label, 68);
+        if (label == "—")
+        {
+            return;
+        }
+
+        var content = Assert.IsType<StackPanel>(text.Parent);
+        var lamp = Assert.IsType<Border>(content.Parent);
+        var dot = Assert.Single(FindVisualChildren<System.Windows.Shapes.Ellipse>(content));
+        AssertTextFits(text, lamp);
+        starts.Add((dot.TranslatePoint(new Point(), cell).X, text.TranslatePoint(new Point(), cell).X));
+    }
+
+    private static TextBlock AssertChartBadgeFits(DataGridCell cell, string label, double width)
     {
         var slot = Assert.Single(FindVisualChildren<Grid>(cell));
         Assert.Equal(width, slot.ActualWidth);
@@ -625,6 +645,7 @@ public sealed class LocalizationViewTests(LocalizationApplicationFixture applica
             var badge = Assert.Single(FindVisualChildren<Border>(slot), border => border.IsVisible);
             Assert.Equal(width, badge.ActualWidth);
         }
+        return text;
     }
 
     [Theory]
