@@ -315,15 +315,19 @@
             <Setter Property="HorizontalContentAlignment" Value="Right" />
         </Style>
 
+        <Style x:Key="ChartTableDifficultyBadgeStyle" TargetType="Border" BasedOn="{StaticResource DifficultyBadgeStyle}">
+            <Setter Property="Width" Value="40" />
+        </Style>
+
         <DataTemplate x:Key="ChartClearLampTemplate">
-            <Grid HorizontalAlignment="Left" VerticalAlignment="Center">
-                <Border x:Name="Lamp" Style="{StaticResource ClearLampPillStyle}">
-                    <StackPanel Orientation="Horizontal">
+            <Grid Width="68" HorizontalAlignment="Left" VerticalAlignment="Center">
+                <Border x:Name="Lamp" Style="{StaticResource ClearLampPillStyle}" Padding="5,2">
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                         <Ellipse Style="{StaticResource ClearLampStyle}" Tag="{Binding ClearBadgeGroup}" Width="8" Height="8" Margin="0,0,5,0" />
                         <TextBlock Text="{Binding ClearDisplay}" Style="{StaticResource BadgeTextStyle}" FontSize="11" />
                     </StackPanel>
                 </Border>
-                <TextBlock x:Name="Placeholder" Text="—" Visibility="Collapsed" Foreground="{DynamicResource TextSecondaryBrush}" />
+                <TextBlock x:Name="Placeholder" Text="—" Visibility="Collapsed" HorizontalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" />
             </Grid>
             <DataTemplate.Triggers>
                 <DataTrigger Binding="{Binding HasClear}" Value="False">
@@ -349,11 +353,12 @@
         </DataTemplate>
 
         <DataTemplate x:Key="ChartFlareBadgeTemplate">
-            <Grid HorizontalAlignment="Left" VerticalAlignment="Center">
-                <Border x:Name="Flare" Style="{StaticResource FlareBadgeStyle}" Tag="{Binding FlareBadgeGroup}" MinWidth="34" MinHeight="22" Padding="7,2">
+            <Grid Width="42" HorizontalAlignment="Left" VerticalAlignment="Center">
+                <Border x:Name="Flare" Style="{StaticResource FlareBadgeStyle}" Tag="{Binding FlareBadgeGroup}"
+                        MinWidth="0" MinHeight="22" Padding="7,2" HorizontalAlignment="Stretch">
                     <TextBlock Text="{Binding FlareBadgeGroup}" Style="{StaticResource BadgeTextStyle}" />
                 </Border>
-                <TextBlock x:Name="Placeholder" Text="—" Visibility="Collapsed" Foreground="{DynamicResource TextSecondaryBrush}" />
+                <TextBlock x:Name="Placeholder" Text="—" Visibility="Collapsed" HorizontalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" />
             </Grid>
             <DataTemplate.Triggers>
                 <DataTrigger Binding="{Binding FlareBadgeGroup}" Value="None">
@@ -1795,8 +1800,9 @@
                                             <DataGridTemplateColumn.CellTemplate>
                                                 <DataTemplate>
                                                     <StackPanel Orientation="Horizontal">
-                                                        <Border Style="{StaticResource DifficultyBadgeStyle}">
-                                                            <TextBlock Text="{Binding DifficultyShortDisplay}" Style="{StaticResource DifficultyBadgeTextStyle}" />
+                                                        <Border Style="{StaticResource ChartTableDifficultyBadgeStyle}">
+                                                            <TextBlock Text="{Binding DifficultyShortDisplay}" Style="{StaticResource DifficultyBadgeTextStyle}"
+                                                                       TextAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding DifficultyShortDisplay}" />
                                                         </Border>
                                                         <TextBlock Text="{Binding LevelDisplay}" Style="{StaticResource ScorebookNumberStyle}" FontSize="12"
                                                                    Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="5,0,0,0" />
@@ -1809,7 +1815,8 @@
                                                 <DataTemplate>
                                                     <StackPanel HorizontalAlignment="Left" VerticalAlignment="Center">
                                                         <StackPanel Orientation="Horizontal">
-                                                            <TextBlock Text="{Binding BestScoreDisplay}" Style="{StaticResource ScorebookNumberStyle}" FontSize="15" FontWeight="Bold" />
+                                                            <TextBlock Text="{Binding BestScoreDisplay}" Style="{StaticResource ScorebookNumberStyle}"
+                                                                       Width="72" TextAlignment="Right" FontSize="15" FontWeight="Bold" />
                                                             <TextBlock Text="{Binding RankDisplay}" Tag="{Binding RankBadgeGroup}" Style="{StaticResource InlineRankStyle}"
                                                                        Margin="7,0,0,0" VerticalAlignment="Center"
                                                                        Visibility="{Binding HasRank, Converter={StaticResource ChartBooleanVisibility}}" />
@@ -1840,7 +1847,7 @@
                                                 </Style>
                                             </DataGridTextColumn.ElementStyle>
                                         </DataGridTextColumn>
-                                        <DataGridTemplateColumn Header="CLEAR" Width="94" CellTemplate="{StaticResource ChartClearLampTemplate}" />
+                                        <DataGridTemplateColumn Header="CLEAR" Width="80" CellTemplate="{StaticResource ChartClearLampTemplate}" />
                                         <DataGridTemplateColumn Header="FLARE" Width="58" CellTemplate="{StaticResource ChartFlareBadgeTemplate}" />
                                         <DataGridTextColumn Header="回数" Binding="{Binding PlayCount, Mode=OneWay, StringFormat=N0}" Width="54" HeaderStyle="{StaticResource ChartNumberHeaderStyle}"
                                                             ElementStyle="{StaticResource ChartTableNumberStyle}" />
@@ -2133,13 +2140,15 @@
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
-                                    <DataGridTemplateColumn Header="譜面" MinWidth="96" Width="Auto">
+                                    <DataGridTemplateColumn Header="譜面" MinWidth="110" Width="110">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
                                                 <StackPanel Orientation="Horizontal" ToolTip="{Binding ChartDisplay}" VerticalAlignment="Center">
-                                                    <TextBlock Text="{Binding PlayStyleDisplay}" Style="{StaticResource ScorebookCaptionStyle}" VerticalAlignment="Center" />
-                                                    <Border Style="{StaticResource DifficultyBadgeStyle}" Margin="4,0" Padding="4,1" VerticalAlignment="Center">
-                                                        <TextBlock Text="{Binding DifficultyShortDisplay}" Style="{StaticResource DifficultyBadgeTextStyle}" FontSize="11" />
+                                                    <TextBlock Text="{Binding PlayStyleDisplay}" Style="{StaticResource ScorebookCaptionStyle}"
+                                                               Width="19" TextAlignment="Center" VerticalAlignment="Center" />
+                                                    <Border Style="{StaticResource ChartTableDifficultyBadgeStyle}" Margin="3,0,4,0" Padding="4,1">
+                                                        <TextBlock Text="{Binding DifficultyShortDisplay}" Style="{StaticResource DifficultyBadgeTextStyle}"
+                                                                   FontSize="11" TextAlignment="Center" TextTrimming="CharacterEllipsis" />
                                                     </Border>
                                                     <TextBlock Text="{Binding LevelDisplay}" Style="{StaticResource ScorebookSecondaryNumberStyle}"
                                                                VerticalAlignment="Center" />
@@ -2149,7 +2158,7 @@
                                     </DataGridTemplateColumn>
                                     <DataGridTextColumn ElementStyle="{StaticResource HistoryScoreCellStyle}" HeaderStyle="{StaticResource HistoryNumberHeaderStyle}" Header="SCORE" Binding="{Binding ScoreDisplay, Mode=OneWay}" MinWidth="72" Width="72" />
                                     <DataGridTextColumn ElementStyle="{StaticResource HistoryExScoreCellStyle}" HeaderStyle="{StaticResource HistoryNumberHeaderStyle}" Header="EX SCORE" Binding="{Binding ExScoreDisplay, Mode=OneWay}" MinWidth="63" Width="63" />
-                                    <DataGridTemplateColumn Header="ランク" MinWidth="47" Width="Auto">
+                                    <DataGridTemplateColumn Header="ランク" MinWidth="47" Width="47">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
                                                 <TextBlock Text="{Binding RankDisplay}" Tag="{Binding RankBadgeGroup}"
@@ -2157,8 +2166,8 @@
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
-                                    <DataGridTemplateColumn Header="CLEAR" MinWidth="74" Width="Auto" CellTemplate="{StaticResource ChartClearLampTemplate}" />
-                                    <DataGridTemplateColumn Header="FLARE" MinWidth="51" Width="Auto" CellTemplate="{StaticResource ChartFlareBadgeTemplate}" />
+                                    <DataGridTemplateColumn Header="CLEAR" MinWidth="80" Width="80" CellTemplate="{StaticResource ChartClearLampTemplate}" />
+                                    <DataGridTemplateColumn Header="FLARE" MinWidth="58" Width="58" CellTemplate="{StaticResource ChartFlareBadgeTemplate}" />
                                 </DataGrid.Columns>
                             </DataGrid>
                             <Border x:Name="HistoryStickyDate" Height="28" Margin="1,33,18,0" VerticalAlignment="Top" IsHitTestVisible="False"
