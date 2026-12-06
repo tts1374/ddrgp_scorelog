@@ -7,6 +7,7 @@ import io
 import json
 import random
 import sqlite3
+import sys
 from contextlib import closing
 from pathlib import Path
 from types import SimpleNamespace
@@ -253,6 +254,87 @@ def test_thresholds_gate_choice_margin_and_noul_including_negative_errors():
     assert evaluation.summarize(rows, len(rows))["negative_misidentification_rate"] == 0.5
 
 
+def test_noul_threshold_grid_includes_085_boundary():
+    rows = [
+        evaluation.Prediction(
+            "session",
+            str(yes),
+            TRUTH,
+            False,
+            outcome="correct",
+            top1_choice=TRUTH,
+            top1_probability=0.95,
+            margin=0.9,
+            noul_yes_probability=yes,
+        )
+        for yes in (0.8317, 0.85, 0.9254)
+    ]
+    summary = evaluation.summarize(rows, len(rows))
+    results = {
+        result["noul_yes"]: result["correct"]
+        for result in summary["thresholds"]
+        if (result["choice"], result["margin"]) == (0.90, 0.80)
+    }
+    assert results == {0.80: 3, 0.85: 2, 0.90: 1, 0.95: 0, 0.99: 0}
+
+
+def test_client_uses_supported_finite_sdk_retry_options(monkeypatch):
+    factory = Mock()
+    monkeypatch.setitem(
+        sys.modules, "google", SimpleNamespace(genai=SimpleNamespace(Client=factory))
+    )
+    assert cli._client("synthetic-key") is factory.return_value
+    factory.assert_called_once_with(
+        api_key="synthetic-key",
+        vertexai=False,
+        http_options={
+            "api_version": "v1beta",
+            "retry_options": {
+                "attempts": 5,
+                "initial_delay": 2.0,
+                "max_delay": 30.0,
+                "exp_base": 2.0,
+                "http_status_codes": [408, 429, 500, 502, 503, 504],
+            },
+        },
+    )
+
+
+@pytest.mark.parametrize("value", ["-0.1", "nan", "inf"])
+def test_cli_rejects_invalid_request_delay(value, capsys):
+    with pytest.raises(SystemExit) as error:
+        cli.main(["--output", "data/unused", "--request-delay", value])
+    assert error.value.code == 2
+    assert (
+        "--request-delay must be a finite non-negative number of seconds" in capsys.readouterr().err
+    )
+
+
+@pytest.mark.parametrize("delay", [0.0, 0.25])
+def test_cli_waits_between_choice_and_noul_requests(collector, monkeypatch, delay):
+    client = _evaluate_client()
+    create = client.decisions.create.side_effect
+    events = []
+
+    def record_request(**kwargs):
+        events.append(kwargs["questions"]["song"]["type"])
+        return create(**kwargs)
+
+    client.decisions.create.side_effect = record_request
+    monkeypatch.setattr(evaluation.time, "sleep", lambda seconds: events.append(seconds))
+    monkeypatch.setenv("GEMINI_API_KEY", "synthetic-key")
+    monkeypatch.setattr(cli, "_client", Mock(return_value=client))
+    monkeypatch.setattr(title_artist_evaluation, "extract_field", alpha_extractor)
+    args = _args(collector, Path("data/decisions-poc"))
+    if delay:
+        args += ["--request-delay", str(delay)]
+    assert cli.main(args) == 0
+    requests = events[::2] if delay else events
+    assert requests[0] == "choice" and sorted(requests) == ["choice", "choice", "noul"]
+    if delay:
+        assert events[1::2] == [delay, delay]
+
+
 def test_missing_key_fails_before_client_or_output(monkeypatch, tmp_path, capsys):
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     monkeypatch.setenv("GOOGLE_API_KEY", "ignored")
@@ -265,11 +347,37 @@ def test_missing_key_fails_before_client_or_output(monkeypatch, tmp_path, capsys
     assert not output.exists()
 
 
+class _RateLimitError(RuntimeError):
+    code = 429
+    response = SimpleNamespace(
+        status_code=429, url="private-url", headers={"Authorization": "private-header"}
+    )
+
+
+@pytest.mark.parametrize(
+    ("attributes", "expected"),
+    [
+        ({"code": 429}, "choice request failed (HTTP 429)"),
+        ({"code": "429", "status_code": 503}, "choice request failed (HTTP 503)"),
+        ({"response": SimpleNamespace(status_code=599)}, "choice request failed (HTTP 599)"),
+        (
+            {"code": False, "status_code": 99, "response": SimpleNamespace(status_code=600)},
+            "choice request failed",
+        ),
+    ],
+)
+def test_request_error_uses_only_valid_integer_http_status(attributes, expected):
+    error = RuntimeError("private-api-payload")
+    vars(error).update(attributes)
+    assert evaluation._request_error("choice", error) == expected
+
+
 @pytest.mark.parametrize(
     ("failure", "reason"),
     [
         (("choice", RuntimeError("private-api-payload")), "choice request failed"),
         (("noul", TimeoutError("private-api-payload")), "noul request timed out"),
+        (("noul", _RateLimitError("private-api-payload")), "noul request failed (HTTP 429)"),
     ],
 )
 def test_api_failure_stops_and_writes_redacted_partial_report(
@@ -281,8 +389,8 @@ def test_api_failure_stops_and_writes_redacted_partial_report(
     monkeypatch.setattr(title_artist_evaluation, "extract_field", alpha_extractor)
     output = Path("data/decisions-poc")
     assert cli.main(_args(collector, output)) == 1
-    stderr = capsys.readouterr().err
-    assert reason in stderr
+    captured = capsys.readouterr()
+    assert reason in captured.err
     summary = json.loads((output / "summary.json").read_bytes())
     assert not summary["complete"]
     assert summary["outcomes"]["api_error"] == 1
@@ -290,8 +398,13 @@ def test_api_failure_stops_and_writes_redacted_partial_report(
     assert summary["api_errors"] == {reason: 1}
     if failure[0] == "noul":
         assert summary["usage"]["input_tokens"] >= 100
-    for text in [stderr] + [path.read_text(encoding="utf-8") for path in output.iterdir()]:
-        assert "synthetic-key" not in text and "private-api-payload" not in text
+    texts = [captured.out, captured.err]
+    texts.extend(path.read_text(encoding="utf-8") for path in output.iterdir())
+    for text in texts:
+        assert not any(
+            private in text
+            for private in ("synthetic-key", "private-api-payload", "private-url", "private-header")
+        )
     assert _snapshot(collector) == before
 
 

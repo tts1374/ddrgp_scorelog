@@ -4,6 +4,7 @@ import base64
 import io
 import itertools
 import random
+import time
 from collections import Counter
 from dataclasses import asdict, dataclass
 from typing import Any
@@ -55,7 +56,7 @@ class Threshold:
 THRESHOLDS = tuple(
     Threshold(*values)
     for values in itertools.product(
-        (0.60, 0.80, 0.90, 0.95, 0.99), (0.20, 0.50, 0.80), (0.80, 0.90, 0.95, 0.99)
+        (0.60, 0.80, 0.90, 0.95, 0.99), (0.20, 0.50, 0.80), (0.80, 0.85, 0.90, 0.95, 0.99)
     )
 )
 
@@ -105,7 +106,11 @@ def _multimodal_input(observation: Observation) -> list[dict[str, str]]:
     return content
 
 
-def _answer(client: Any, content: list[dict[str, str]], question: dict[str, Any]) -> Any:
+def _answer(
+    client: Any, content: list[dict[str, str]], question: dict[str, Any], *, delay: float
+) -> Any:
+    if delay > 0:
+        time.sleep(delay)
     return client.decisions.create(
         model=MODEL,
         input=content,
@@ -128,7 +133,14 @@ def _probability(value: float) -> float:
 
 
 def _request_error(stage: str, exception: Exception) -> str:
-    # SDK errors can include request headers or payloads. Report only a fixed stage and reason.
+    # SDK errors can include secrets. Use only a fixed reason and a validated integer status.
+    for code in (
+        getattr(exception, "code", None),
+        getattr(exception, "status_code", None),
+        getattr(getattr(exception, "response", None), "status_code", None),
+    ):
+        if type(code) is int and 100 <= code <= 599:
+            return f"{stage} request failed (HTTP {code})"
     if isinstance(exception, TimeoutError) or type(exception).__name__ in {
         "TimeoutException",
         "ReadTimeout",
@@ -145,6 +157,9 @@ def predict(
     observation: Observation,
     criteria: dict[str, str],
     negative: bool,
+    *,
+    request_delay: float = 0.0,
+    first_request: bool = True,
 ) -> Prediction:
     row = Prediction(
         observation.session_id, observation.observation_id, observation.expected_song_id, negative
@@ -162,6 +177,7 @@ def predict(
                 ),
                 "criteria": criteria,
             },
+            delay=0.0 if first_request else request_delay,
         )
     except Exception as exc:
         row.api_error = _request_error("choice", exc)
@@ -211,6 +227,7 @@ def predict(
                     "false_description": "Either field is different or cannot be verified.",
                 },
             },
+            delay=request_delay,
         )
     except Exception as exc:
         row.api_error = _request_error("noul", exc)

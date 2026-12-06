@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import math
 import os
 import random
 import sqlite3
@@ -32,6 +33,9 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
     parser.add_argument("--limit", type=int, default=40, help="maximum observations (default: 40)")
     parser.add_argument("--pool-size", type=int, default=100, help="songs per question, 1–254")
     parser.add_argument("--negative-count", type=int, default=10, help="cases excluding the truth")
+    parser.add_argument(
+        "--request-delay", type=float, default=0.0, help="seconds between requests (default: 0.0)"
+    )
     parser.add_argument("--seed", type=int, default=312, help="candidate sampling seed")
     args = parser.parse_args(argv)
     if args.limit < 1:
@@ -40,6 +44,8 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
         parser.error("--pool-size must be between 1 and 254 songs")
     if not 0 <= args.negative_count <= args.limit:
         parser.error("--negative-count must be between zero and --limit")
+    if not math.isfinite(args.request_delay) or args.request_delay < 0:
+        parser.error("--request-delay must be a finite non-negative number of seconds")
     if not args.session:
         args.session = [Path("data/jacket_catalog_collector")]
     return args
@@ -71,7 +77,16 @@ def _client(api_key: str) -> Any:
         return genai.Client(
             api_key=api_key,
             vertexai=False,
-            http_options={"api_version": "v1beta", "retry_options": {"attempts": 1}},
+            http_options={
+                "api_version": "v1beta",
+                "retry_options": {
+                    "attempts": 5,
+                    "initial_delay": 2.0,
+                    "max_delay": 30.0,
+                    "exp_base": 2.0,
+                    "http_status_codes": [408, 429, 500, 502, 503, 504],
+                },
+            },
         )
     except Exception:
         raise ValueError("Gemini Decisions API client initialization failed") from None
@@ -215,7 +230,14 @@ def main(argv: list[str] | None = None) -> int:
                 criteria = evaluation.build_pool(
                     gp_songs, observation.expected_song_id, args.pool_size, negative, rng
                 )
-                row = evaluation.predict(client, observation, criteria, negative)
+                row = evaluation.predict(
+                    client,
+                    observation,
+                    criteria,
+                    negative,
+                    request_delay=args.request_delay,
+                    first_request=index == 0,
+                )
                 predictions.append(row)
                 if row.api_error:
                     break
