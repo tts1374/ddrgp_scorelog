@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Collections.ObjectModel;
 using System.IO;
 using System.Runtime.CompilerServices;
 using System.Windows.Media.Imaging;
@@ -12,7 +13,7 @@ public sealed class WindowCaptureViewModel : INotifyPropertyChanged
     private readonly WindowCaptureCoordinator coordinator;
     private WindowCandidate? detectedCandidate;
     private CaptureLifecycleSnapshot lifecycle = CaptureLifecycleSnapshot.Idle;
-    private string candidateStatus = "DDR GP未検出です。収集開始で自動検出します。";
+    private string candidateStatus = "ウィンドウを検索し、DDR GP を選択してください。";
     private BitmapImage? preview;
     private bool isDetecting;
 
@@ -34,6 +35,34 @@ public sealed class WindowCaptureViewModel : INotifyPropertyChanged
     public event PropertyChangedEventHandler? PropertyChanged;
     public event EventHandler<RawCaptureFrame>? FrameReceived;
     public event EventHandler<CaptureLifecycleSnapshot>? LifecycleChanged;
+    public ObservableCollection<WindowCandidate> Candidates { get; } = [];
+    public WindowCandidate? SelectedCandidate
+    {
+        get => detectedCandidate;
+        set => SetDetectedCandidate(value);
+    }
+
+    public async Task ScanDdrGpAsync(CancellationToken cancellationToken)
+    {
+        IsDetecting = true;
+        try
+        {
+            SelectedCandidate = null;
+            Candidates.Clear();
+            var items = await windowEnumerator.EnumerateAsync(cancellationToken);
+            foreach (var candidate in items.Where(item => NativeWindowEnumerator.IsDdrGpTarget(item.Identity)))
+            {
+                Candidates.Add(candidate);
+            }
+            CandidateStatus = Candidates.Count == 0
+                ? "DDR GP のウィンドウが見つかりません。"
+                : $"候補 {Candidates.Count} 件。収集するウィンドウを選択してください。";
+        }
+        finally
+        {
+            IsDetecting = false;
+        }
+    }
 
     public CaptureLifecycleSnapshot Lifecycle
     {
@@ -98,40 +127,6 @@ public sealed class WindowCaptureViewModel : INotifyPropertyChanged
     public string CaptureSizes =>
         $"client start={Lifecycle.StartWidth}x{Lifecycle.StartHeight} / latest frame={Lifecycle.CurrentWidth}x{Lifecycle.CurrentHeight}";
 
-    public async Task<WindowCandidate?> DetectDdrGpAsync(
-        CancellationToken cancellationToken = default)
-    {
-        IsDetecting = true;
-        try
-        {
-            var items = await windowEnumerator.EnumerateAsync(cancellationToken);
-            var candidates = items
-                .Where(item => NativeWindowEnumerator.IsDdrGpTarget(item.Identity))
-                .ToList();
-            if (candidates.Count == 0)
-            {
-                SetDetectedCandidate(null);
-                CandidateStatus = "DDR GPのウィンドウが見つかりません。ゲームを起動してから再度実行してください。";
-                return null;
-            }
-            if (candidates.Count > 1)
-            {
-                SetDetectedCandidate(null);
-                CandidateStatus = "DDR GPのウィンドウが複数あるため開始できません。";
-                return null;
-            }
-
-            var candidate = candidates[0];
-            SetDetectedCandidate(candidate);
-            CandidateStatus = $"DDR GPを検出しました（{TargetDetails(candidate)}）。";
-            return candidate;
-        }
-        finally
-        {
-            IsDetecting = false;
-        }
-    }
-
     public Task<bool> StartAsync(
         WindowCandidate candidate,
         CancellationToken cancellationToken = default) =>
@@ -146,6 +141,7 @@ public sealed class WindowCaptureViewModel : INotifyPropertyChanged
             return;
         }
         detectedCandidate = value;
+        OnPropertyChanged(nameof(SelectedCandidate));
         Preview = ToBitmap(value?.PreviewPng);
         OnPropertyChanged(nameof(TargetDisplay));
         OnPropertyChanged(nameof(ConnectionDisplay));

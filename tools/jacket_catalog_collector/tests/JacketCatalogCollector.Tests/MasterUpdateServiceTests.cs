@@ -330,7 +330,7 @@ public sealed class MasterUpdateServiceTests : IDisposable
     }
 
     private static string SummaryJson(string version) => $$"""
-        {"master_version":"{{version}}","source_hash":"hash-{{version}}","song_count":10,"chart_count":20,"grand_prix_play_available_song_count":"8","generated_at":"2026-07-19T01:00:00+00:00",
+        {"master_version":"{{version}}","source_hash":"hash-{{version}}","song_count":10,"chart_count":20,"grand_prix_play_available_song_count":"8","added_gp_song_count":2,"generated_at":"2026-07-19T01:00:00+00:00",
         "ac_history":[{"title":"AC folder song","artist":"Artist","status":"classified","flare_category":"CLASSIC","reason":"AC folder"}],
         "gp_folder_ac_history":[{"title":"GP review song","artist":"Artist","status":"unresolved","flare_category":null,"reason":"Unknown audio history"}],
         "added_song_ac_history":[{"title":"Added GP song","artist":"Artist","status":"confirmed_no_ac","flare_category":null,"reason":"Confirmed CS version"}]}

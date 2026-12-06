@@ -36,6 +36,7 @@ public sealed class JacketObservationViewModel : INotifyPropertyChanged, IAsyncD
     private readonly Dictionary<string, CatalogIngestDisposition> catalogOutcomeByObservation =
         new(StringComparer.Ordinal);
     private readonly HashSet<string> catalogSavedIdentityKeys = new(StringComparer.Ordinal);
+    public string CollectionProgressDisplay => $"今回の保存 {catalogSavedIdentityKeys.Count:N0} 件";
     private readonly HashSet<string> autoSaveAttemptedIdentityKeys = new(StringComparer.Ordinal);
     private readonly Dictionary<string, ObservationSavePreflightDisposition> savePreflightByIdentity =
         new(StringComparer.Ordinal);
@@ -1017,6 +1018,7 @@ public sealed class JacketObservationViewModel : INotifyPropertyChanged, IAsyncD
     private void MarkCatalogExisting(string identityHash)
     {
         catalogSavedIdentityKeys.Add(identityHash);
+        OnPropertyChanged(nameof(CollectionProgressDisplay));
         savePreflightByIdentity[identityHash] = ObservationSavePreflightDisposition.CatalogExisting;
         StatusTitle = "catalog保存済み";
         StatusMessage = "current catalogに同じcomposite identityがあるため、artifact/checkpointは作成しません。";
@@ -1038,6 +1040,7 @@ public sealed class JacketObservationViewModel : INotifyPropertyChanged, IAsyncD
         autoSaveCancellation = new CancellationTokenSource();
         AutoSaveEnabled = false;
         catalogSavedIdentityKeys.Clear();
+        OnPropertyChanged(nameof(CollectionProgressDisplay));
         autoSaveAttemptedIdentityKeys.Clear();
         savePreflightByIdentity.Clear();
     }

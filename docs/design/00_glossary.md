@@ -191,6 +191,10 @@ master DB inspectionは起動時・保存開始時に行う。固定pathだけ�
 - `M5c-5`: unresolved candidate projection。候補表示でcatalog writerを呼ばない。
 - `M5c-6`: title/artist OCR failure diagnostics。profile比較と失敗理由の診断。
 
+`DDR GP Master Studio` は M5c developer-only collector の WPF シェル。
+`added_gp_song_count` は M4 master DB の検査で、候補 DB の GP 対象曲集合から更新前 DB の GP 対象曲集合を引いた曲数。
+`Step 3 AI 補助レビュー` のレーン A は誤同定防止ゲートを通過した参考候補、レーン B は要目視トリアージと手動下書きを扱う。AI の評価結果は `ai-review-suggestions.v1.json` に保存する。
+
 ## 曖昧になりやすい工程名
 
 | 曖昧な呼び方 | 用語集で使う呼び方 | 読む範囲 |

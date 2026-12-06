@@ -21,19 +21,19 @@ appは実行ファイルの配置場所からrepository rootを解決し、proce
 
 ## 基本的な使い方
 
-初期表示の `ジャケット収集` タブだけで通常の収集を進められます。
+DDR GP Master Studio は Step 1「マスタ・公式更新」を開きます。左レールで工程や Library「全曲カタログ管理」へ移動できます。処理中は共通ヘッダーに状態を表示し、ほかの画面も閲覧できます。保存後に表示の再取得だけが失敗した場合は、共通ヘッダーの `状態を再取得` で再読込します。
 
 1. 起動時に固定pathの曲情報DBとジャケット情報DBをread-onlyで検証・読込する。曲情報DBがない場合は `曲情報を更新` で作成し、曲情報DBが有効でジャケット情報DBがない場合はcurrent schemaの空catalogを自動作成する。
-2. DDR GRAND PRIXを曲選択画面にし、`収集開始` を押す。押下時にtop-level windowから、process名が`ddr-konaste`でclient領域が`1280x720`のwindowを自動検出する。
-3. 候補が1件だけの場合は手動選択なしでcaptureを開始する。0件の場合は「DDR GPのウィンドウが見つかりません」、複数件の場合は理由を表示して開始しない。
+2. DDR GRAND PRIXを曲選択画面にし、Step 2「ジャケット収集」で `ウィンドウを検索` を押す。対象はプロセス名が `ddr-konaste` でクライアント領域が `1280x720` のウィンドウ。
+3. 一覧でウィンドウを選び、`収集開始` を押す。右側の未収集曲一覧は収集時の目印として使う。
 4. DDR GPで曲を移動し、`新しいジャケットを検出` と表示されたら `このジャケットを保存` を押す。session単位の自動保存を使う場合だけ、開始後に既定OFFのcheckboxを明示的に有効化する。
 5. `このジャケットは保存済み` と表示されたら、DDR GPで次の曲へ移動する。終了時は `収集を停止` を押す。開始済みのframe処理と保存処理をdrainし、同じsessionの保留を最終retryした後、current projectionでmatchingを評価し、既存M5のjacket gateまたは#53の既存auto-confirm対象だけを1 transactionで反映してからprojectionを再読込する。
 
 収集終了時の内部処理順は `保留確定 → matching評価 → auto-confirm一括transaction → projection再読込` です。画面には保存済み件数、新規登録件数、登録済み件数、反映失敗件数、保留件数を短く表示し、auto-confirmやcheckpointの内部件数は表示しません。完成済みDDR WORLD snapshotの`songs.jsonl`と32x32公式jacket画像をcurrent masterへ対応付けて公式feature masterを作り、収集したjacket特徴量へ既存のdistance threshold / ambiguity gateを適用します。他songと競合しないjacket top-1だけを`jacket_gate`として自動確定します。jacketで一意に決まらない行は、従来どおりprojectionの`exact_unique` / `alias_unique`だけを`ocr_title_artist_pair`として自動確定します。曖昧、候補なし、低confidence、評価失敗・評価不能、GP対象外などはjacket単独では自動確定せず、再読込後も未レビュー一覧に残ります。既存のauto/manual/rejected、revision、manual history、artifact、checkpointは上書きしません。同じ終了処理を再実行しても、同一根拠はno-opとして重複作成されません。
 
-6. `管理・設定` には公式ジャケット情報の更新日時、取得曲数、保存画像数、固定配置先を表示する。`公式ジャケット情報を更新` はネットワーク取得を開始する明示操作で、曲一覧をoffset 0から順次取得する。総ページ数が未確定の間は取得済みページ数だけを表示し、正常な空pageを確認した後に楽曲ページ数を確定して、続けてジャケット取得の進捗を表示する。キャンセルはrequest境界で停止し、既存の固定snapshot、master DB、catalog、reviewを変更しない。成功時だけ固定rootへ一式を公開し、master/catalog/reviewの自動確定やcatalog更新は行わない。
+Step 1 は曲情報の更新日時・収録件数・今回追加した GP 対象曲数と、公式ジャケット情報の更新日時・取得曲数・保存画像数・保存先を表示します。`公式ジャケット情報を更新` は曲一覧を offset 0 から取得し、空ページで総ページ数が確定してから画像取得の進捗を表示します。取得をキャンセルすると request 境界で停止し、成功した場合に固定の保存先へ一式を反映します。
 
-detectorの内部状態は通常画面へ表示しません。同じ画像が連続する間も未保存のstable候補は保存可能なまま維持し、保存後は次の曲へ移動する案内を表示します。自動保存は起動時・fresh session・resumeのたびにOFFへ戻り、端末設定へ保存しません。session再開とcatalog retryは開発者向けの内部経路として保持しますが、通常画面には表示しません。管理・設定の通常更新ボタンは `曲情報を更新` と `公式ジャケット情報を更新` です。
+detectorの内部状態は通常画面へ表示しません。同じ画像が連続する間も未保存のstable候補は保存可能なまま維持し、保存後は次の曲へ移動する案内を表示します。自動保存は起動時・fresh session・resumeのたびにOFFへ戻り、端末設定へ保存しません。session再開とcatalog retryは開発者向けの内部経路として保持しますが、通常画面には表示しません。
 
 ## 新曲追加の標準運用
 
@@ -43,10 +43,10 @@ detectorの内部状態は通常画面へ表示しません。同じ画像が連
 
 新曲をdevelopment runtimeで利用可能にするときは、次の順序でmaster、M5b jacket reference catalog、Debug実機確認を揃えます。
 
-1. `管理・設定` の `公式ジャケット情報を更新` を実行し、完成済みsnapshotの更新日時、取得曲数、保存画像数を確認する。
+1. Step 1 の `公式ジャケット情報を更新` を実行し、完成済みsnapshotの更新日時、取得曲数、保存画像数を確認する。
 2. `曲情報を更新` を実行し、更新後masterで対象曲のcanonical title / artistと、取得できた譜面のplay style / difficulty / levelを確認する。既存song / chart IDが維持され、取得できない譜面を補完していないことも確認する。
 3. DDR GRAND PRIXの曲選択画面で対象曲を順に表示し、`ジャケット収集` から各jacketを保存する。収集終了後、未確定行は `未レビュー` で対象曲を明示選択して一括反映する。
-4. `収集状況` で対象曲が `収集済み` になり、current extractorの `auto_confirmed` または `manual_confirmed` referenceを持つことを確認する。
+4. Library で対象曲が `収集済み` になり、current extractorの `auto_confirmed` または `manual_confirmed` referenceを持つことを確認する。
 5. 現行runtime catalogにだけ残っているM7 result-text featureをcollector sourceへ取り込む。この操作はfeatureだけを履歴値のまま冪等追加し、reference、review履歴、catalog metadataは変更しない。
 
 ```powershell
@@ -91,9 +91,8 @@ python -X utf8 -m tools.vision_poc.near_jacket_inventory `
 通常画面の見た目・配置・見出し・ボタン文言は [`jacket-catalog-collector-mock.html`](../../docs/wireframe/jacket-catalog-collector-mock.html) を正とします。レビュー画面の固有UIは #56 以降の契約を維持します。
 
 - ヘッダーは `曲情報: <更新日時> 更新` と `ジャケット情報: v<version>` を表示する。更新日時はmaster metadataの`generated_at`であり、DBファイルのmtimeではない。
-- ヘッダーには `公式ジャケット: <更新日>` を追加し、管理・設定には公式snapshotの更新日時、取得曲数、保存画像数、固定配置先を表示する。未作成時は未作成として表示し、snapshot ID、source URL、hash、内部診断は通常画面へ出さない。
-- 管理・設定の `公式ジャケット情報を更新` は明示的なネットワーク操作で、`曲情報を更新` と同じ更新領域に配置する。取得中は曲一覧のページ進捗を表示し、総ページ数が未確定の間は推測値を表示しない。正常な空pageを確認してから、HTML解析後にジャケットの `取得済み曲数 / 総曲数` を表示し、キャンセルボタンを提供する。
-- 収集状況は `収集済み`、`レビュー待ち`、`未収集`、`曲未特定`、`曲情報外`を日本語で表示し、状態だけをfilterできる。曲を選ぶと登録済みreferenceの画像、状態、登録経路、登録日時を確認できる。理由の内部値、hash、identity、revisionは通常画面へ出さない。
+- Step 1 は公式snapshotの更新日時、取得曲数、保存画像数、固定配置先を表示する。未作成時は未作成として表示し、snapshot ID、source URL、hash、内部診断は通常画面へ出さない。
+- Library は `収集済み`、`レビュー待ち`、`未収集`、`曲未特定`、`曲情報外` を表示する。収集状態で絞り込み、曲名・別名・アーティスト・曲 ID で検索できる。曲を選ぶと登録済みreferenceの画像、状態、登録経路、登録日時を確認できる。
 - 一覧は `状態 / 曲名 / アーティスト / 登録ジャケット数 / 理由 / song ID` とし、`reference_count`を登録ジャケット数として表示する。
 - 状態・理由に未定義値があれば処理を止めず `不明: <内部値>` と表示する。詳細な診断はlocal logで確認する。
 - 曲名・アーティストのOCR文字列は現行collectorの取得契約にないため、通常収集画面では未取得として表示する。OCR表示は別Issueの対象とする。
@@ -187,7 +186,7 @@ python -m tools.vision_poc.jacket_catalog_review_projection `
 
 XLSXは`Manual Review`（`observation_id`、埋め込み`title_roi` / `artist_roi`、`status`、`truth_song_id`、`notes`）、`Master Songs`（current Master全曲）、`Metadata`（XLSX schema/export ID/catalog version/master version/export日時/対象件数）の3 sheetです。編集対象は`status`、`truth_song_id`、`notes`だけで、`status`は`unreviewed` / `confirmed` / `rejected` / `hold`の選択式です。既存XLSXは、WPFの標準保存ダイアログで確認した場合に上書きされます。
 
-WPFの`未レビュー`画面では、`XLSXをエクスポート`を`一括反映`の左側から実行できます。起動時のmaster/catalog読込中と各XLSX処理中は、3つのXLSX操作を無効化し、ヘッダーへ処理名・状態を表示します。通常操作としてprojectionを更新するボタンは置かず、必要な再読込は反映・更新処理の完了時に行います。保存先は標準保存ダイアログで任意に選べます。既定の表示先は`data/jacket_catalog_collector`です。
+Step 3 の `XLSXをエクスポート` から、標準保存ダイアログで保存先を選べます。既定の表示先は `data/jacket_catalog_collector` です。起動時の読込や他の処理と重なる場合、XLSX と DB 反映のボタンは無効になります。
 
 ### Manual review XLSX import
 
@@ -211,9 +210,23 @@ python -m tools.vision_poc.jacket_catalog_review_projection `
 
 `unresolved` observationは `data/jacket_catalog_collector` のmanifest/source/crop/checkpointとcatalog rowのidentity/version/hashを照合してから、既存 `tesseract-autocontrast-v1` とM4 title-primary/artist tie-breakerへread-onlyで通します。`exact_unique`、`alias_unique`、`ambiguous`、`no_candidate`、`low_confidence`、`evaluation_failed`、`evaluation_unavailable`、`not_eligible`を丸めず表示し、候補filterと安定sortを提供します。候補表示はcatalog writerを呼びません。
 
-### 収集状況の登録ジャケット詳細と削除
+### Step 3 の AI 候補下書き補助
 
-`収集状況`で曲を選ぶと、その曲へ現在割り当てられている登録referenceの画像、状態、登録経路、登録日時を確認できます。登録内容画像のサムネイルをクリックすると、元画像を拡大表示して確認できます。referenceを選択して`登録ジャケットを削除`を実行すると、revision、保存状態、song IDをpreconditionとしてcurrent catalogのreference・候補・review historyを1 transactionで削除します。競合や古い表示からの削除は拒否します。
+`AI 候補を取得` を押すと、検証済みの未レビュー観測から、song-select の曲名・アーティスト ROI とジャケット crop、候補の ID・正式曲名・アーティストを Gemini Decisions API に送信します。AI 評価には Python の `decisions` extra と、起動プロセスの `GEMINI_API_KEY` が必要です。環境変数が空の場合も、手動レビューと XLSX を使えます。
+
+`GEMINI_API_KEY` を設定済みの PowerShell から、AI 評価用の依存を含めて起動します。
+
+```powershell
+uv run --extra vision --extra decisions dotnet run --project tools/jacket_catalog_collector/src/JacketCatalogCollector/JacketCatalogCollector.csproj
+```
+
+誤同定防止ゲートを通過した候補はレーン A に表示します。反映する行だけ選択し、確認画面の観測 ID と曲名を確認してから反映します。レーン B では ROI と上位候補を確認し、手動検索または却下で下書きを編集できます。`手動下書きを一括反映` で DB に反映します。XLSX のインポートは下書きへの取込みです。
+
+参考候補の保存先は `data/jacket_catalog_collector/ai-review-suggestions.v1.json` です。現行 projection v6 の入力世代と観測の revision を照合し、手動・XLSX 下書きのある行はレーン B に表示します。補助 JSON としきい値の詳細は [AI 候補下書き補助の仕様](../../docs/wireframe/collector-release-workflow-spec.md#ai-候補下書き補助子-3) を参照してください。
+
+### Library の登録ジャケット詳細と削除
+
+Library で曲を選ぶと、その曲へ現在割り当てられている登録referenceの画像、状態、登録経路、登録日時を確認できます。登録内容画像のサムネイルをクリックすると、元画像を拡大表示して確認できます。対象曲と登録を確認して `登録ジャケットを削除` を確定すると、revision、保存状態、song IDをpreconditionとしてcurrent catalogのreference・候補・review historyを1 transactionで削除します。競合や古い表示からの削除は拒否します。
 
 削除対象はcatalog内の登録情報だけです。元画像、観測artifact、checkpointは削除せず、正式個人スコアDBも変更しません。CLIでの同じ操作は次の形式です。
 

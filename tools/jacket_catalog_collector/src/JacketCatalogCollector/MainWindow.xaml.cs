@@ -16,7 +16,6 @@ public partial class MainWindow : Window
     private readonly ProjectionService candidateProjectionService;
     private readonly string repositoryRoot;
     private readonly string evidenceRoot;
-    private bool titleArtistEvaluationBusy;
     private CancellationTokenSource? operationCancellation;
     private bool captureShutdownComplete;
     private bool startupInitializationStarted;
@@ -78,7 +77,8 @@ public partial class MainWindow : Window
             officialJacketSnapshotService: new PythonOfficialJacketSnapshotService(
                 runner,
                 repositoryRoot,
-                databasePaths.DdrWorldSnapshotRootPath));
+                databasePaths.DdrWorldSnapshotRootPath),
+            aiReviewSuggestions: new AiReviewSuggestions(evidenceRoot, repositoryRoot, runner));
         captureObservationController = new CaptureObservationController(
             viewModel.StartObservationSessionAsync,
             viewModel.ResumeObservationSessionAsync,
@@ -86,8 +86,7 @@ public partial class MainWindow : Window
             windowCapture.StartAsync,
             windowCapture.StopAsync,
             () => windowCapture.Lifecycle.State,
-            viewModel.FinalizeObservationSessionAsync,
-            windowCapture.DetectDdrGpAsync);
+            viewModel.FinalizeObservationSessionAsync);
         titleArtistEvaluationService = new TitleArtistEvaluationService(runner, repositoryRoot);
         DataContext = viewModel;
     }
@@ -117,16 +116,15 @@ public partial class MainWindow : Window
 
     private async void StartCapture_Click(object sender, RoutedEventArgs e)
     {
-        if (!viewModel.CanStartCollection)
+        if (!CanStartOperation() || !viewModel.CanStartSelectedCollection
+            || viewModel.WindowCapture?.SelectedCandidate is not { } candidate)
         {
             return;
         }
+        viewModel.SetCollectionStarting(true);
         try
         {
-            if (!await captureObservationController.StartAsync())
-            {
-                return;
-            }
+            await captureObservationController.StartAsync(candidate);
         }
         catch (OperationCanceledException)
         {
@@ -136,6 +134,30 @@ public partial class MainWindow : Window
         {
             MessageBox.Show(this, exception.Message, "capture開始失敗");
         }
+        finally
+        {
+            viewModel.SetCollectionStarting(false);
+        }
+    }
+
+    private async void ScanCapture_Click(object sender, RoutedEventArgs e)
+    {
+        if (viewModel.WindowCapture is { } capture)
+        {
+            await RunOperationAsync(async token =>
+            {
+                viewModel.BeginDiagnostics("DDR GP のウィンドウを検索中");
+                try
+                {
+                    await capture.ScanDdrGpAsync(token);
+                    viewModel.EndDiagnostics("ウィンドウ検索完了", capture.CandidateStatus);
+                }
+                catch (Exception exception)
+                {
+                    viewModel.EndDiagnostics("ウィンドウ検索中断", exception.Message);
+                }
+            });
+        }
     }
 
     private async void StopCapture_Click(object sender, RoutedEventArgs e)
@@ -144,6 +166,7 @@ public partial class MainWindow : Window
         {
             return;
         }
+        viewModel.SetCollectionStopping(true);
         try
         {
             await captureObservationController.StopAsync();
@@ -152,13 +175,23 @@ public partial class MainWindow : Window
         {
             MessageBox.Show(this, exception.Message, "capture停止失敗");
         }
+        finally
+        {
+            viewModel.SetCollectionStopping(false);
+        }
     }
 
     private async void ResumeCapture_Click(object sender, RoutedEventArgs e)
     {
+        if (!CanStartOperation() || !viewModel.CanStartSelectedCollection
+            || viewModel.WindowCapture?.SelectedCandidate is not { } candidate)
+        {
+            return;
+        }
+        viewModel.SetCollectionStarting(true);
         try
         {
-            if (!await captureObservationController.ResumeAsync())
+            if (!await captureObservationController.ResumeAsync(candidate))
             {
                 return;
             }
@@ -171,11 +204,15 @@ public partial class MainWindow : Window
         {
             MessageBox.Show(this, exception.Message, "session再開失敗");
         }
+        finally
+        {
+            viewModel.SetCollectionStarting(false);
+        }
     }
 
     private async void AdoptObservation_Click(object sender, RoutedEventArgs e)
     {
-        if (viewModel.Observation is null || !viewModel.Observation.CanAdopt)
+        if (!viewModel.CanSaveCapturedObservation || viewModel.Observation is null)
         {
             return;
         }
@@ -191,7 +228,7 @@ public partial class MainWindow : Window
 
     private async void RetryCatalog_Click(object sender, RoutedEventArgs e)
     {
-        if (viewModel.Observation is null)
+        if (!CanStartOperation() || viewModel.Observation is null)
         {
             return;
         }
@@ -207,7 +244,7 @@ public partial class MainWindow : Window
 
     private async void EvaluateTitleArtist_Click(object sender, RoutedEventArgs e)
     {
-        if (titleArtistEvaluationBusy || !CanStartOperation())
+        if (!CanStartOperation())
         {
             return;
         }
@@ -228,7 +265,7 @@ public partial class MainWindow : Window
             return;
         }
         var output = Path.Combine(evidenceRoot, "title-artist-evaluation");
-        titleArtistEvaluationBusy = true;
+        viewModel.BeginDiagnostics("title/artist 評価中");
         try
         {
             operationCancellation = new CancellationTokenSource();
@@ -265,7 +302,7 @@ public partial class MainWindow : Window
         {
             operationCancellation?.Dispose();
             operationCancellation = null;
-            titleArtistEvaluationBusy = false;
+            viewModel.EndDiagnostics("title/artist 評価終了", "");
         }
     }
 
@@ -386,7 +423,8 @@ public partial class MainWindow : Window
         }
         var answer = MessageBox.Show(
             this,
-            "登録ジャケットをcatalogから削除しますか？\n元画像・観測artifactは削除しません。",
+            $"{viewModel.SelectedCollectionSongDisplay}\n{viewModel.SelectedCollectionReferenceDisplay}\n\n"
+            + "この登録ジャケットをcatalogから削除しますか？\n元画像と観測artifactは保持します。",
             "登録ジャケット削除確認",
             MessageBoxButton.YesNo,
             MessageBoxImage.Warning);
@@ -489,6 +527,7 @@ public partial class MainWindow : Window
             return;
         }
         var output = Path.Combine(evidenceRoot, "unresolved-candidate-evaluation");
+        viewModel.BeginDiagnostics("候補レポート生成中");
         try
         {
             operationCancellation = new CancellationTokenSource();
@@ -507,6 +546,7 @@ public partial class MainWindow : Window
         {
             operationCancellation?.Dispose();
             operationCancellation = null;
+            viewModel.EndDiagnostics("候補レポート生成終了", "");
         }
     }
 
@@ -625,9 +665,94 @@ public partial class MainWindow : Window
         await RunOperationAsync(token => viewModel.ApplyDraftsAsync(token));
     }
 
-    private async Task RunOperationAsync(Func<CancellationToken, Task> operation)
+    private async void EvaluateAiReview_Click(object sender, RoutedEventArgs e) =>
+        await RunOperationAsync(viewModel.EvaluateAiReviewAsync);
+
+    private async void ApplyAiGate_Click(object sender, RoutedEventArgs e)
     {
-        if (!CanStartOperation())
+        if (!CanStartOperation() || !viewModel.CanUseManualReviewActions)
+        {
+            return;
+        }
+        var selected = viewModel.AiGateRows.Where(row => row.IsSelected && row.Song is not null).ToArray();
+        if (selected.Length == 0)
+        {
+            return;
+        }
+        var list = new TextBox
+        {
+            Text = string.Join("\n", selected.Select(row =>
+                $"{row.Draft.ObservationId}  →  {row.Song.Title} / {row.Song.Artist} ({row.Song.SongId})")),
+            IsReadOnly = true,
+            TextWrapping = TextWrapping.Wrap,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+        };
+        var panel = new DockPanel { Margin = new Thickness(16) };
+        var actions = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            HorizontalAlignment = HorizontalAlignment.Right,
+        };
+        DockPanel.SetDock(actions, Dock.Bottom);
+        panel.Children.Add(actions);
+        panel.Children.Add(list);
+        var dialog = new Window
+        {
+            Owner = this,
+            Title = $"確認 · レーン A の {selected.Length} 件を反映",
+            Width = 660,
+            Height = 400,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            Content = panel,
+            ShowInTaskbar = false,
+        };
+        var cancel = new Button { Content = "キャンセル", IsCancel = true };
+        var confirm = new Button { Content = "一括反映" };
+        confirm.Click += (_, _) => dialog.DialogResult = true;
+        actions.Children.Add(cancel);
+        actions.Children.Add(confirm);
+        dialog.Loaded += (_, _) => cancel.Focus();
+        var focused = System.Windows.Input.Keyboard.FocusedElement;
+        if (dialog.ShowDialog() == true)
+        {
+            await RunOperationAsync(token => viewModel.ApplyAiGateRowsAsync(selected, token));
+        }
+        if (focused is not null)
+        {
+            System.Windows.Input.Keyboard.Focus(focused);
+        }
+    }
+
+    private void ChooseAiCandidate_Click(object sender, RoutedEventArgs e)
+    {
+        if (CanStartOperation()
+            && sender is FrameworkElement { DataContext: AiReviewCandidate candidate }
+            && viewModel.SelectedManualReviewRow is { } draft && draft.AiCandidates.Contains(candidate))
+        {
+            draft.TruthSongId = candidate.Song.SongId;
+        }
+    }
+
+    private void DraftReject_Click(object sender, RoutedEventArgs e)
+    {
+        if (CanStartOperation() && viewModel.SelectedManualReviewRow is { } draft)
+        {
+            draft.Status = "rejected";
+        }
+    }
+
+    private async void ReloadProjection_Click(object sender, RoutedEventArgs e)
+    {
+        if (!viewModel.CanReloadAfterWrite || operationCancellation is not null)
+        {
+            return;
+        }
+        await RunOperationAsync(viewModel.LoadProjectionAsync, allowStale: true);
+    }
+
+    private async Task RunOperationAsync(Func<CancellationToken, Task> operation, bool allowStale = false)
+    {
+        if (allowStale ? !viewModel.CanReloadAfterWrite : !CanStartOperation())
         {
             return;
         }
@@ -651,5 +776,5 @@ public partial class MainWindow : Window
         !isBusy && !operationActive;
 
     private bool CanStartOperation() =>
-        CanStartOperation(viewModel.IsBusy, operationCancellation is not null);
+        CanStartOperation(!viewModel.CanChangeCollectorData, operationCancellation is not null);
 }

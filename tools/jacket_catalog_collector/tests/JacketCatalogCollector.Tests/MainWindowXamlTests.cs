@@ -11,7 +11,7 @@ namespace JacketCatalogCollector.Tests;
 public sealed class MainWindowXamlTests
 {
     [Theory]
-    [InlineData("確定曲", false)]
+    [InlineData("検索結果から曲を選択", false)]
     [InlineData("予定song", true)]
     public void ReviewSongSelectionUpdatesDraftBeforeBindingGroupCommit(
         string columnHeader, bool reviewed)
@@ -35,20 +35,30 @@ public sealed class MainWindowXamlTests
                 object row = reviewed
                     ? new ReviewedManualReviewRow(reference, draft, songs)
                     : new ManualReviewDraftRow(reference, draft, songs);
-                var column = Assert.Single(LoadMainWindow().Descendants(), element =>
-                    element.Name.LocalName == "DataGridTemplateColumn"
-                    && element.Attribute("Header")?.Value == columnHeader);
-                var templateXml = Assert.Single(column.Descendants(), element =>
-                    element.Name.LocalName == "DataTemplate"
-                    && element.Parent?.Name.LocalName == "DataGridTemplateColumn.CellTemplate");
-                var template = (DataTemplate)XamlReader.Parse(templateXml.ToString());
-                var content = (StackPanel)template.LoadContent();
+                XElement comboXml;
+                if (reviewed)
+                {
+                    var column = Assert.Single(LoadMainWindow().Descendants(), element =>
+                        element.Name.LocalName == "DataGridTemplateColumn"
+                        && element.Attribute("Header")?.Value == columnHeader);
+                    comboXml = Assert.Single(column.Descendants(), element => element.Name.LocalName == "ComboBox");
+                }
+                else
+                {
+                    comboXml = Assert.Single(LoadMainWindow().Descendants(), element =>
+                        element.Name.LocalName == "ComboBox"
+                        && element.Attribute("AutomationProperties.Name")?.Value == columnHeader);
+                }
+                foreach (var resource in comboXml.Descendants().Attributes("Foreground").ToList())
+                {
+                    resource.Remove();
+                }
+                var combo = (ComboBox)XamlReader.Parse(comboXml.ToString());
                 var panel = new StackPanel { DataContext = row, BindingGroup = new BindingGroup() };
-                panel.Children.Add(content);
+                panel.Children.Add(combo);
                 panel.Measure(new Size(600, 300));
                 panel.Arrange(new Rect(0, 0, 600, 300));
                 panel.UpdateLayout();
-                var combo = Assert.Single(content.Children.OfType<ComboBox>());
 
                 combo.SelectedItem = projection.Songs[0];
 
@@ -142,7 +152,7 @@ public sealed class MainWindowXamlTests
     }
 
     [Fact]
-    public void CollectionWorkflowIsThePrimaryUserFacingScreen()
+    public void StudioOpensOnStepOneAndCollectionRequiresExplicitSelection()
     {
         var document = LoadMainWindow();
         var tabs = document
@@ -156,16 +166,28 @@ public sealed class MainWindowXamlTests
             .Select(element => element.Attribute("Content")?.Value)
             .ToList();
 
-        Assert.Equal("ジャケット収集", tabs.First());
+        Assert.Equal("Step 1  マスタ・公式更新", tabs.First());
+        Assert.Contains("Step 2  ジャケット収集", tabs);
+        Assert.Contains("Step 3  AI 補助レビュー", tabs);
+        Assert.Contains("Step 4  近似 M7 収集", tabs);
+        Assert.Contains("Step 5  リリース検証", tabs);
+        Assert.Contains("Library  全曲カタログ管理", tabs);
+        Assert.True(int.Parse(document.Root!.Attribute("MinWidth")!.Value) <= 1024);
+        Assert.Contains(document.Descendants(), element => element.Attribute("Source")?.Value == "StudioTheme.xaml");
+        var outer = Assert.Single(document.Root.Elements(), element => element.Name.LocalName == "TabControl");
+        Assert.Equal("0", outer.Attribute("SelectedIndex")?.Value);
+        Assert.Equal("Left", outer.Attribute("TabStripPlacement")?.Value);
         Assert.Contains("このジャケットを保存", buttonLabels);
         Assert.Contains("収集開始", buttonLabels);
         Assert.Contains("収集を停止", buttonLabels);
         Assert.DoesNotContain("収集を終了", buttonLabels);
-        Assert.DoesNotContain("ウィンドウを再検索", buttonLabels);
-        Assert.DoesNotContain(
-            document.Descendants().SelectMany(element => element.Attributes()),
-            attribute => attribute.Value.Contains("WindowCapture.Candidates", StringComparison.Ordinal)
-                || attribute.Value.Contains("WindowCapture.SelectedCandidate", StringComparison.Ordinal));
+        Assert.Contains("ウィンドウを検索", buttonLabels);
+        Assert.Contains(document.Descendants(), element =>
+            element.Attribute("ItemsSource")?.Value == "{Binding WindowCapture.Candidates}"
+            && element.Attribute("SelectedItem")?.Value == "{Binding WindowCapture.SelectedCandidate, Mode=TwoWay}");
+        Assert.Contains(document.Descendants(), element =>
+            element.Attribute("Content")?.Value == "収集開始"
+            && element.Attribute("IsEnabled")?.Value == "{Binding CanStartSelectedCollection}");
         Assert.Contains(
             document.Descendants().Where(element => element.Name.LocalName == "TextBlock"),
             element => element.Attribute("Text")?.Value == "{Binding WindowCapture.TargetDisplay}");
@@ -182,8 +204,8 @@ public sealed class MainWindowXamlTests
                 == "{Binding CollectionEndResultDisplay, Mode=OneWay}");
         Assert.Contains(
             document.Descendants().Where(element => element.Name.LocalName == "CheckBox"),
-            element => element.Attribute("Content")?.Value
-                    == "保存前照合済み候補を自動保存 (既定OFF)"
+            element => element.Descendants().Any(child => child.Attribute("Text")?.Value
+                    == "保存前照合済み候補を自動保存 (既定OFF)")
                 && element.Attribute("IsChecked")?.Value
                     == "{Binding Observation.AutoSaveEnabled, Mode=TwoWay}");
         var normalLayoutValues = document
@@ -197,7 +219,6 @@ public sealed class MainWindowXamlTests
         Assert.DoesNotContain(normalLayoutValues, value => value.Contains("ResumeSessionId", StringComparison.Ordinal));
         Assert.DoesNotContain(normalLayoutValues, value => value.Contains("MasterSourceHash", StringComparison.Ordinal));
         Assert.DoesNotContain(normalLayoutValues, value => value.Contains("CatalogIdentity", StringComparison.Ordinal));
-        Assert.Contains("管理・設定", tabs);
     }
 
     [Fact]
@@ -233,7 +254,7 @@ public sealed class MainWindowXamlTests
 
         var adminTab = Assert.Single(
             document.Descendants().Where(element => element.Name.LocalName == "TabItem"),
-            element => element.Attribute("Header")?.Value == "管理・設定");
+            element => element.Attribute("Header")?.Value == "Step 1  マスタ・公式更新");
         var adminButtons = adminTab.Descendants()
             .Where(element => element.Name.LocalName == "Button")
             .Select(element => element.Attribute("Content")?.Value)
@@ -308,10 +329,9 @@ public sealed class MainWindowXamlTests
         Assert.DoesNotContain("master/catalogを選択", buttons);
         Assert.Contains(buttons, label => label?.Contains("曲情報を更新", StringComparison.Ordinal) == true);
         Assert.Contains("CollectorDatabasePaths.Resolve()", code, StringComparison.Ordinal);
-        Assert.Contains("DetectDdrGpAsync", code, StringComparison.Ordinal);
-        Assert.Contains("captureObservationController.StartAsync()", code, StringComparison.Ordinal);
-        Assert.Contains("captureObservationController.ResumeAsync()", code, StringComparison.Ordinal);
-        Assert.DoesNotContain("SelectedCandidate", code, StringComparison.Ordinal);
+        Assert.Contains("ScanDdrGpAsync", code, StringComparison.Ordinal);
+        Assert.Contains("captureObservationController.StartAsync(candidate)", code, StringComparison.Ordinal);
+        Assert.Contains("captureObservationController.ResumeAsync(candidate)", code, StringComparison.Ordinal);
         Assert.DoesNotContain("Directory.GetCurrentDirectory()", code, StringComparison.Ordinal);
         Assert.DoesNotContain("database-paths.v1.json", code, StringComparison.Ordinal);
     }
@@ -371,26 +391,20 @@ public sealed class MainWindowXamlTests
             .Where(element => element.Name.LocalName is "DataGridTextColumn" or "DataGridTemplateColumn")
             .Select(element => element.Attribute("Header")?.Value)
             .ToList();
-        var runTexts = document
-            .Descendants()
-            .Where(element => element.Name.LocalName == "Run")
-            .Select(element => element.Attribute("Text")?.Value)
-            .Where(value => value is not null)
-            .Cast<string>()
-            .ToList();
-        var manualReviewGrid = Assert.Single(
-            document.Descendants().Where(element => element.Name.LocalName == "DataGrid"),
-            element => element.Attribute("ItemsSource")?.Value == "{Binding ManualReviewRows}");
-
-        Assert.Contains("レビュー", tabs);
+        Assert.Contains("Step 3  AI 補助レビュー", tabs);
         Assert.Contains("未レビュー", tabs);
         Assert.Contains("レビュー済み", tabs);
         Assert.Contains(
             document.Descendants().Where(element => element.Name.LocalName == "TabItem"),
             element => element.Attribute("Header")?.Value == "レビュー済み"
                 && element.Attribute("IsEnabled") is null);
-        Assert.Contains(bindings, value => value.Contains(
-            "ManualReviewRows", StringComparison.Ordinal));
+        Assert.Contains("{Binding AiGateRows}", bindings);
+        Assert.Contains("{Binding AiTriageRows}", bindings);
+        Assert.Contains("{Binding CanEvaluateAiReview}", bindings);
+        Assert.Contains("{Binding AiKeyNotice}", bindings);
+        Assert.Contains("{Binding CanApplyAiGateRows}", bindings);
+        Assert.Contains("{Binding SelectedManualReviewRow.AiCandidates}", bindings);
+        Assert.Contains("AI 候補を取得", buttons);
         Assert.Contains(bindings, value => value.Contains(
             "ManualReviewUnreviewedCount", StringComparison.Ordinal));
         Assert.Contains(bindings, value => value.Contains(
@@ -431,10 +445,11 @@ public sealed class MainWindowXamlTests
             "ProcessedAt", StringComparison.Ordinal));
         Assert.Contains("XLSXをエクスポート", buttons);
         Assert.Contains("XLSXをインポート", buttons);
-        Assert.Contains("一括反映", buttons);
+        Assert.Contains("手動下書きを一括反映", buttons);
+        Assert.Contains("チェックした候補を一括反映", buttons);
         Assert.True(
             buttons.IndexOf("XLSXをエクスポート") < buttons.IndexOf("XLSXをインポート")
-                && buttons.IndexOf("XLSXをインポート") < buttons.IndexOf("一括反映"));
+                && buttons.IndexOf("XLSXをインポート") < buttons.IndexOf("手動下書きを一括反映"));
         Assert.DoesNotContain("↻", buttons);
         Assert.DoesNotContain("RefreshCandidates_Click", File.ReadAllText(GetMainWindowCodePath()));
         var code = File.ReadAllText(GetMainWindowCodePath());
@@ -445,25 +460,9 @@ public sealed class MainWindowXamlTests
         Assert.Contains("OverwritePrompt = true", code, StringComparison.Ordinal);
         Assert.DoesNotContain("IsUnderDataDirectory", code, StringComparison.Ordinal);
         Assert.DoesNotContain("未保存の下書きを保存", buttons);
-        Assert.Contains("確定  ", runTexts);
-        Assert.Contains("却下  ", runTexts);
-        Assert.DoesNotContain("確定予定  ", runTexts);
-        Assert.DoesNotContain("却下予定  ", runTexts);
-        Assert.DoesNotContain(bindings, value => value.Contains(
-            "ManualReviewSummary", StringComparison.Ordinal));
-        Assert.Contains(headers, header => header?.StartsWith(
-            "タイトルROI", StringComparison.Ordinal) == true);
-        Assert.Contains(headers, header => header?.StartsWith(
-            "アーティストROI", StringComparison.Ordinal) == true);
-        Assert.Contains("状態", headers);
-        Assert.Contains("確定曲", headers);
+        Assert.Contains("反映する曲", headers);
         Assert.Contains("メモ", headers);
-        Assert.Contains(bindings, value => value.Contains(
-            "ObservationIdShort", StringComparison.Ordinal));
-        Assert.Contains(bindings, value => value.Contains(
-            "ObservationIdShort, Mode=OneWay", StringComparison.Ordinal));
-        Assert.Equal("False", manualReviewGrid.Attribute("IsReadOnly")?.Value);
-        Assert.Equal("96", manualReviewGrid.Attribute("RowHeight")?.Value);
+        Assert.Contains(bindings, value => value.Contains("ObservationIdShort", StringComparison.Ordinal));
         Assert.DoesNotContain("確定", buttons);
         Assert.DoesNotContain("再割当", buttons);
         Assert.DoesNotContain("却下", buttons);

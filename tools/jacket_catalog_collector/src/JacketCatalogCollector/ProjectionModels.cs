@@ -147,6 +147,9 @@ public sealed class ReviewReference
     public required CandidateEvaluation CandidateEvaluation { get; init; }
 
     [JsonIgnore]
+    public string ReviewStatusDisplay => CollectionDisplayLabels.Status(ReviewStatus);
+
+    [JsonIgnore]
     public string CandidateDisplay => string.Join(
         "; ",
         Candidates.Select(candidate => $"{candidate.Title ?? candidate.SongId} ({candidate.Reason})"));

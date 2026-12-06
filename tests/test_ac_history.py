@@ -297,6 +297,9 @@ def test_normal_update_addition_report_inspection_and_shared_output(tmp_path, mo
     assert added["New AC"]["flare_category"] == "GOLD"
     assert added["New exclusive"]["status"] == "confirmed_no_ac"
     with sqlite3.connect(output) as c, sqlite3.connect(prior) as p:
+        gp_query = "SELECT song_id FROM songs WHERE grand_prix_play_available = 1"
+        added_gp = set(c.execute(gp_query)) - set(p.execute(gp_query))
+        assert added_gp and report["added_gp_song_count"] == len(added_gp)
         assert (
             c.execute("select chart_id from charts order by chart_id").fetchall()
             == p.execute("select chart_id from charts order by chart_id").fetchall()
