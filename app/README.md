@@ -8,7 +8,7 @@
 - .NET 10 SDK
 - Release packageに含まれるapp-owned runtime資材（`RuntimeAssets/`）
 - 正式個人スコアDB version 3（例: `ddrgp-scores.sqlite`）
-- 別のmaster DB生成workflowで作られたM4 master DB
+- ローカルCLIまたはJacket Catalog Collectorで生成・検査したM4 master DB
 - current schema version 1のM5b jacket reference catalog（`jacket-catalog.sqlite`）
 
 ローカルDBはGit管理しません。developmentでは`databases/`、productionでは`%LOCALAPPDATA%\DDRGpScoreViewer\data\`配下のIssue固定pathへ配置してください。DBのファイル選択はアプリから行いません。
@@ -267,7 +267,7 @@ dotnet run --project app\src\DDRGpScoreViewer\DDRGpScoreViewer.csproj --configur
 
 VeloPack 1.2.0をrepository-local .NET toolとして固定しています。packageはunsignedのWindows x64 self-contained buildで、`packId=com.tts1374.ddrgp_scorelog`、表示名`GP Score Log`、作者／会社`2ten.`、Start Menu shortcutのみを持つper-user installerです。添付原稿を元にした`Assets\GPScoreLog.ico`を実行ファイル、WPF window、task tray、Start Menu shortcutへ共通使用します。管理者権限、Desktop shortcut、code signing、任意version選択、複数channel、background service、telemetryは使用しません。通常のinstaller完了時はアプリが起動します。
 
-1. `databases/ddrgp-master.sqlite`と未bindingを許容するcollector source `databases/jacket-catalog.sqlite`を用意する。`-ValidateInputsOnly`は両入力をread-only検証し、既存DBやrelease出力を変更しない。本buildはcollector sourceを変更せず、`data/release-build/<version>/publish/ReferenceData/jacket-catalog.sqlite`へcurrent master binding済みcatalogを新規生成してから、master versionとschemaを再検証する。
+1. ローカルCLIまたはJacket Catalog Collectorで生成・検査したM4 master DBを `databases/ddrgp-master.sqlite` に用意し、未bindingを許容するcollector source `databases/jacket-catalog.sqlite` と揃える。[マスタDB生成・検査手順](../master/README.md#usage)を参照。`-ValidateInputsOnly`は両入力をread-only検証し、既存DBやrelease出力を変更しない。本buildはcollector sourceを変更せず、`data/release-build/<version>/publish/ReferenceData/jacket-catalog.sqlite`へcurrent master binding済みcatalogを新規生成してから、master versionとschemaを再検証する。
 2. repository rootで次を実行する。
 
    ```powershell
@@ -278,7 +278,7 @@ VeloPack 1.2.0をrepository-local .NET toolとして固定しています。pack
 3. `data/releases/0.1.0/`の`com.tts1374.ddrgp_scorelog-win-Setup.exe`、full package、`RELEASES`、`assets.win.json`、`releases.win.json`を確認する。`data/release-build/0.1.0/publish/ReferenceData/`には2つのDBと`reference-set.json`が別fileのまま入る。
 4. tagとGitHub Releaseを同じversion（例: `v0.1.0`）で作り、少なくともSetup、full package、`RELEASES`、2つのrelease JSONを添付する。署名していないこととこのREADMEの既知制限をRelease notesへ記載する。
 
-5. 同じGitHub Releaseへ、`data/release-build/0.1.0/publish/ReferenceData/`から次の3 assetを名前を変えずに添付する。
+5. 同じGitHub Releaseへ、`data/release-build/0.1.0/publish/ReferenceData/`から検証済みの次の3 assetを名前を変えずに添付する。
 
    | asset | 内容 |
    | --- | --- |

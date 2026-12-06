@@ -105,7 +105,7 @@ npx wrangler deploy --config dist/ddrgp_scorelog/wrangler.json
    npm run deploy
    ```
 
-main更新時の`deploy-web.yml`も`.github/web-master.json`を使用し、上記の適用順を実行する。公式・Wikiの楽曲情報取得や最新master生成を行わず、外部一覧の新曲は取り込まない。Release tag、manifest・DBのchecksumとversionはrepository上でreviewする。[固定対象の更新手順](../../master/README.md#本番webの固定入力)では、M5b jacket reference catalogとの整合・収集・代表RESULT確認の完了後にpinを更新する。`build-master-db.yml`の成功だけでは切り替えない。
+main更新時の`deploy-web.yml`も`.github/web-master.json`で固定した検証済みGitHub ReleaseのmanifestとM4 master DBを取得・検査し、上記の適用順を実行する。M4 master DBはローカルCLIまたはJacket Catalog Collectorで生成する。M5b jacket reference catalogとの整合・収集・代表RESULT確認を完了し、同じReleaseに3資産を揃えた後、pinの更新PRでRelease tag、manifest・DBのchecksumとversionをreviewする。[固定対象の更新手順](../../master/README.md#本番webの固定入力)を参照。
 
 `CREDENTIAL_PEPPER`はApp Credential/session/proofのdigest、`APP_AUTHORIZATION_SECRET`は開始Appへの冪等Credential受領とWeb CSRFを支えます。raw secretやGoogle tokenをDB、Git、log、browser localStorageへ保存しません。設定値を失う、または入れ替えると既存認証や未完了操作の回復に影響します。
 

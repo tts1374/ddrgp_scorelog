@@ -53,7 +53,7 @@ full snapshotは`BEGIN → staging upload → validation → atomic replace → 
 
 `master/song_identity_registry.json`は既存配布masterのcanonical表記とalias表記を同じ既存`song_id`へ固定する。M4 masterの通常生成はregistryに未登録のpresentationを推測採用せず停止する。`chart_id`は固定済み`song_id + play_style + difficulty`の`stable_identity_id_v1`から生成する。contractはUnicodeをそのままUTF-8でNUL区切りし、SHA-1先頭16桁を既存prefixへ付ける現行互換方式で、golden testを持つ。
 
-CIはmaster生成・inspection後に`master.d1_export`で`songs`、`charts`、`master_version`の冪等upsert SQLを生成し、同じartifactへ含める。Web専用のsong/chart IDは作らない。
+本番Webは`.github/web-master.json`で固定した検証済みReleaseのM4 master DBを取得・検査し、`master.d1_export`で`songs`、`charts`、`master_version`の冪等upsert SQLを生成する。Web専用のsong/chart IDは作らない。[本番Webの固定入力](../../master/README.md#本番webの固定入力)を参照。
 
 ## 同期操作と状態
 
