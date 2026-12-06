@@ -178,5 +178,5 @@ public sealed class AiReviewGateRow(
             selectionChanged();
         }
     }
-    public string Scores => $"choice {choice:P1}  /  margin {margin:P1}  /  noul {noul:P1}";
+    public string Scores => $"{choice:0.00} / {margin:0.00} / {noul:0.00}";
 }

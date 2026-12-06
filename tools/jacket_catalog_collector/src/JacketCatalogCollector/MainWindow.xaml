@@ -4,7 +4,7 @@
         xmlns:local="clr-namespace:JacketCatalogCollector"
         Title="DDR GP Master Studio" Height="860" Width="1320"
         MinHeight="700" MinWidth="1024" Background="{DynamicResource StudioBackground}"
-        Foreground="{DynamicResource StudioText}" FontFamily="Segoe UI" FontSize="13"
+        Foreground="{DynamicResource StudioText}" FontFamily="Segoe UI, Yu Gothic UI, Meiryo" FontSize="13"
         UseLayoutRounding="True" SnapsToDevicePixels="True" TextOptions.TextFormattingMode="Display"
         Loaded="MainWindow_Loaded">
     <Window.Resources>
@@ -16,9 +16,8 @@
             <local:ManualReviewRoiImageConverter x:Key="ManualReviewRoiImageConverter" />
         </ResourceDictionary>
     </Window.Resources>
-    <TabControl SelectedIndex="0" TabStripPlacement="Left" BorderThickness="0"
-                ItemContainerStyle="{StaticResource RailItem}"
-                AutomationProperties.Name="DDR GP Master Studio の工程">
+    <TabControl x:Name="WorkflowTabs" SelectedIndex="0" TabStripPlacement="Left" BorderThickness="0"
+                ItemContainerStyle="{StaticResource RailItem}" AutomationProperties.Name="DDR GP Master Studio の工程">
         <TabControl.Template>
             <ControlTemplate TargetType="TabControl">
                 <Grid Background="{StaticResource StudioBackground}" TextElement.Foreground="{StaticResource StudioText}">
@@ -27,640 +26,931 @@
                         <ColumnDefinition Width="5*" />
                     </Grid.ColumnDefinitions>
                     <Border Background="{StaticResource StudioRail}" BorderBrush="{StaticResource StudioBorder}"
-                            BorderThickness="0,0,1,0" Padding="12,18">
+                            BorderThickness="0,0,1,0" Padding="11,24,11,15">
                         <DockPanel>
-                            <StackPanel DockPanel.Dock="Top" Margin="5,0,0,22">
-                                <TextBlock Text="DDR GP" FontSize="20" FontWeight="Bold" Foreground="{StaticResource StudioAccent}" />
-                                <TextBlock Text="Master Studio" FontSize="19" FontWeight="SemiBold" Foreground="{StaticResource StudioText}" />
+                            <StackPanel DockPanel.Dock="Top" Margin="4,0,0,8">
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,24">
+                                    <Border Width="34" Height="34" CornerRadius="8" Background="{StaticResource StudioPrimary}" Margin="0,0,9,0">
+                                        <TextBlock Text="↗" Foreground="{StaticResource StudioOnPrimary}" FontWeight="Bold"
+                                                   FontSize="21" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    </Border>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="DDR GP" Style="{StaticResource Kicker}" />
+                                        <TextBlock Text="Master Studio" FontSize="17" FontWeight="Bold" />
+                                    </StackPanel>
+                                </StackPanel>
+                                <TextBlock Text="リリース・パイプライン" Style="{StaticResource Kicker}" />
                             </StackPanel>
                             <DockPanel IsItemsHost="True" LastChildFill="False" KeyboardNavigation.TabNavigation="Once" />
                         </DockPanel>
                     </Border>
                     <DockPanel Grid.Column="1">
-                        <Border DockPanel.Dock="Top" Background="{StaticResource StudioRail}" BorderBrush="{StaticResource StudioBorder}"
-                                BorderThickness="0,0,0,1" Padding="18,10">
-                            <StackPanel>
-                                <WrapPanel>
-                                    <TextBlock Text="{Binding MasterHeaderDisplay, Mode=OneWay}" Foreground="{StaticResource StudioMuted}" Margin="0,0,16,0" />
-                                    <TextBlock Text="{Binding CatalogHeaderDisplay, Mode=OneWay}" Foreground="{StaticResource StudioMuted}" />
-                                </WrapPanel>
-                                <TextBlock FontWeight="SemiBold" Foreground="{StaticResource StudioAccent}" Margin="0,4,0,2">
-                                    <Run Text="{Binding StatusTitle, Mode=OneWay}" />
-                                </TextBlock>
-                                <TextBlock Text="{Binding StatusMessage, Mode=OneWay}" Foreground="{StaticResource StudioMuted}" />
-                                <TextBlock Text="{Binding ProjectionFreshnessDisplay}" Foreground="{StaticResource StudioWarning}" />
-                                <Button Content="状態を再取得" HorizontalAlignment="Left" Click="ReloadProjection_Click"
+                        <Border DockPanel.Dock="Top" Background="{StaticResource StudioStatusBar}" BorderBrush="{StaticResource StudioBorder}"
+                                BorderThickness="0,0,0,1" Padding="22,8">
+                            <DockPanel LastChildFill="True">
+                                <Button DockPanel.Dock="Right" Content="状態を再取得" Click="ReloadProjection_Click" MinHeight="24"
+                                        Margin="8,0,0,0" Padding="7,2"
                                         Visibility="{Binding CanReloadAfterWrite, Converter={StaticResource BooleanToVisibilityConverter}}" />
-                                <ProgressBar Height="3" Margin="0,3,0,0" IsIndeterminate="True"
-                                             Visibility="{Binding IsBusy, Converter={StaticResource BooleanToVisibilityConverter}}" />
-                            </StackPanel>
+                                <Border DockPanel.Dock="Right" Style="{StaticResource Chip}" ToolTip="{Binding StatusMessage}" Margin="8,0,0,0">
+                                    <TextBlock Text="{Binding StatusTitle, Mode=OneWay}" TextTrimming="CharacterEllipsis"
+                                               TextWrapping="NoWrap" MaxWidth="120" AutomationProperties.HelpText="{Binding StatusMessage}" />
+                                </Border>
+                                <WrapPanel VerticalAlignment="Center">
+                                    <TextBlock Style="{StaticResource Muted}" Margin="0,0,15,0" TextWrapping="NoWrap">
+                                        <Run Text="M4 master DB  " /><Run Text="{Binding MasterUpdatedAtDisplay, Mode=OneWay}" />
+                                    </TextBlock>
+                                    <TextBlock Style="{StaticResource Muted}" Margin="0,0,15,0" TextWrapping="NoWrap">
+                                        <Run Text="DDR WORLD snapshot  " /><Run Text="{Binding OfficialSnapshotUpdatedAtDisplay, Mode=OneWay}" />
+                                    </TextBlock>
+                                    <TextBlock Style="{StaticResource Muted}" TextWrapping="NoWrap">
+                                        <Run Text="M5b catalog  " /><Run Text="{Binding CatalogSchema, Mode=OneWay}" />
+                                    </TextBlock>
+                                </WrapPanel>
+                            </DockPanel>
                         </Border>
+                        <TextBlock DockPanel.Dock="Top" Text="{Binding ProjectionFreshnessDisplay}"
+                                   Foreground="{StaticResource StudioWarning}" Margin="22,0" />
                         <ContentPresenter x:Name="PART_SelectedContentHost" ContentSource="SelectedContent" />
                     </DockPanel>
                 </Grid>
             </ControlTemplate>
         </TabControl.Template>
-        <TabItem Header="Step 1  マスタ・公式更新">
+        <TabItem AutomationProperties.Name="Step 1  マスタ・公式更新">
+            <TabItem.Header>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="25" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Border Style="{StaticResource StepBadge}">
+                        <TextBlock Text="01" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <StackPanel Grid.Column="1" Margin="6,0,3,0" VerticalAlignment="Center">
+                        <TextBlock Text="マスタ・公式更新" FontWeight="SemiBold" FontSize="12" />
+                        <TextBlock Text="曲情報・DDR WORLD" Style="{StaticResource Muted}" FontSize="10" />
+                    </StackPanel>
+
+                    <Border Grid.Column="2">
+                        <Border.Style>
+                            <Style TargetType="Border" BasedOn="{StaticResource Chip}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding UpdateRailStatus}" Value="更新済">
+                                        <Setter Property="Background" Value="#15382F" />
+                                        <Setter Property="BorderBrush" Value="#366858" />
+                                        <Setter Property="TextElement.Foreground" Value="{StaticResource StudioSuccess}" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding UpdateRailStatus}" Value="失敗">
+                                        <Setter Property="Background" Value="#442B38" />
+                                        <Setter Property="BorderBrush" Value="#7D4958" />
+                                        <Setter Property="TextElement.Foreground" Value="{StaticResource StudioError}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <TextBlock Text="{Binding UpdateRailStatus}" TextWrapping="NoWrap" />
+                    </Border>
+                </Grid>
+            </TabItem.Header>
             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                <StackPanel Margin="18" MaxWidth="1080">
-                    <TextBlock Text="マスタ・公式更新" Style="{StaticResource ScreenTitle}" />
-                    <Grid Margin="0,10,0,14">
+                <StackPanel Margin="22,16,22,20">
+                    <StackPanel Margin="0,0,0,13">
+                        <TextBlock Text="STEP 01" Style="{StaticResource Kicker}" />
+                        <TextBlock Text="マスタ・公式更新" Style="{StaticResource ScreenTitle}" />
+                        <TextBlock Text="曲情報と公式ジャケットの更新内容を確認してから、収集を開始します。" Style="{StaticResource Muted}" />
+                    </StackPanel>
+
+                    <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="12" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <Border Style="{StaticResource Card}" Margin="0,0,7,0">
+                        <Border Grid.Column="0" Style="{StaticResource Card}">
                             <StackPanel>
-                                <TextBlock Text="曲情報" FontWeight="Bold" FontSize="16" />
-                                <TextBlock Text="{Binding MasterUserStatusDisplay, Mode=OneWay}"
-                                           Foreground="{StaticResource StudioSuccess}" Margin="0,6,0,8" />
-                                <TextBlock Text="更新日時" Foreground="{StaticResource StudioMuted}" />
-                                <TextBlock Text="{Binding MasterUpdatedAtLongDisplay, Mode=OneWay}"
-                                           FontWeight="SemiBold" />
-                                <TextBlock Text="曲数" Foreground="{StaticResource StudioMuted}" Margin="0,8,0,0" />
-                                <TextBlock Text="{Binding MasterSongCountDisplay, Mode=OneWay}" />
-                                <TextBlock Text="{Binding AddedGpSongsDisplay}" Margin="0,8,0,0" />
-                                <TextBlock Text="譜面数" Foreground="{StaticResource StudioMuted}" Margin="0,8,0,0" />
-                                <TextBlock Text="{Binding MasterChartCountDisplay, Mode=OneWay}" />
+                                <DockPanel>
+                                    <Border DockPanel.Dock="Right" Style="{StaticResource Chip}">
+                                        <TextBlock Text="ローカル DB" />
+                                    </Border>
+                                    <StackPanel>
+                                        <TextBlock Text="M4 MASTER DB" Style="{StaticResource Kicker}" />
+                                        <TextBlock Text="曲情報" Style="{StaticResource PanelTitle}" />
+                                    </StackPanel>
+                                </DockPanel>
+                                <Grid Margin="0,10,0,7">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <TextBlock Grid.Row="0" Text="最終更新" Style="{StaticResource Muted}" Margin="0,0,12,6" />
+                                <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding MasterUpdatedAtLongDisplay, Mode=OneWay}" Margin="0,0,0,6" />
+                                <TextBlock Grid.Row="1" Text="GP 対象曲" Style="{StaticResource Muted}" Margin="0,0,12,6" />
+                                <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding GrandPrixSongCountDisplay, StringFormat={}{0} 曲}" Margin="0,0,0,6" />
+                                <TextBlock Grid.Row="2" Text="今回の差分" Style="{StaticResource Muted}" Margin="0,0,12,6" />
+                                <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding AddedGpSongCountDisplay}"
+                                           Foreground="{StaticResource StudioSuccess}" Margin="0,0,0,6" />
+                                <TextBlock Grid.Row="3" Text="譜面数" Style="{StaticResource Muted}" Margin="0,0,12,6" />
+                                <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding MasterChartCountDisplay, Mode=OneWay}" Margin="0,0,0,6" />
+                            </Grid>
+
+                                <Button Content="曲情報を更新" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left"
+                                        IsEnabled="{Binding CanUpdateMaster}" Click="UpdateMaster_Click" />
                             </StackPanel>
                         </Border>
-                        <Border Grid.Column="1" Style="{StaticResource Card}" Margin="7,0,0,0">
+                        <Border Grid.Column="2" Style="{StaticResource Card}">
                             <StackPanel>
-                                <TextBlock Text="ジャケット収集状況" FontWeight="Bold" FontSize="16" />
-                                <TextBlock Text="{Binding CatalogUserStatusDisplay, Mode=OneWay}"
-                                           Foreground="{StaticResource StudioSuccess}" Margin="0,6,0,8" />
-                                <TextBlock Text="ジャケット情報のバージョン" Foreground="{StaticResource StudioMuted}" />
-                                <TextBlock Text="{Binding CatalogSchema, Mode=OneWay}" FontWeight="SemiBold" />
-                                <TextBlock Text="収集済み曲数" Foreground="{StaticResource StudioMuted}" Margin="0,8,0,0" />
-                                <TextBlock Text="{Binding CatalogCoverageDisplay, Mode=OneWay}" />
-                                <TextBlock Text="レビュー待ち件数" Foreground="{StaticResource StudioMuted}" Margin="0,8,0,0" />
-                                <TextBlock Text="{Binding ReviewPendingCountDisplay, Mode=OneWay}" />
-                            </StackPanel>
-                        </Border>
-                        <Border Grid.Column="2" Style="{StaticResource Card}" Margin="7,0,0,0">
-                            <StackPanel>
-                                <TextBlock Text="公式ジャケット情報" FontWeight="Bold" FontSize="16" />
-                                <TextBlock Text="{Binding OfficialSnapshotUserStatusDisplay, Mode=OneWay}"
-                                           Foreground="{StaticResource StudioSuccess}" Margin="0,6,0,8" />
-                                <TextBlock Text="更新日時" Foreground="{StaticResource StudioMuted}" />
-                                <TextBlock Text="{Binding OfficialSnapshotUpdatedAtDisplay, Mode=OneWay}"
-                                           FontWeight="SemiBold" />
-                                <TextBlock Text="取得曲数" Foreground="{StaticResource StudioMuted}" Margin="0,8,0,0" />
-                                <TextBlock Text="{Binding OfficialSnapshotSongCountDisplay, Mode=OneWay}" />
-                                <TextBlock Text="保存画像数" Foreground="{StaticResource StudioMuted}" Margin="0,8,0,0" />
-                                <TextBlock Text="{Binding OfficialSnapshotStoredImageCountDisplay, Mode=OneWay}" />
-                                <TextBlock Text="保存先" Foreground="{StaticResource StudioMuted}" Margin="0,8,0,0" />
-                                <TextBlock Text="{Binding OfficialSnapshotPathDisplay, Mode=OneWay}"
-                                           FontFamily="Consolas" FontSize="11" TextWrapping="Wrap" />
+                                <DockPanel>
+                                    <Border DockPanel.Dock="Right" Style="{StaticResource Chip}">
+                                        <TextBlock Text="公式取得" />
+                                    </Border>
+                                    <StackPanel>
+                                        <TextBlock Text="DDR WORLD SNAPSHOT" Style="{StaticResource Kicker}" />
+                                        <TextBlock Text="公式ジャケット情報" Style="{StaticResource PanelTitle}" />
+                                    </StackPanel>
+                                </DockPanel>
+                                <Grid Margin="0,10,0,7">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <TextBlock Grid.Row="0" Text="最終更新" Style="{StaticResource Muted}" Margin="0,0,12,6" />
+                                <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding OfficialSnapshotUpdatedAtDisplay, Mode=OneWay}" Margin="0,0,0,6" />
+                                <TextBlock Grid.Row="1" Text="取得曲数" Style="{StaticResource Muted}" Margin="0,0,12,6" />
+                                <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding OfficialSnapshotSongCountDisplay, Mode=OneWay}" Margin="0,0,0,6" />
+                                <TextBlock Grid.Row="2" Text="保存画像数" Style="{StaticResource Muted}" Margin="0,0,12,6" />
+                                <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding OfficialSnapshotStoredImageCountDisplay, Mode=OneWay}" Margin="0,0,0,6" />
+                                <TextBlock Grid.Row="3" Text="保存先" Style="{StaticResource Muted}" Margin="0,0,12,6" />
+                                <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding OfficialSnapshotPathDisplay, Mode=OneWay}" Margin="0,0,0,6" />
+                            </Grid>
+
+                                <Button Content="公式ジャケット情報を更新" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left"
+                                        IsEnabled="{Binding CanUpdateOfficialSnapshot}" Click="UpdateOfficialSnapshot_Click" />
                             </StackPanel>
                         </Border>
                     </Grid>
-                    <Border Style="{StaticResource Card}">
+
+                    <Border Style="{StaticResource Card}" Margin="0,12,0,0"
+                            Visibility="{Binding CanCancelMaster, Converter={StaticResource BooleanToVisibilityConverter}}">
                         <StackPanel>
-                            <TextBlock Text="データ更新" FontWeight="SemiBold" />
-                            <TextBlock Text="収集中または他の更新処理中は実行できません。公式ジャケット情報の取得には時間がかかります。"
-                                       Foreground="{StaticResource StudioMuted}" Margin="0,6,0,8" TextWrapping="Wrap" />
-                            <WrapPanel>
-                                <Button Content="曲情報を更新" IsEnabled="{Binding CanUpdateMaster}"
-                                        Click="UpdateMaster_Click" />
-                                <Button Content="公式ジャケット情報を更新"
-                                        IsEnabled="{Binding CanUpdateOfficialSnapshot}"
-                                        Click="UpdateOfficialSnapshot_Click" />
-                                <Button Content="曲情報の更新をキャンセル" Click="CancelOperation_Click"
-                                        Visibility="{Binding CanCancelMaster, Converter={StaticResource BooleanToVisibilityConverter}}" />
-                            </WrapPanel>
-                            <ProgressBar Height="6" IsIndeterminate="True"
-                                         Visibility="{Binding CanCancelMaster, Converter={StaticResource BooleanToVisibilityConverter}}" />
-                            <Border Margin="0,14,0,0" Padding="14"
-                                    BorderBrush="{StaticResource StudioBorder}" BorderThickness="1" CornerRadius="8"
-                                    Visibility="{Binding IsOfficialSnapshotUpdating,
-                                        Converter={StaticResource BooleanToVisibilityConverter}}">
-                                <StackPanel>
-                                    <DockPanel Margin="0,0,0,8">
-                                        <TextBlock Text="{Binding OfficialSnapshotProgressPercentDisplay,
-                                            Mode=OneWay}" DockPanel.Dock="Right"
-                                                   FontWeight="SemiBold" />
-                                        <TextBlock Text="{Binding OfficialSnapshotProgressTitleDisplay,
-                                            Mode=OneWay}" Foreground="{StaticResource StudioAccent}"
-                                                   FontWeight="SemiBold" />
-                                    </DockPanel>
-                                    <ProgressBar Minimum="0" Maximum="100" Height="12"
-                                                 IsIndeterminate="{Binding OfficialSnapshotProgressIsIndeterminate,
-                                                     Mode=OneWay}"
-                                                 Value="{Binding OfficialSnapshotProgressPercent,
-                                                     Mode=OneWay}" />
-                                    <TextBlock Text="{Binding OfficialSnapshotProgressDetailDisplay,
-                                        Mode=OneWay}" Foreground="{StaticResource StudioMuted}" Margin="0,7,0,0" />
-                                    <Button Content="取得をキャンセル"
-                                            IsEnabled="{Binding CanCancelOfficialSnapshot}"
-                                            Click="CancelOfficialSnapshot_Click"
-                                            HorizontalAlignment="Right" Margin="4,12,0,0" />
-                                </StackPanel>
-                            </Border>
+                            <TextBlock Text="曲情報を更新中" Style="{StaticResource PanelTitle}" />
+                            <TextBlock Text="{Binding StatusMessage, Mode=OneWay}" Style="{StaticResource Muted}" Margin="0,4,0,8" />
+                            <ProgressBar IsIndeterminate="True" Margin="0,0,0,6" />
+                            <Button Content="曲情報の更新をキャンセル" Click="CancelOperation_Click" HorizontalAlignment="Left" />
                         </StackPanel>
                     </Border>
-                    <Border Style="{StaticResource Card}" Margin="0,14,0,0">
+                    <Border Style="{StaticResource Card}" Margin="0,12,0,0"
+                            Visibility="{Binding IsOfficialSnapshotUpdating, Converter={StaticResource BooleanToVisibilityConverter}}">
                         <StackPanel>
-                            <TextBlock Text="最後の処理結果" FontWeight="SemiBold" />
-                            <TextBlock Text="{Binding OfficialSnapshotLastResultDisplay, Mode=OneWay}"
-                                       Foreground="{StaticResource StudioMuted}" TextWrapping="Wrap" Margin="0,6,0,0" />
-                            <TextBlock Text="{Binding LastOperationResultDisplay, Mode=OneWay}"
-                                       Foreground="{StaticResource StudioMuted}" TextWrapping="Wrap" Margin="0,6,0,0" />
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding OfficialSnapshotProgressPercentDisplay, Mode=OneWay}" />
+                                <TextBlock Text="{Binding OfficialSnapshotProgressTitleDisplay, Mode=OneWay}" Style="{StaticResource PanelTitle}" />
+                            </DockPanel>
+                            <TextBlock Text="{Binding OfficialSnapshotProgressDetailDisplay, Mode=OneWay}" Style="{StaticResource Muted}" Margin="0,4,0,8" />
+                            <ProgressBar Value="{Binding OfficialSnapshotProgressPercent, Mode=OneWay}"
+                                         IsIndeterminate="{Binding OfficialSnapshotProgressIsIndeterminate, Mode=OneWay}" Margin="0,0,0,6" />
+                            <Button Content="取得をキャンセル" IsEnabled="{Binding CanCancelOfficialSnapshot}" Click="CancelOfficialSnapshot_Click"
+                                    HorizontalAlignment="Left" />
                         </StackPanel>
+                    </Border>
+                    <Border Margin="0,12,0,0">
+                        <Border.Style>
+                            <Style TargetType="Border" BasedOn="{StaticResource Notice}">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding HasRecentOperation}" Value="True">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding UpdateRailStatus}" Value="失敗">
+                                        <Setter Property="Background" Value="#412A36" />
+                                        <Setter Property="BorderBrush" Value="#A25C6C" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <StackPanel>
+                            <TextBlock Text="{Binding LastOperationResultDisplay, Mode=OneWay}" />
+                            <TextBlock Text="{Binding StatusMessage, Mode=OneWay}" Style="{StaticResource Muted}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}" Margin="0,12,0,0">
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Content="ジャケット収集を開く" Click="OpenCollection_Click" VerticalAlignment="Center" />
+                            <StackPanel>
+                                <TextBlock Text="次はジャケット収集" Style="{StaticResource PanelTitle}" />
+                                <TextBlock Text="{Binding UncollectedCountDisplay, StringFormat=現在の未収集曲は {0} 曲です。}" Style="{StaticResource Muted}" />
+                            </StackPanel>
+                        </DockPanel>
                     </Border>
                 </StackPanel>
-                        </ScrollViewer>
-        </TabItem>
-        <TabItem Header="Step 2  ジャケット収集">
-            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                <Grid Margin="18">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="3*" />
-                        <ColumnDefinition Width="2*" />
-                    </Grid.ColumnDefinitions>
-
-                    <StackPanel Margin="0,0,14,0">
-                        <StackPanel Margin="0,0,0,8">
-                            <TextBlock Text="ジャケット収集" Style="{StaticResource ScreenTitle}" />
-                            <WrapPanel>
-                                <Button Content="ウィンドウを検索" IsEnabled="{Binding CanChangeCollectorData}"
-                                        Click="ScanCapture_Click" />
-                                <Button Content="収集開始" Style="{StaticResource PrimaryButton}"
-                                        IsEnabled="{Binding CanStartSelectedCollection}" Click="StartCapture_Click" />
-                                <Button Content="収集を停止" IsEnabled="{Binding CanStopCollection}"
-                                        Click="StopCapture_Click" />
-                            </WrapPanel>
-                            <ComboBox ItemsSource="{Binding WindowCapture.Candidates}"
-                                      SelectedItem="{Binding WindowCapture.SelectedCandidate, Mode=TwoWay}"
-                                      IsSynchronizedWithCurrentItem="False"
-                                      IsEnabled="{Binding CanChangeCollectorData}" DisplayMemberPath="DisplayName"
-                                      AutomationProperties.Name="DDR GP ウィンドウ" Margin="0,4,0,8" />
-                            <TextBlock Text="{Binding WindowCapture.TargetDisplay}"
-                                       FontWeight="SemiBold" Margin="0,3,0,0" />
-                            <TextBlock Text="{Binding WindowCapture.ConnectionDisplay}"
-                                       Foreground="{StaticResource StudioMuted}" FontWeight="SemiBold"
-                                       Margin="0,3,0,0" TextWrapping="Wrap" />
-                            <TextBlock Text="{Binding WindowCapture.CandidateStatus}"
-                                       Foreground="{StaticResource StudioMuted}" TextWrapping="Wrap" />
-                        </StackPanel>
-
-                        <Border BorderBrush="{StaticResource StudioBorder}" BorderThickness="1"
-                                Background="{StaticResource StudioRail}" CornerRadius="6" MinHeight="200">
-                            <Grid>
-                                <TextBlock Text="DDR GP のプレビュー" HorizontalAlignment="Center"
-                                           VerticalAlignment="Center" Foreground="{StaticResource StudioMuted}" />
-                                <Image Source="{Binding WindowCapture.Preview}" Stretch="Uniform" MaxHeight="360" />
-                            </Grid>
-                        </Border>
-                        <Border Style="{StaticResource Card}" Margin="0,12,0,0">
-                            <StackPanel>
-                                <TextBlock Text="今回の収集結果" FontWeight="SemiBold" />
-                                <TextBlock Text="{Binding CollectionEndResultDisplay, Mode=OneWay}"
-                                           Foreground="{StaticResource StudioMuted}" Margin="0,6,0,0" />
-                            </StackPanel>
-                        </Border>
-                    </StackPanel>
-
-                    <StackPanel Grid.Column="1">
-                        <Border Style="{StaticResource Card}">
-                            <StackPanel>
-                                <TextBlock Text="{Binding OperationStateDisplay}"
-                                           FontSize="21" FontWeight="SemiBold" TextWrapping="Wrap" />
-                                 <TextBlock Text="{Binding Observation.CollectionStateMessage}"
-                                            Margin="0,8,0,14" Foreground="{StaticResource StudioMuted}" FontSize="14"
-                                            TextWrapping="Wrap" />
-                                <CheckBox
-                                          IsChecked="{Binding Observation.AutoSaveEnabled, Mode=TwoWay}"
-                                          IsEnabled="{Binding CanConfigureCollectionAutoSave}"
-                                          Margin="0,0,0,10">
-                                    <TextBlock Text="保存前照合済み候補を自動保存 (既定OFF)" />
-                                </CheckBox>
-                                <TextBlock Text="{Binding Observation.CollectionProgressDisplay}" Margin="0,0,0,8" />
-                                <Button Content="このジャケットを保存"
-                                        Style="{StaticResource PrimaryButton}"
-                                        IsEnabled="{Binding CanSaveCapturedObservation}"
-                                        Click="AdoptObservation_Click" />
-                            </StackPanel>
-                        </Border>
-
-                        <Border Style="{StaticResource Card}" Margin="0,12,0,0">
-                            <StackPanel>
-                                <TextBlock Text="検出ステータス" FontSize="13" Foreground="{StaticResource StudioMuted}"
-                                           FontWeight="SemiBold" Margin="0,0,0,10" />
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="100" />
-                                        <ColumnDefinition Width="*" />
-                                    </Grid.ColumnDefinitions>
-                                    <Grid.RowDefinitions>
-                                        <RowDefinition Height="Auto" />
-                                        <RowDefinition Height="Auto" />
-                                        <RowDefinition Height="Auto" />
-                                    </Grid.RowDefinitions>
-                                    <TextBlock Text="曲名" FontWeight="SemiBold" />
-                                    <TextBlock Grid.Column="1" Text="{Binding Observation.DetectedTitleDisplay, Mode=OneWay}"
-                                               />
-                                    <TextBlock Grid.Row="1" Text="アーティスト" FontWeight="SemiBold"
-                                               Margin="0,8,0,0" />
-                                    <TextBlock Grid.Row="1" Grid.Column="1"
-                                               Text="{Binding Observation.DetectedArtistDisplay, Mode=OneWay}"
-                                               Margin="0,8,0,0" />
-                                    <TextBlock Grid.Row="2" Text="判定状態" FontWeight="SemiBold"
-                                               Margin="0,8,0,0" />
-                                    <TextBlock Grid.Row="2" Grid.Column="1"
-                                               Text="{Binding Observation.CollectionJudgmentDisplay, Mode=OneWay}"
-                                               Margin="0,8,0,0" Foreground="{StaticResource StudioMuted}" />
-                                </Grid>
-                            </StackPanel>
-                        </Border>
-
-                        <Border Style="{StaticResource Card}" Margin="0,12,0,0">
-                            <StackPanel>
-                                <TextBlock Text="未収集曲" FontSize="17" FontWeight="SemiBold" />
-                                <TextBlock Text="{Binding UncollectedCountDisplay, StringFormat=未収集 {0} 曲}"
-                                           Foreground="{StaticResource StudioWarning}" Margin="0,4,0,8" />
-                                <DataGrid ItemsSource="{Binding UncollectedSongs}" IsReadOnly="True"
-                                          AutoGenerateColumns="False" Height="190"
-                                          AutomationProperties.Name="未収集フォーカス曲">
-                                    <DataGrid.Columns>
-                                        <DataGridTextColumn Header="曲名" Binding="{Binding Title}" Width="2*" />
-                                        <DataGridTextColumn Header="アーティスト" Binding="{Binding Artist}" Width="*" />
-                                    </DataGrid.Columns>
-                                </DataGrid>
-                            </StackPanel>
-                        </Border>
-                    </StackPanel>
-                </Grid>
             </ScrollViewer>
         </TabItem>
-        <TabItem Header="Step 3  AI 補助レビュー">
-                <DockPanel Margin="18">
-                    <StackPanel DockPanel.Dock="Top">
-                        <TextBlock Text="AI 補助レビュー" Style="{StaticResource ScreenTitle}" />
-                        <WrapPanel>
-                            <Button Content="AI 候補を取得" Style="{StaticResource PrimaryButton}"
-                                    IsEnabled="{Binding CanEvaluateAiReview}" Click="EvaluateAiReview_Click" />
-                            <Button Content="XLSXをエクスポート" IsEnabled="{Binding CanUseManualReviewActions}"
-                                    Click="ExportManualReview_Click" />
-                            <Button Content="XLSXをインポート" IsEnabled="{Binding CanUseManualReviewActions}"
-                                    Click="ImportManualReview_Click" />
-                            <Button Content="手動下書きを一括反映" IsEnabled="{Binding CanUseManualReviewActions}"
-                                    Click="ApplyDrafts_Click" />
-                        </WrapPanel>
-                        <TextBlock Text="Gemini Decisions API に song-select の曲名・アーティスト ROI、ジャケット crop、候補 ID・正式曲名・アーティストを送信します。"
-                                   Foreground="{StaticResource StudioMuted}" Margin="0,3,0,2" />
-                        <TextBlock Text="{Binding AiKeyNotice}" Foreground="{StaticResource StudioWarning}" />
-                        <TextBlock Text="{Binding AiReviewNotice}" Foreground="{StaticResource StudioWarning}" Margin="0,0,0,5" />
+        <TabItem AutomationProperties.Name="Step 2  ジャケット収集" x:Name="CollectionTab">
+            <TabItem.Header>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="25" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Border Style="{StaticResource StepBadge}">
+                        <TextBlock Text="02" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <StackPanel Grid.Column="1" Margin="6,0,3,0" VerticalAlignment="Center">
+                        <TextBlock Text="ジャケット収集" FontWeight="SemiBold" FontSize="12" />
+                        <TextBlock Text="ライブプレビュー" Style="{StaticResource Muted}" FontSize="10" />
                     </StackPanel>
-                    <TabControl Background="Transparent" BorderThickness="0">
-                        <TabItem Header="未レビュー">
-                            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                                <StackPanel Margin="0,8,8,0">
-                                    <Border Style="{StaticResource Card}">
-                                        <StackPanel>
-                                            <TextBlock Text="レーン A · 誤同定防止ゲート通過" FontSize="18" FontWeight="SemiBold"
-                                                       Foreground="{StaticResource StudioSuccess}" />
-                                            <TextBlock Text="反映する行にチェックを入れ、曲名を確認してください。"
-                                                       Foreground="{StaticResource StudioMuted}" Margin="0,4,0,8" />
-                                            <DataGrid ItemsSource="{Binding AiGateRows}" AutoGenerateColumns="False"
-                                                      MaxHeight="215" MinHeight="60" HeadersVisibility="Column">
-                                                <DataGrid.Columns>
-                                                    <DataGridTemplateColumn Header="反映" Width="68">
-                                                        <DataGridTemplateColumn.CellTemplate>
-                                                            <DataTemplate>
-                                                                <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                                          IsEnabled="{Binding DataContext.CanUseManualReviewActions, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                                          AutomationProperties.Name="{Binding Draft.ObservationId}" HorizontalAlignment="Center" />
-                                                            </DataTemplate>
-                                                        </DataGridTemplateColumn.CellTemplate>
-                                                    </DataGridTemplateColumn>
-                                                    <DataGridTextColumn Header="観測 ID" Binding="{Binding Draft.ObservationIdShort}"
-                                                                        Width="105" IsReadOnly="True" />
-                                                    <DataGridTemplateColumn Header="反映する曲" Width="2*">
-                                                        <DataGridTemplateColumn.CellTemplate>
-                                                            <DataTemplate>
-                                                                <ComboBox ItemsSource="{Binding Songs}" SelectedItem="{Binding Song, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                                          IsEnabled="{Binding DataContext.CanUseManualReviewActions, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                                          AutomationProperties.Name="反映する曲" DisplayMemberPath="Title" Margin="4" />
-                                                            </DataTemplate>
-                                                        </DataGridTemplateColumn.CellTemplate>
-                                                    </DataGridTemplateColumn>
-                                                    <DataGridTextColumn Header="ゲート指標" Binding="{Binding Scores}" Width="*" MinWidth="225"
-                                                                        ElementStyle="{StaticResource GridText}" IsReadOnly="True" />
-                                                </DataGrid.Columns>
-                                            </DataGrid>
-                                            <Button Content="チェックした候補を一括反映" Style="{StaticResource PrimaryButton}"
-                                                    HorizontalAlignment="Left" IsEnabled="{Binding CanApplyAiGateRows}"
-                                                    Click="ApplyAiGate_Click" Margin="0,8,0,0" />
-                                        </StackPanel>
+
+                    <Border Grid.Column="2" Style="{StaticResource ChipWarn}">
+                        <TextBlock Text="{Binding UncollectedCountDisplay, StringFormat={}{0} 曲}" TextWrapping="NoWrap" />
+                    </Border>
+                </Grid>
+            </TabItem.Header>
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Margin="22,16,22,20">
+                    <StackPanel Margin="0,0,0,13">
+                        <TextBlock Text="STEP 02" Style="{StaticResource Kicker}" />
+                        <TextBlock Text="ジャケット収集" Style="{StaticResource ScreenTitle}" />
+                        <TextBlock Text="DDR GRAND PRIX の曲選択画面を表示し、未収集曲のジャケットを採用します。" Style="{StaticResource Muted}" />
+                    </StackPanel>
+
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="1.7*" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border Style="{StaticResource Card}" VerticalAlignment="Top">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,9">
+                                    <Border DockPanel.Dock="Right">
+                                        <Border.Style>
+                                            <Style TargetType="Border" BasedOn="{StaticResource Chip}">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding CaptureStatus}" Value="収集中">
+                                                        <Setter Property="Background" Value="#15382F" />
+                                                        <Setter Property="BorderBrush" Value="#366858" />
+                                                        <Setter Property="TextElement.Foreground" Value="{StaticResource StudioSuccess}" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding CaptureStatus}" Value="照合中">
+                                                        <Setter Property="Background" Value="#3D3025" />
+                                                        <Setter Property="BorderBrush" Value="#715B3E" />
+                                                        <Setter Property="TextElement.Foreground" Value="{StaticResource StudioWarning}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Border.Style>
+                                        <TextBlock Text="{Binding CaptureStatus}" />
                                     </Border>
-                                    <Border Style="{StaticResource Card}" Margin="0,12,0,0">
-                                        <StackPanel>
-                                            <TextBlock Text="レーン B · 要目視トリアージ" FontSize="18" FontWeight="SemiBold"
-                                                       Foreground="{StaticResource StudioWarning}" />
-                                            <TextBlock Foreground="{StaticResource StudioMuted}" Margin="0,4,0,8">
-                                                <Run Text="未レビュー " /><Run Text="{Binding ManualReviewUnreviewedCount, Mode=OneWay}" />
-                                                <Run Text="  /  確定 " /><Run Text="{Binding ManualReviewConfirmedCount, Mode=OneWay}" />
-                                                <Run Text="  /  却下 " /><Run Text="{Binding ManualReviewRejectedCount, Mode=OneWay}" />
-                                                <Run Text="  /  保留 " /><Run Text="{Binding ManualReviewHoldCount, Mode=OneWay}" />
-                                            </TextBlock>
-                                            <DataGrid ItemsSource="{Binding AiTriageRows}" IsReadOnly="True" MaxHeight="188"
-                                                      AutoGenerateColumns="False" SelectionMode="Single"
-                                                      SelectedItem="{Binding SelectedManualReviewRow, Mode=TwoWay}">
-                                                <DataGrid.Columns>
-                                                    <DataGridTextColumn Header="観測 ID" Binding="{Binding ObservationIdShort}" Width="105" />
-                                                    <DataGridTextColumn Header="検出曲名" Binding="{Binding Reference.ObservedTitle}" Width="*" />
-                                                    <DataGridTextColumn Header="AI 評価・下書き" Binding="{Binding AiTriageStatus}" Width="*" />
-                                                    <DataGridTextColumn Header="予定曲" Binding="{Binding TruthSongDisplay}" Width="*" />
-                                                </DataGrid.Columns>
-                                            </DataGrid>
-                                            <Grid Margin="0,12,0,8">
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="3*" />
-                                                    <ColumnDefinition Width="2*" />
-                                                </Grid.ColumnDefinitions>
-                                                <StackPanel Margin="0,0,6,0">
-                                                    <TextBlock Text="曲名 ROI" />
-                                                    <Border Background="{StaticResource StudioRail}" Padding="4" Height="52" Margin="0,4,0,0">
-                                                        <Image Source="{Binding SelectedManualReviewRow.TitleRoiImagePath, Converter={StaticResource ManualReviewRoiImageConverter}, ConverterParameter=title}" Stretch="Uniform" />
-                                                    </Border>
-                                                </StackPanel>
-                                                <StackPanel Grid.Column="1" Margin="6,0,0,0">
-                                                    <TextBlock Text="アーティスト ROI" />
-                                                    <Border Background="{StaticResource StudioRail}" Padding="4" Height="52" Margin="0,4,0,0">
-                                                        <Image Source="{Binding SelectedManualReviewRow.ArtistRoiImagePath, Converter={StaticResource ManualReviewRoiImageConverter}, ConverterParameter=artist}" Stretch="Uniform" />
-                                                    </Border>
-                                                </StackPanel>
-                                            </Grid>
-                                            <TextBlock Text="上位候補" FontWeight="SemiBold" Margin="0,2,0,2" />
-                                            <ItemsControl ItemsSource="{Binding SelectedManualReviewRow.AiCandidates}">
-                                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                                                <ItemsControl.ItemTemplate>
-                                                    <DataTemplate>
-                                                        <Button Click="ChooseAiCandidate_Click"
-                                                                IsEnabled="{Binding DataContext.CanUseManualReviewActions, RelativeSource={RelativeSource AncestorType=Window}}">
-                                                            <TextBlock Text="{Binding Label}" MaxWidth="300" />
-                                                        </Button>
-                                                    </DataTemplate>
-                                                </ItemsControl.ItemTemplate>
-                                            </ItemsControl>
-                                            <StackPanel DataContext="{Binding SelectedManualReviewRow}"
-                                                        IsEnabled="{Binding DataContext.CanUseManualReviewActions, RelativeSource={RelativeSource AncestorType=Window}}">
-                                                <TextBlock Text="手動検索" Margin="0,8,0,4" />
-                                                <TextBox Text="{Binding SongSearch, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                         AutomationProperties.Name="曲名・別名・アーティスト・曲 ID で検索" />
-                                                <ComboBox ItemsSource="{Binding SongChoices}" AutomationProperties.Name="検索結果から曲を選択"
-                                                          SelectedItem="{Binding SelectedSearchResult, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                          Margin="0,4">
+                                    <StackPanel>
+                                        <TextBlock Text="ライブプレビュー" Style="{StaticResource PanelTitle}" />
+                                        <TextBlock Text="{Binding WindowCapture.TargetDisplay}" Style="{StaticResource Muted}" />
+                                    </StackPanel>
+                                </DockPanel>
+                                <Border CornerRadius="7" BorderBrush="#526078" BorderThickness="1" Background="#121F36">
+                                    <Viewbox Stretch="Uniform">
+                                        <Grid Width="640" Height="360">
+                                            <TextBlock Text="DDR GRAND PRIX の曲選択画面" Style="{StaticResource Muted}" FontSize="17"
+                                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                            <Image Source="{Binding WindowCapture.Preview}" Stretch="Uniform" />
+                                        </Grid>
+                                    </Viewbox>
+                                </Border>
+                                <TextBlock Text="キャプチャ対象" Style="{StaticResource Muted}" Margin="0,8,0,0" />
+                                <DockPanel Margin="0,2,0,2">
+                                    <Button DockPanel.Dock="Left" Content="ウィンドウを検索" IsEnabled="{Binding CanChangeCollectorData}"
+                                            Click="ScanCapture_Click" />
+                                    <ComboBox ItemsSource="{Binding WindowCapture.Candidates}" SelectedItem="{Binding WindowCapture.SelectedCandidate, Mode=TwoWay}"
+                                              DisplayMemberPath="DisplayName" IsSynchronizedWithCurrentItem="False" IsEnabled="{Binding CanChangeCollectorData}"
+                                              Margin="0,4,0,4" AutomationProperties.Name="DDR GP ウィンドウ" />
+                                </DockPanel>
+                                <WrapPanel Margin="0,0,0,6">
+                                    <Button Content="収集開始" Style="{StaticResource PrimaryButton}" Click="StartCapture_Click"
+                                            IsEnabled="{Binding CanStartSelectedCollection}" />
+                                    <Button Content="このジャケットを保存" Click="AdoptObservation_Click"
+                                            IsEnabled="{Binding CanSaveCapturedObservation}" />
+                                    <Button Content="収集を停止" Click="StopCapture_Click" IsEnabled="{Binding CanStopCollection}" />
+                                    <CheckBox IsChecked="{Binding Observation.AutoSaveEnabled, Mode=TwoWay}"
+                                              IsEnabled="{Binding CanConfigureCollectionAutoSave}" VerticalAlignment="Center" Margin="0,4">
+                                        <TextBlock Text="自動保存 (既定OFF)" />
+                                    </CheckBox>
+                                </WrapPanel>
+                                <WrapPanel Margin="0,0,0,8">
+                                    <TextBlock Style="{StaticResource Muted}" Margin="0,0,12,2">
+                                        <Run Text="曲名  " /><Run Text="{Binding Observation.DetectedTitleDisplay, Mode=OneWay}" />
+                                    </TextBlock>
+                                    <TextBlock Style="{StaticResource Muted}" Margin="0,0,12,2">
+                                        <Run Text="アーティスト  " /><Run Text="{Binding Observation.DetectedArtistDisplay, Mode=OneWay}" />
+                                    </TextBlock>
+                                    <TextBlock Style="{StaticResource Muted}">
+                                        <Run Text="判定  " /><Run Text="{Binding Observation.CollectionJudgmentDisplay, Mode=OneWay}" />
+                                    </TextBlock>
+                                </WrapPanel>
+                                <Border Style="{StaticResource Notice}">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding WindowCapture.ConnectionDisplay}" FontWeight="SemiBold" />
+                                        <TextBlock Text="{Binding WindowCapture.CandidateStatus}" Style="{StaticResource Muted}" />
+                                        <TextBlock Text="{Binding Observation.CollectionStateMessage}" Style="{StaticResource Muted}" />
+                                        <TextBlock Text="{Binding CollectionEndResultDisplay, Mode=OneWay}" />
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+                        <Border Grid.Column="2" Style="{StaticResource Card}" VerticalAlignment="Top">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,9">
+                                    <Border DockPanel.Dock="Right" Style="{StaticResource ChipWarn}">
+                                        <TextBlock Text="{Binding UncollectedCountDisplay, StringFormat={}{0} 曲}" />
+                                    </Border>
+                                    <TextBlock Text="未収集曲フォーカス" Style="{StaticResource PanelTitle}" />
+                                </DockPanel>
+                                <ListBox ItemsSource="{Binding UncollectedSongs}" SelectedIndex="0" Background="Transparent" BorderThickness="0"
+                                         MaxHeight="364" ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="未収集フォーカス曲">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
+                                                <TextBlock Text="{Binding Artist}" Style="{StaticResource Muted}" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                                <Border Style="{StaticResource Card}" Background="{StaticResource StudioRaised}" Margin="0,8,0,0">
+                                    <StackPanel>
+                                        <TextBlock Text="セッション進捗" FontWeight="SemiBold" />
+                                        <TextBlock Text="{Binding Observation.CollectionProgressDisplay}" Foreground="{StaticResource StudioSuccess}" Margin="0,4,0,0" />
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </StackPanel>
+            </ScrollViewer>
+        </TabItem>
+        <TabItem AutomationProperties.Name="Step 3  AI 補助レビュー">
+            <TabItem.Header>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="25" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Border Style="{StaticResource StepBadge}">
+                        <TextBlock Text="03" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <StackPanel Grid.Column="1" Margin="6,0,3,0" VerticalAlignment="Center">
+                        <TextBlock Text="AI 補助レビュー" FontWeight="SemiBold" FontSize="12" />
+                        <TextBlock Text="候補・手動確認" Style="{StaticResource Muted}" FontSize="10" />
+                    </StackPanel>
+
+                    <Border Grid.Column="2" Style="{StaticResource ChipWarn}">
+                        <TextBlock Text="{Binding ReviewPendingCountDisplay}" TextWrapping="NoWrap" />
+                    </Border>
+                </Grid>
+            </TabItem.Header>
+            <DockPanel Margin="22,16,22,16">
+                <StackPanel DockPanel.Dock="Top" Margin="0,0,0,13">
+                    <TextBlock Text="STEP 03" Style="{StaticResource Kicker}" />
+                    <TextBlock Text="AI 補助レビュー" Style="{StaticResource ScreenTitle}" />
+                    <TextBlock Text="候補の提案を読み、曲の紐付けを確認してからカタログに反映します。" Style="{StaticResource Muted}" />
+                </StackPanel>
+                <TabControl Background="Transparent" BorderThickness="0">
+                    <TabControl.Template>
+                        <ControlTemplate TargetType="TabControl">
+                            <DockPanel KeyboardNavigation.TabNavigation="Local">
+                                <Grid DockPanel.Dock="Top" Margin="0,0,0,4">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TabPanel IsItemsHost="True" VerticalAlignment="Center" KeyboardNavigation.TabNavigation="Once" />
+                                    <WrapPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                        <Button Content="XLSX エクスポート" IsEnabled="{Binding CanUseManualReviewActions}" Click="ExportManualReview_Click" />
+                                        <Button Content="XLSX インポート" IsEnabled="{Binding CanUseManualReviewActions}" Click="ImportManualReview_Click" />
+                                        <Button Content="AI 候補を取得" Style="{StaticResource PrimaryButton}"
+                                                IsEnabled="{Binding CanEvaluateAiReview}" Click="EvaluateAiReview_Click" Margin="0,4,0,4" />
+                                    </WrapPanel>
+                                </Grid>
+                                <StackPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                                    <TextBlock Text="送信先 Gemini Decisions API ／ 曲名・アーティスト ROI、ジャケット crop、候補 ID・正式曲名・アーティスト"
+                                               Style="{StaticResource Muted}" />
+                                    <Border Style="{StaticResource NoticeWarn}" Margin="0,6,0,0"
+                                            Visibility="{Binding IsGeminiKeyMissing, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                        <TextBlock Text="{Binding AiKeyNotice}" />
+                                    </Border>
+                                    <Border Style="{StaticResource NoticeWarn}" Margin="0,6,0,0"
+                                            Visibility="{Binding HasAiReviewNotice, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                        <TextBlock Text="{Binding AiReviewNotice}" />
+                                    </Border>
+                                </StackPanel>
+                                <ContentPresenter x:Name="PART_SelectedContentHost" ContentSource="SelectedContent" />
+                            </DockPanel>
+                        </ControlTemplate>
+                    </TabControl.Template>
+                    <TabItem AutomationProperties.Name="未レビュー">
+                        <TabItem.Header>
+                            <TextBlock Text="{Binding ManualReviewRows.Count, StringFormat=未レビュー {0} 件}" />
+                        </TabItem.Header>
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel>
+                                <Border x:Name="GateReviewPanel" Style="{StaticResource Card}">
+                                    <StackPanel>
+                                        <DockPanel Margin="0,0,0,7">
+                                            <Border DockPanel.Dock="Right" Style="{StaticResource ChipGood}">
+                                                <TextBlock Text="{Binding AiGateRows.Count, StringFormat={}{0} 件}" />
+                                            </Border>
+                                            <StackPanel>
+                                                <TextBlock Text="レーン A · 誤同定防止ゲート通過" Style="{StaticResource PanelTitle}" />
+                                                <TextBlock Text="choice ≥ 0.95 · margin ≥ 0.80 · noul ≥ 0.80" Style="{StaticResource Muted}" FontFamily="Consolas" />
+                                            </StackPanel>
+                                        </DockPanel>
+                                        <ListBox ItemsSource="{Binding AiGateRows}" MaxHeight="164" Background="Transparent" BorderThickness="0"
+                                         ScrollViewer.CanContentScroll="True" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                         AutomationProperties.Name="ゲート通過候補">
+                                    <ListBox.ItemContainerStyle>
+                                        <Style TargetType="ListBoxItem">
+                                            <Setter Property="Focusable" Value="False" />
+                                            <Setter Property="Template">
+                                                <Setter.Value>
+                                                    <ControlTemplate TargetType="ListBoxItem">
+                                                        <ContentPresenter />
+                                                    </ControlTemplate>
+                                                </Setter.Value>
+                                            </Setter>
+                                        </Style>
+                                    </ListBox.ItemContainerStyle>
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Background="{StaticResource StudioBackground}" BorderBrush="{StaticResource StudioBorder}"
+                                                    BorderThickness="1" CornerRadius="6" Padding="8,7" Margin="0,0,0,5">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="24" />
+                                                        <ColumnDefinition Width="1.35*" />
+                                                        <ColumnDefinition Width="1.1*" />
+                                                            <ColumnDefinition Width="152" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                              IsEnabled="{Binding DataContext.CanUseManualReviewActions, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                              AutomationProperties.Name="{Binding Draft.ObservationId}"
+                                                              VerticalAlignment="Center" />
+                                                    <StackPanel Grid.Column="1" ToolTip="{Binding Draft.ObservationId}" Margin="0,0,9,0" VerticalAlignment="Center">
+                                                        <Image Source="{Binding Draft.TitleRoiImagePath, Converter={StaticResource ManualReviewRoiImageConverter}, ConverterParameter=title}"
+                                                               Height="19" HorizontalAlignment="Left" Stretch="Uniform" />
+                                                        <TextBlock Text="{Binding Draft.ObservationIdShort}" Style="{StaticResource Muted}" FontFamily="Consolas" />
+                                                    </StackPanel>
+                                                    <ComboBox Grid.Column="2" ItemsSource="{Binding Songs}" SelectedItem="{Binding Song, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                              IsEnabled="{Binding DataContext.CanUseManualReviewActions, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                              AutomationProperties.Name="反映する曲" DisplayMemberPath="Title" Margin="0,0,12,0" VerticalAlignment="Center" />
+                                                    <StackPanel Grid.Column="3" VerticalAlignment="Center">
+                                                            <TextBlock Text="choice / margin / noul" Style="{StaticResource Muted}"
+                                                                       FontFamily="Consolas" FontSize="11" TextWrapping="NoWrap" />
+                                                            <TextBlock Text="{Binding Scores}" FontFamily="Consolas" Foreground="{StaticResource StudioText}" />
+                                                    </StackPanel>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                                <TextBlock Text="一括確認の対象はありません。">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource Muted}">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding AiGateRows.Count}" Value="0">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                        <DockPanel Margin="0,4,0,0">
+                                            <Button DockPanel.Dock="Right" Content="選択した行を一括反映" Click="ApplyAiGate_Click"
+                                                    Style="{StaticResource PrimaryButton}" IsEnabled="{Binding CanApplyAiGateRows}" Margin="8,2,0,0" />
+                                            <TextBlock Text="{Binding SelectedAiGateCount, StringFormat=選択 {0} 件}" Style="{StaticResource Muted}"
+                                                       VerticalAlignment="Center" />
+                                        </DockPanel>
+                                    </StackPanel>
+                                </Border>
+                                <Border x:Name="TriageReviewPanel" Style="{StaticResource Card}" Margin="0,10,0,0">
+                                    <StackPanel>
+                                        <DockPanel Margin="0,0,0,8">
+                                            <Border DockPanel.Dock="Right" Style="{StaticResource ChipWarn}">
+                                                <TextBlock Text="{Binding AiTriageRows.Count, StringFormat={}{0} 件}" />
+                                            </Border>
+                                            <StackPanel>
+                                                <TextBlock Text="レーン B · 要目視トリアージ" Style="{StaticResource PanelTitle}" />
+                                                <TextBlock Text="観測した曲名とアーティストを確認します。" Style="{StaticResource Muted}" />
+                                            </StackPanel>
+                                        </DockPanel>
+                                        <Grid x:Name="TriageColumns">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="12" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel x:Name="TriageObservation">
+                                                <ComboBox ItemsSource="{Binding AiTriageRows}" SelectedItem="{Binding SelectedManualReviewRow, Mode=TwoWay}"
+                                                          AutomationProperties.Name="観測を選ぶ" IsSynchronizedWithCurrentItem="False">
                                                     <ComboBox.ItemTemplate>
                                                         <DataTemplate>
-                                                            <StackPanel>
-                                                                <TextBlock Text="{Binding Title}" />
-                                                                <TextBlock Text="{Binding Artist}" Foreground="{StaticResource StudioMuted}" />
-                                                            </StackPanel>
+                                                            <TextBlock TextTrimming="CharacterEllipsis" TextWrapping="NoWrap">
+                                                                <Run Text="{Binding ObservationIdShort, Mode=OneWay}" /><Run Text=" · " />
+                                                                <Run Text="{Binding Reference.ObservedTitle, Mode=OneWay}" />
+                                                            </TextBlock>
                                                         </DataTemplate>
                                                     </ComboBox.ItemTemplate>
                                                 </ComboBox>
-                                                <TextBlock Text="{Binding TruthSongDisplay}" Margin="0,0,0,6" />
-                                                <WrapPanel>
-                                                    <TextBlock Text="反映予定" VerticalAlignment="Center" Margin="0,0,8,0" />
-                                                    <ComboBox ItemsSource="{Binding StatusOptions}" DisplayMemberPath="Display" SelectedValuePath="Value"
-                                                              SelectedValue="{Binding Status, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Width="110" />
-                                                    <Button Content="却下を下書き" Click="DraftReject_Click" Margin="8,0,0,0"
-                                                            Foreground="{StaticResource StudioError}" />
-                                                </WrapPanel>
-                                                <TextBlock Text="メモ" Margin="0,8,0,4" />
-                                                <TextBox Text="{Binding Notes, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                         AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" />
-                                                <TextBlock Text="{Binding DraftStateDisplay}" Foreground="{StaticResource StudioMuted}" Margin="0,4,0,0" />
+                                                <TextBlock Text="{Binding SelectedManualReviewRow.AiTriageStatus}" Style="{StaticResource Muted}" Margin="0,3,0,4" />
+                                                <Border Style="{StaticResource Roi}" Margin="0,0,0,7">
+                                                    <StackPanel>
+                                                        <TextBlock Text="曲名 ROI" Style="{StaticResource Muted}" />
+                                                        <Image Height="39" HorizontalAlignment="Left" Stretch="Uniform"
+                                                               Source="{Binding SelectedManualReviewRow.TitleRoiImagePath, Converter={StaticResource ManualReviewRoiImageConverter}, ConverterParameter=title}" />
+                                                    </StackPanel>
+                                                </Border>
+                                                <Border Style="{StaticResource Roi}">
+                                                    <StackPanel>
+                                                        <TextBlock Text="アーティスト ROI" Style="{StaticResource Muted}" />
+                                                        <Image Height="30" HorizontalAlignment="Left" Stretch="Uniform"
+                                                               Source="{Binding SelectedManualReviewRow.ArtistRoiImagePath, Converter={StaticResource ManualReviewRoiImageConverter}, ConverterParameter=artist}" />
+                                                    </StackPanel>
+                                                </Border>
+                                                <TextBlock Style="{StaticResource Muted}" Margin="0,7,0,0">
+                                                    <Run Text="未レビュー " /><Run Text="{Binding ManualReviewUnreviewedCount, Mode=OneWay}" />
+                                                    <Run Text=" · 確定 " /><Run Text="{Binding ManualReviewConfirmedCount, Mode=OneWay}" />
+                                                    <Run Text=" · 却下 " /><Run Text="{Binding ManualReviewRejectedCount, Mode=OneWay}" />
+                                                    <Run Text=" · 保留 " /><Run Text="{Binding ManualReviewHoldCount, Mode=OneWay}" />
+                                                </TextBlock>
                                             </StackPanel>
-                                        </StackPanel>
-                                    </Border>
-                                </StackPanel>
-                            </ScrollViewer>
-                        </TabItem>
-                        <TabItem Header="レビュー済み">
-                        <Grid Margin="14">
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="*" />
-                            </Grid.RowDefinitions>
-                            <TextBlock Grid.Row="0" Margin="0,0,0,10"
-                                       Text="現在の登録内容と、次回の反映予定を比較できます。変更なし・確定・reject・保留を選択し、下の一括反映で確定します。"
-                                       Foreground="{StaticResource StudioMuted}" TextWrapping="Wrap" />
-                            <DataGrid Grid.Row="1" ItemsSource="{Binding ReviewedManualReviewRows}"
-                                      SelectedItem="{Binding SelectedReviewedManualReviewRow, Mode=TwoWay}"
-                                      IsReadOnly="False" AutoGenerateColumns="False" SelectionMode="Single"
-                                      RowHeight="104" CanUserAddRows="False" HeadersVisibility="Column"
-                                      GridLinesVisibility="Horizontal">
-                                <DataGrid.Columns>
-                                    <DataGridTextColumn Header="現在の状態" Binding="{Binding CurrentStatusDisplay}" Width="105"
-                                                        IsReadOnly="True" />
-                                    <DataGridTemplateColumn Header="現在のsong" Width="250" IsReadOnly="True">
-                                        <DataGridTemplateColumn.CellTemplate>
-                                            <DataTemplate>
-                                                <TextBlock Text="{Binding CurrentSongDisplay}" TextWrapping="Wrap" Margin="4" />
-                                            </DataTemplate>
-                                        </DataGridTemplateColumn.CellTemplate>
-                                    </DataGridTemplateColumn>
-                                    <DataGridTemplateColumn Header="反映予定" Width="105">
-                                        <DataGridTemplateColumn.CellTemplate>
-                                            <DataTemplate>
-                                                <ComboBox IsEnabled="{Binding DataContext.CanUseManualReviewActions, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                          ItemsSource="{Binding StatusOptions}"
-                                                          DisplayMemberPath="Display"
-                                                          SelectedValuePath="Value"
-                                                          SelectedValue="{Binding DraftStatus, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                          Margin="2" />
-                                            </DataTemplate>
-                                        </DataGridTemplateColumn.CellTemplate>
-                                    </DataGridTemplateColumn>
-                                    <DataGridTemplateColumn Header="予定song" Width="290">
-                                        <DataGridTemplateColumn.CellTemplate>
-                                            <DataTemplate>
-                                                <StackPanel>
-                                                    <TextBox IsEnabled="{Binding DataContext.CanUseManualReviewActions, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                          Text="{Binding SongSearch, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                             ToolTip="title / alias / artist / song ID" />
-                                                    <ComboBox IsEnabled="{Binding DataContext.CanUseManualReviewActions, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                          ItemsSource="{Binding SongChoices}"
-                                                              SelectedItem="{Binding SelectedSearchResult, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                              IsEditable="False">
+                                            <StackPanel x:Name="TriageEditor" Grid.Column="2">
+                                                <TextBlock Text="上位候補" FontWeight="SemiBold" />
+                                                <ItemsControl ItemsSource="{Binding SelectedManualReviewRow.AiCandidates}">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <Button Click="ChooseAiCandidate_Click" HorizontalContentAlignment="Left"
+                                                                    Margin="0,2,0,1" MinHeight="28" Padding="8,3"
+                                                                    IsEnabled="{Binding DataContext.CanUseManualReviewActions, RelativeSource={RelativeSource AncestorType=Window}}">
+                                                                <TextBlock Text="{Binding Label}" TextWrapping="Wrap" />
+                                                            </Button>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                                <StackPanel DataContext="{Binding SelectedManualReviewRow}"
+                                                            IsEnabled="{Binding DataContext.CanUseManualReviewActions, RelativeSource={RelativeSource AncestorType=Window}}">
+                                                    <TextBlock Text="手動検索" Style="{StaticResource Muted}" Margin="0,4,0,2" />
+                                                    <TextBox Text="{Binding SongSearch, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                             AutomationProperties.Name="曲名・別名・アーティスト・曲 ID で検索" />
+                                                    <ComboBox ItemsSource="{Binding SongChoices}" AutomationProperties.Name="検索結果から曲を選択"
+                                                              SelectedItem="{Binding SelectedSearchResult, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,0,2">
                                                         <ComboBox.ItemTemplate>
                                                             <DataTemplate>
                                                                 <StackPanel>
                                                                     <TextBlock Text="{Binding Title}" />
-                                                                    <TextBlock Text="{Binding Artist}" Foreground="{StaticResource StudioMuted}" FontSize="11" />
+                                                                    <TextBlock Text="{Binding Artist}" Foreground="{StaticResource StudioMuted}" />
                                                                 </StackPanel>
                                                             </DataTemplate>
                                                         </ComboBox.ItemTemplate>
                                                     </ComboBox>
-                                                    <TextBlock Text="{Binding DraftSongDisplay, Mode=OneWay}"
-                                                               Foreground="{StaticResource StudioMuted}" FontSize="11" TextWrapping="Wrap" />
+                                                    <TextBlock Text="{Binding TruthSongDisplay}" Style="{StaticResource Muted}" Margin="0,0,0,3" />
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="Auto" />
+                                                            <ColumnDefinition Width="94" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                            <ColumnDefinition Width="*" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <TextBlock Text="反映予定" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,5,0" />
+                                                        <ComboBox Grid.Column="1" ItemsSource="{Binding StatusOptions}" DisplayMemberPath="Display" SelectedValuePath="Value"
+                                                                  SelectedValue="{Binding Status, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                                        <TextBlock Grid.Column="2" Text="メモ" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="8,0,5,0" />
+                                                        <TextBox Grid.Column="3" Text="{Binding Notes, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                                 AutomationProperties.Name="レビューのメモ" AcceptsReturn="True" TextWrapping="Wrap"
+                                                                 MaxHeight="54" VerticalScrollBarVisibility="Auto" />
+                                                    </Grid>
+                                                    <TextBlock Text="{Binding DraftStateDisplay}" Style="{StaticResource Muted}" Margin="0,3,0,0" />
                                                 </StackPanel>
-                                            </DataTemplate>
-                                        </DataGridTemplateColumn.CellTemplate>
-                                    </DataGridTemplateColumn>
-                                    <DataGridTemplateColumn Header="メモ" Width="170">
-                                        <DataGridTemplateColumn.CellTemplate>
-                                            <DataTemplate>
-                                                <TextBox IsEnabled="{Binding DataContext.CanUseManualReviewActions, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                          Text="{Binding Notes, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                         MinHeight="62" AcceptsReturn="True" TextWrapping="Wrap" />
-                                            </DataTemplate>
-                                        </DataGridTemplateColumn.CellTemplate>
-                                    </DataGridTemplateColumn>
-                                    <DataGridTemplateColumn Header="登録経路 / 実行時刻" Width="210" IsReadOnly="True">
-                                        <DataGridTemplateColumn.CellTemplate>
-                                            <DataTemplate>
-                                                <StackPanel Margin="4">
-                                                    <TextBlock Text="{Binding RegisteredRoute}" TextWrapping="Wrap" />
-                                                    <TextBlock Text="{Binding ProcessedAt}" Foreground="{StaticResource StudioMuted}"
-                                                               FontSize="11" TextWrapping="Wrap" />
-                                                </StackPanel>
-                                            </DataTemplate>
-                                        </DataGridTemplateColumn.CellTemplate>
-                                    </DataGridTemplateColumn>
-                                    <DataGridTemplateColumn Header="保存状態 / エラー" Width="165" IsReadOnly="True">
-                                        <DataGridTemplateColumn.CellTemplate>
-                                            <DataTemplate>
-                                                <TextBlock Text="{Binding DraftStateDisplay}" TextWrapping="Wrap" Margin="4">
-                                                    <TextBlock.Style>
-                                                        <Style TargetType="TextBlock">
-                                                            <Setter Property="Foreground" Value="{StaticResource StudioError}" />
-                                                            <Style.Triggers>
-                                                                <DataTrigger Binding="{Binding IsSaved, Mode=OneWay}" Value="True">
-                                                                    <Setter Property="Foreground" Value="{StaticResource StudioSuccess}" />
-                                                                </DataTrigger>
-                                                            </Style.Triggers>
-                                                        </Style>
-                                                    </TextBlock.Style>
-                                                </TextBlock>
-                                            </DataTemplate>
-                                        </DataGridTemplateColumn.CellTemplate>
-                                    </DataGridTemplateColumn>
-                                    <DataGridTextColumn Header="observation_id" Binding="{Binding ObservationIdShort}" Width="110"
-                                                        IsReadOnly="True" />
-                                </DataGrid.Columns>
-                            </DataGrid>
-                        </Grid>
-                                </TabItem>
-                    </TabControl>
-                </DockPanel>
-        </TabItem>
-        <TabItem Header="Step 4  近似 M7 収集">
-            <ScrollViewer VerticalScrollBarVisibility="Auto">
-                <StackPanel Margin="18">
-                    <TextBlock Text="近似 M7 収集" Style="{StaticResource ScreenTitle}" />
-                    <Border Style="{StaticResource Card}">
-                        <TextBlock Text="子 4 で実装予定です。" Foreground="{StaticResource StudioMuted}" />
-                    </Border>
-                </StackPanel>
-            </ScrollViewer>
-        </TabItem>
-        <TabItem Header="Step 5  リリース検証">
-            <ScrollViewer VerticalScrollBarVisibility="Auto">
-                <StackPanel Margin="18">
-                    <TextBlock Text="リリース検証" Style="{StaticResource ScreenTitle}" />
-                    <Border Style="{StaticResource Card}">
-                        <TextBlock Text="子 5 で実装予定です。" Foreground="{StaticResource StudioMuted}" />
-                    </Border>
-                </StackPanel>
-            </ScrollViewer>
-        </TabItem>
-        <TabItem Header="Library  全曲カタログ管理" DockPanel.Dock="Bottom">
-
-                <Grid Margin="18">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*" />
-                    </Grid.RowDefinitions>
-                    <StackPanel Margin="0,0,0,10">
-                        <TextBlock Text="全曲カタログ管理" Style="{StaticResource ScreenTitle}" />
-                        <UniformGrid Columns="5" Margin="0,0,0,10">
-                            <Border Style="{StaticResource Card}" Margin="0,0,6,0">
-                                <StackPanel>
-                                    <TextBlock Text="収集済み" Foreground="{StaticResource StudioMuted}" />
-                                    <TextBlock Text="{Binding CollectedCountDisplay, Mode=OneWay}"
-                                               FontSize="22" FontWeight="SemiBold" />
-                                </StackPanel>
-                            </Border>
-                            <Border Style="{StaticResource Card}" Margin="6,0">
-                                <StackPanel>
-                                    <TextBlock Text="レビュー待ち" Foreground="{StaticResource StudioMuted}" />
-                                    <TextBlock Text="{Binding ReviewPendingSongCountDisplay, Mode=OneWay}"
-                                               FontSize="22" FontWeight="SemiBold" Foreground="{StaticResource StudioWarning}" />
-                                </StackPanel>
-                            </Border>
-                            <Border Style="{StaticResource Card}" Margin="6,0">
-                                <StackPanel>
-                                    <TextBlock Text="未収集" Foreground="{StaticResource StudioMuted}" />
-                                    <TextBlock Text="{Binding UncollectedCountDisplay, Mode=OneWay}"
-                                               FontSize="22" FontWeight="SemiBold" />
-                                </StackPanel>
-                            </Border>
-                            <Border Style="{StaticResource Card}" Margin="6,0">
-                                <StackPanel>
-                                    <TextBlock Text="曲未特定" Foreground="{StaticResource StudioMuted}" />
-                                    <TextBlock Text="{Binding UnresolvedCountDisplay, Mode=OneWay}"
-                                               FontSize="22" FontWeight="SemiBold" />
-                                </StackPanel>
-                            </Border>
-                            <Border Style="{StaticResource Card}" Margin="6,0,0,0">
-                                <StackPanel>
-                                    <TextBlock Text="曲情報外" Foreground="{StaticResource StudioMuted}" />
-                                    <TextBlock Text="{Binding OrphanedCountDisplay, Mode=OneWay}"
-                                               FontSize="22" FontWeight="SemiBold" />
-                                </StackPanel>
-                            </Border>
-                        </UniformGrid>
-                        <WrapPanel>
-                            <TextBlock Text="曲検索" VerticalAlignment="Center" Margin="0,0,8,0" />
-                            <TextBox Width="240" Text="{Binding LibrarySearch, UpdateSourceTrigger=PropertyChanged}"
-                                     AutomationProperties.Name="曲名・別名・アーティスト・曲 ID で検索" Margin="0,0,12,0" />
-                            <TextBlock Text="状態" VerticalAlignment="Center" Margin="0,0,8,0" />
-                            <ComboBox Width="155" ItemsSource="{Binding CoverageFilterOptions}"
-                                      DisplayMemberPath="Display" SelectedValuePath="Value"
-                                      SelectedValue="{Binding SelectedCoverageStatus}" />
-                        </WrapPanel>
-                        <TextBlock Text="{Binding CollectionOrphanSummaryDisplay, Mode=OneWay}"
-                                   Foreground="{StaticResource StudioMuted}" Margin="0,8,0,0" />
-                    </StackPanel>
-                    <Grid Grid.Row="1">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="3*" />
-                            <ColumnDefinition Width="2*" />
-                        </Grid.ColumnDefinitions>
-                        <DataGrid ItemsSource="{Binding Songs}"
-                                  SelectedItem="{Binding SelectedCollectionSong, Mode=TwoWay}"
-                                  IsReadOnly="True" AutoGenerateColumns="False"
-                                  Margin="0,0,8,0">
-                            <DataGrid.Columns>
-                                <DataGridTextColumn Header="状態" Binding="{Binding CoverageStatusDisplay}" Width="100" />
-                                <DataGridTextColumn Header="曲名" Binding="{Binding Title}" Width="2*" ElementStyle="{StaticResource GridText}" />
-                                <DataGridTextColumn Header="アーティスト" Binding="{Binding Artist}" Width="*" MinWidth="105" ElementStyle="{StaticResource GridText}" />
-                                <DataGridTextColumn Header="登録ジャケット数" Binding="{Binding ReferenceCount}" Width="108" />
-                                <DataGridTextColumn Header="理由" Binding="{Binding ReasonDisplay}" Width="2*" />
-                                <DataGridTextColumn Header="song ID" Binding="{Binding SongId}" Width="*" />
-                            </DataGrid.Columns>
-                        </DataGrid>
-                        <Border Grid.Column="1" Style="{StaticResource Card}" Margin="8,0,0,0">
-                            <Grid>
+                                                <WrapPanel>
+                                                    <Button Content="却下" Style="{StaticResource DangerButton}" Click="DraftReject_Click"
+                                                            ToolTip="却下を下書きへ移します" IsEnabled="{Binding CanUseManualReviewActions}" />
+                                                    <Button Content="手動下書きを一括反映" Style="{StaticResource PrimaryButton}" Click="ApplyDrafts_Click"
+                                                            IsEnabled="{Binding CanUseManualReviewActions}" />
+                                                </WrapPanel>
+                                            </StackPanel>
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </TabItem>
+                    <TabItem AutomationProperties.Name="レビュー済み">
+                        <TabItem.Header>
+                            <TextBlock Text="{Binding ReviewedManualReviewRows.Count, StringFormat=レビュー済み {0} 件}" />
+                        </TabItem.Header>
+                        <DockPanel>
+                            <Button DockPanel.Dock="Bottom" Content="手動下書きを一括反映" Style="{StaticResource PrimaryButton}"
+                                    Click="ApplyDrafts_Click" IsEnabled="{Binding CanUseManualReviewActions}" HorizontalAlignment="Right" />
+                            <Grid Margin="14">
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="Auto" />
                                     <RowDefinition Height="*" />
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="Auto" />
                                 </Grid.RowDefinitions>
-                                <TextBlock Text="登録ジャケット詳細" FontSize="15"
-                                           FontWeight="SemiBold" />
-                                <TextBlock Grid.Row="1"
-                                           Text="{Binding SelectedCollectionSongDisplay, Mode=OneWay}"
-                                           Foreground="{StaticResource StudioMuted}" TextWrapping="Wrap" Margin="0,6,0,8" />
-                                <DataGrid Grid.Row="2"
-                                          ItemsSource="{Binding CollectionReferenceDetails}"
+                                <TextBlock Grid.Row="0" Margin="0,0,0,10"
+                                           Text="現在の登録内容と、次回の反映予定を比較できます。変更なし・確定・reject・保留を選択し、手動下書きを一括反映で確定します。"
+                                           Foreground="{StaticResource StudioMuted}" TextWrapping="Wrap" />
+                                <DataGrid Grid.Row="1" ItemsSource="{Binding ReviewedManualReviewRows}"
+                                          SelectedItem="{Binding SelectedReviewedManualReviewRow, Mode=TwoWay}"
+                                          IsReadOnly="False" AutoGenerateColumns="False" SelectionMode="Single"
+                                          RowHeight="104" CanUserAddRows="False" HeadersVisibility="Column"
+                                          GridLinesVisibility="Horizontal">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="現在の状態" Binding="{Binding CurrentStatusDisplay}" Width="105"
+                                                            IsReadOnly="True" />
+                                        <DataGridTemplateColumn Header="現在のsong" Width="250" IsReadOnly="True">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding CurrentSongDisplay}" TextWrapping="Wrap" Margin="4" />
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+                                        <DataGridTemplateColumn Header="反映予定" Width="105">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <ComboBox IsEnabled="{Binding DataContext.CanUseManualReviewActions, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                              ItemsSource="{Binding StatusOptions}"
+                                                              DisplayMemberPath="Display"
+                                                              SelectedValuePath="Value"
+                                                              SelectedValue="{Binding DraftStatus, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                              Margin="2" />
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+                                        <DataGridTemplateColumn Header="予定song" Width="290">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <StackPanel>
+                                                        <TextBox IsEnabled="{Binding DataContext.CanUseManualReviewActions, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                              Text="{Binding SongSearch, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                                 ToolTip="title / alias / artist / song ID" />
+                                                        <ComboBox IsEnabled="{Binding DataContext.CanUseManualReviewActions, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                              ItemsSource="{Binding SongChoices}"
+                                                                  SelectedItem="{Binding SelectedSearchResult, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                                  IsEditable="False">
+                                                            <ComboBox.ItemTemplate>
+                                                                <DataTemplate>
+                                                                    <StackPanel>
+                                                                        <TextBlock Text="{Binding Title}" />
+                                                                        <TextBlock Text="{Binding Artist}" Foreground="{StaticResource StudioMuted}" FontSize="11" />
+                                                                    </StackPanel>
+                                                                </DataTemplate>
+                                                            </ComboBox.ItemTemplate>
+                                                        </ComboBox>
+                                                        <TextBlock Text="{Binding DraftSongDisplay, Mode=OneWay}"
+                                                                   Foreground="{StaticResource StudioMuted}" FontSize="11" TextWrapping="Wrap" />
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+                                        <DataGridTemplateColumn Header="メモ" Width="170">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <TextBox IsEnabled="{Binding DataContext.CanUseManualReviewActions, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                              Text="{Binding Notes, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                             MinHeight="62" AcceptsReturn="True" TextWrapping="Wrap" />
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+                                        <DataGridTemplateColumn Header="登録経路 / 実行時刻" Width="210" IsReadOnly="True">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <StackPanel Margin="4">
+                                                        <TextBlock Text="{Binding RegisteredRoute}" TextWrapping="Wrap" />
+                                                        <TextBlock Text="{Binding ProcessedAt}" Foreground="{StaticResource StudioMuted}"
+                                                                   FontSize="11" TextWrapping="Wrap" />
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+                                        <DataGridTemplateColumn Header="保存状態 / エラー" Width="165" IsReadOnly="True">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding DraftStateDisplay}" TextWrapping="Wrap" Margin="4">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock">
+                                                                <Setter Property="Foreground" Value="{StaticResource StudioError}" />
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding IsSaved, Mode=OneWay}" Value="True">
+                                                                        <Setter Property="Foreground" Value="{StaticResource StudioSuccess}" />
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+                                        <DataGridTextColumn Header="observation_id" Binding="{Binding ObservationIdShort}" Width="110"
+                                                            IsReadOnly="True" />
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </Grid>
+                        </DockPanel>
+                    </TabItem>
+                </TabControl>
+            </DockPanel>
+        </TabItem>
+        <TabItem AutomationProperties.Name="Step 4  近似 M7 収集">
+            <TabItem.Header>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="25" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Border Style="{StaticResource StepBadge}">
+                        <TextBlock Text="04" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <StackPanel Grid.Column="1" Margin="6,0,3,0" VerticalAlignment="Center">
+                        <TextBlock Text="近似 M7 収集" FontWeight="SemiBold" FontSize="12" />
+                        <TextBlock Text="ペア・RESULT 登録" Style="{StaticResource Muted}" FontSize="10" />
+                    </StackPanel>
+
+                    <Border Grid.Column="2" Style="{StaticResource Chip}">
+                        <TextBlock Text="子4" TextWrapping="NoWrap" />
+                    </Border>
+                </Grid>
+            </TabItem.Header>
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Margin="22,16,22,20">
+                    <StackPanel Margin="0,0,0,13">
+                        <TextBlock Text="STEP 04" Style="{StaticResource Kicker}" />
+                        <TextBlock Text="近似 M7 収集" Style="{StaticResource ScreenTitle}" />
+                        <TextBlock Text="近似ジャケットを持つ曲の RESULT 特徴量の収集工程です。" Style="{StaticResource Muted}" />
+                    </StackPanel>
+
+                    <Border Style="{StaticResource Notice}">
+                        <TextBlock Text="子 4 で実装予定です。" />
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+        </TabItem>
+        <TabItem AutomationProperties.Name="Step 5  リリース検証">
+            <TabItem.Header>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="25" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Border Style="{StaticResource StepBadge}">
+                        <TextBlock Text="05" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <StackPanel Grid.Column="1" Margin="6,0,3,0" VerticalAlignment="Center">
+                        <TextBlock Text="リリース検証" FontWeight="SemiBold" FontSize="12" />
+                        <TextBlock Text="候補・整合確認" Style="{StaticResource Muted}" FontSize="10" />
+                    </StackPanel>
+
+                    <Border Grid.Column="2" Style="{StaticResource Chip}">
+                        <TextBlock Text="子5" TextWrapping="NoWrap" />
+                    </Border>
+                </Grid>
+            </TabItem.Header>
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Margin="22,16,22,20">
+                    <StackPanel Margin="0,0,0,13">
+                        <TextBlock Text="STEP 05" Style="{StaticResource Kicker}" />
+                        <TextBlock Text="リリース検証" Style="{StaticResource ScreenTitle}" />
+                        <TextBlock Text="収集状況の確認からリリース候補の整合検証へ進む工程です。" Style="{StaticResource Muted}" />
+                    </StackPanel>
+
+                    <Border Style="{StaticResource Notice}">
+                        <TextBlock Text="子 5 で実装予定です。" />
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+        </TabItem>
+        <TabItem AutomationProperties.Name="Library  全曲カタログ管理" Tag="Library">
+            <TabItem.Header>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="25" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Border Style="{StaticResource StepBadge}">
+                        <TextBlock Text="▤" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <StackPanel Grid.Column="1" Margin="6,0,3,0" VerticalAlignment="Center">
+                        <TextBlock Text="全曲カタログ管理" FontWeight="SemiBold" FontSize="12" />
+                        <TextBlock Text="検索・プレビュー・削除" Style="{StaticResource Muted}" FontSize="10" />
+                    </StackPanel>
+                </Grid>
+            </TabItem.Header>
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Margin="22,16,22,20">
+                    <StackPanel Margin="0,0,0,13">
+                        <TextBlock Text="LIBRARY" Style="{StaticResource Kicker}" />
+                        <TextBlock Text="全曲カタログ管理" Style="{StaticResource ScreenTitle}" />
+                        <TextBlock Text="GP 対象曲の収集状況を検索し、登録ジャケットを確認します。" Style="{StaticResource Muted}" />
+                    </StackPanel>
+
+                    <Grid Margin="0,0,-9,12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" /><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /><ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border Grid.Column="0" Style="{StaticResource Card}" Margin="0,0,9,0">
+                            <StackPanel>
+                                <TextBlock Text="GP 対象曲" Style="{StaticResource Muted}" />
+                                <TextBlock Text="{Binding GrandPrixSongCountDisplay, Mode=OneWay}" Style="{StaticResource Metric}" Foreground="{StaticResource StudioText}" />
+                                <TextBlock Text="カタログの分母" Style="{StaticResource Muted}" />
+                            </StackPanel>
+                        </Border>
+                        <Border Grid.Column="1" Style="{StaticResource Card}" Margin="0,0,9,0">
+                            <StackPanel>
+                                <TextBlock Text="収集済み" Style="{StaticResource Muted}" />
+                                <TextBlock Text="{Binding CollectedCountDisplay, Mode=OneWay}" Style="{StaticResource Metric}" Foreground="{StaticResource StudioSuccess}" />
+                                <TextBlock Text="登録ジャケットあり" Style="{StaticResource Muted}" />
+                            </StackPanel>
+                        </Border>
+                        <Border Grid.Column="2" Style="{StaticResource Card}" Margin="0,0,9,0">
+                            <StackPanel>
+                                <TextBlock Text="未収集" Style="{StaticResource Muted}" />
+                                <TextBlock Text="{Binding UncollectedCountDisplay, Mode=OneWay}" Style="{StaticResource Metric}" Foreground="{StaticResource StudioWarning}" />
+                                <TextBlock Text="曲" Style="{StaticResource Muted}" />
+                            </StackPanel>
+                        </Border>
+                        <Border Grid.Column="3" Style="{StaticResource Card}" Margin="0,0,9,0">
+                            <StackPanel>
+                                <TextBlock Text="未レビュー" Style="{StaticResource Muted}" />
+                                <TextBlock Text="{Binding ManualReviewRows.Count, Mode=OneWay}" Style="{StaticResource Metric}" Foreground="{StaticResource StudioWarning}" />
+                                <TextBlock Text="観測" Style="{StaticResource Muted}" />
+                            </StackPanel>
+                        </Border>
+
+                    </Grid>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="1.7*" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border Style="{StaticResource Card}" VerticalAlignment="Top">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,7">
+                                    <TextBlock DockPanel.Dock="Right" Style="{StaticResource Muted}" VerticalAlignment="Center" TextWrapping="NoWrap">
+                                        <Run Text="未レビュー " /><Run Text="{Binding ReviewPendingCountDisplay, Mode=OneWay}" />
+                                        <Run Text=" · 孤立参照 " /><Run Text="{Binding OrphanedCountDisplay, Mode=OneWay}" /><Run Text=" 件" />
+                                    </TextBlock>
+                                    <TextBlock Text="収集状況" Style="{StaticResource PanelTitle}" />
+                                </DockPanel>
+                                <WrapPanel Margin="0,0,0,8">
+                                    <TextBlock Text="曲検索" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,6,4" />
+                                    <TextBox Width="182" Text="{Binding LibrarySearch, UpdateSourceTrigger=PropertyChanged}"
+                                             AutomationProperties.Name="曲名・別名・アーティスト・曲 ID で検索"
+                                             ToolTip="曲名・別名・アーティスト・曲 ID で検索" Margin="0,0,7,4" />
+                                    <ComboBox Width="131" ItemsSource="{Binding CoverageFilterOptions}" DisplayMemberPath="Display"
+                                              SelectedValuePath="Value" SelectedValue="{Binding SelectedCoverageStatus}"
+                                              AutomationProperties.Name="収集状況で絞り込む" Margin="0,0,0,4" />
+                                </WrapPanel>
+                                <DataGrid ItemsSource="{Binding Songs}"
+                                          SelectedItem="{Binding SelectedCollectionSong, Mode=TwoWay}"
+                                          IsReadOnly="True" AutoGenerateColumns="False"
+                                          MaxHeight="390" MinHeight="94">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="状態" Binding="{Binding CoverageStatusDisplay}" Width="100" />
+                                        <DataGridTextColumn Header="曲名" Binding="{Binding Title}" Width="2*" ElementStyle="{StaticResource GridText}" />
+                                        <DataGridTextColumn Header="アーティスト" Binding="{Binding Artist}" Width="*" MinWidth="105" ElementStyle="{StaticResource GridText}" />
+                                        <DataGridTextColumn Header="登録ジャケット数" Binding="{Binding ReferenceCount}" Width="108" />
+                                        <DataGridTextColumn Header="理由" Binding="{Binding ReasonDisplay}" Width="2*" />
+                                        <DataGridTextColumn Header="song ID" Binding="{Binding SongId}" Width="*" />
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </StackPanel>
+                        </Border>
+                        <Border Grid.Column="2" Style="{StaticResource Card}" VerticalAlignment="Top">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,8">
+                                    <Border DockPanel.Dock="Right" Style="{StaticResource Chip}">
+                                        <TextBlock Text="{Binding SelectedCollectionSong.CoverageStatusDisplay, TargetNullValue=未選択}" />
+                                    </Border>
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding SelectedCollectionSong.Title, TargetNullValue=曲を選択}" Style="{StaticResource PanelTitle}" />
+                                        <TextBlock Text="{Binding SelectedCollectionSong.Artist}" Style="{StaticResource Muted}" />
+                                    </StackPanel>
+                                </DockPanel>
+                                <TextBlock Text="登録ジャケット" FontWeight="SemiBold" Margin="0,0,0,6" />
+                                <DataGrid ItemsSource="{Binding CollectionReferenceDetails}" MinHeight="115" MaxHeight="318"
                                           SelectedItem="{Binding SelectedCollectionReference, Mode=TwoWay}"
                                           IsReadOnly="True" AutoGenerateColumns="False"
                                           HeadersVisibility="Column" CanUserAddRows="False"
@@ -679,8 +969,8 @@
                                                             VerticalContentAlignment="Center">
                                                         <Image Source="{Binding SourceImagePath,
                                                             Converter={StaticResource ManualReviewRoiImageConverter},
-                                                            ConverterParameter=full}"
-                                                               Width="78" Height="62" Stretch="Uniform" />
+                                                                             ConverterParameter=jacket}"
+                                                                                Width="52" Height="52" Stretch="Uniform" />
                                                     </Button>
                                                 </DataTemplate>
                                             </DataGridTemplateColumn.CellTemplate>
@@ -696,18 +986,18 @@
                                                             Width="160" />
                                     </DataGrid.Columns>
                                 </DataGrid>
-                                <TextBlock Grid.Row="3"
-                                           Text="{Binding SelectedCollectionReferenceDisplay, Mode=OneWay}"
-                                           Foreground="{StaticResource StudioMuted}" TextWrapping="Wrap" Margin="0,8,0,4" />
-                                <Button Grid.Row="4" Content="登録ジャケットを削除"
-                                        IsEnabled="{Binding CanDeleteSelectedCollectionReference}"
-                                        Click="DeleteCollectionReference_Click"
-                                        HorizontalAlignment="Right"
-                                        Foreground="{StaticResource StudioError}" />
-                            </Grid>
+                                <TextBlock Text="{Binding SelectedCollectionReferenceDisplay, Mode=OneWay}" Style="{StaticResource Muted}" Margin="0,6,0,4" />
+                                <WrapPanel>
+                                    <Button Content="詳細プレビュー" Click="PreviewCollectionReferenceImage_Click"
+                                            DataContext="{Binding SelectedCollectionReference}" />
+                                    <Button Content="登録ジャケットを削除" Style="{StaticResource DangerButton}"
+                                            IsEnabled="{Binding CanDeleteSelectedCollectionReference}" Click="DeleteCollectionReference_Click" />
+                                </WrapPanel>
+                            </StackPanel>
                         </Border>
                     </Grid>
-                </Grid>
-                    </TabItem>
+                </StackPanel>
+            </ScrollViewer>
+        </TabItem>
     </TabControl>
 </Window>

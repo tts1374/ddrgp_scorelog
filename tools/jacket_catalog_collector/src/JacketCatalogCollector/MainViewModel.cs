@@ -231,6 +231,22 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
         _ => "処理中",
     };
 
+    public string UpdateRailStatus => OperationState == CollectorOperationState.Failed
+        || officialSnapshotOutcome == OfficialSnapshotOperationOutcome.Failed ? "失敗"
+        : masterSummary is not null && officialSnapshotMetadata is not null ? "更新済" : "確認";
+
+    public string CaptureStatus => OperationState switch
+    {
+        CollectorOperationState.FinalizingCollection => "照合中",
+        CollectorOperationState.RetryingCatalog => "照合中",
+        _ when collectionStopping => "停止中",
+        _ when collectionStarting => "接続中",
+        CollectorOperationState.Collecting => "収集中",
+        _ => "停止中",
+    };
+
+    public bool HasRecentOperation => StatusTitle != "準備完了";
+
     public string MasterVersion => projection?.Master.MasterVersion ?? "未選択";
     public string MasterSourceHash => projection?.Master.SourceHash ?? "—";
     public string MasterCounts => projection is null
@@ -341,9 +357,12 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
         _ => projection is null ? "読み込み中…" : "利用可能",
     };
     public string MasterSongCountDisplay => projection is null ? "—" : $"{projection.Master.SongCount:N0} 曲";
+    public string GrandPrixSongCountDisplay => projection is null
+        ? "—" : $"{projection.Coverage.GrandPrixSongCount:N0}";
     public string MasterChartCountDisplay => projection is null ? "—" : $"{projection.Master.ChartCount:N0} 譜面";
     public string AddedGpSongsDisplay => addedGpSongs is { } count
         ? $"今回追加した GP 対象曲 {count:N0} 曲" : "今回追加した GP 対象曲 —";
+    public string AddedGpSongCountDisplay => addedGpSongs is { } count ? $"+{count:N0} 曲" : "—";
     public string LibrarySearch
     {
         get => librarySearch;
@@ -531,7 +550,13 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
     public string StatusTitle
     {
         get => statusTitle;
-        private set => SetField(ref statusTitle, value);
+        private set
+        {
+            if (SetField(ref statusTitle, value))
+            {
+                OnPropertyChanged(nameof(HasRecentOperation));
+            }
+        }
     }
     public string StatusMessage
     {
@@ -1525,6 +1550,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
                 cancellationToken);
             addedGpSongs = result.Before is null ? result.After.GrandPrixSongCount : result.After.AddedGpSongCount;
             OnPropertyChanged(nameof(AddedGpSongsDisplay));
+            OnPropertyChanged(nameof(AddedGpSongCountDisplay));
             try
             {
                 await InitializeDatabasesCoreAsync(cancellationToken);
@@ -2186,6 +2212,8 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
         OnPropertyChanged(nameof(MasterHeaderDisplay));
         OnPropertyChanged(nameof(CatalogHeaderDisplay));
         OnPropertyChanged(nameof(MasterSongCountDisplay));
+        OnPropertyChanged(nameof(GrandPrixSongCountDisplay));
+        OnPropertyChanged(nameof(UpdateRailStatus));
         OnPropertyChanged(nameof(MasterChartCountDisplay));
         OnPropertyChanged(nameof(CollectedCountDisplay));
         OnPropertyChanged(nameof(ReviewPendingSongCountDisplay));
@@ -2203,6 +2231,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
     private void NotifyOfficialSnapshotProperties()
     {
         OnPropertyChanged(nameof(OfficialSnapshotHeaderDisplay));
+        OnPropertyChanged(nameof(UpdateRailStatus));
         OnPropertyChanged(nameof(OfficialSnapshotUpdatedAtDisplay));
         OnPropertyChanged(nameof(OfficialSnapshotSongCountDisplay));
         OnPropertyChanged(nameof(OfficialSnapshotStoredImageCountDisplay));
@@ -2350,6 +2379,8 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
     private void NotifyOperationDisplayProperties()
     {
         OnPropertyChanged(nameof(OperationStateDisplay));
+        OnPropertyChanged(nameof(UpdateRailStatus));
+        OnPropertyChanged(nameof(CaptureStatus));
         OnPropertyChanged(nameof(MasterUserStatusDisplay));
         OnPropertyChanged(nameof(CatalogUserStatusDisplay));
         OnPropertyChanged(nameof(CanUpdateMaster));

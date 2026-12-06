@@ -158,7 +158,7 @@ public sealed class MainWindowXamlTests
         var tabs = document
             .Descendants()
             .Where(element => element.Name.LocalName == "TabItem")
-            .Select(element => element.Attribute("Header")?.Value)
+            .Select(element => element.Attribute("AutomationProperties.Name")?.Value)
             .ToList();
         var buttonLabels = document
             .Descendants()
@@ -197,7 +197,7 @@ public sealed class MainWindowXamlTests
         Assert.Contains(
             document.Descendants().Where(element => element.Name.LocalName == "TextBlock"),
             element => element.Attribute("Text")?.Value
-                == "{Binding OperationStateDisplay}");
+                == "{Binding CaptureStatus}");
         Assert.Contains(
             document.Descendants().Where(element => element.Name.LocalName == "TextBlock"),
             element => element.Attribute("Text")?.Value
@@ -205,7 +205,7 @@ public sealed class MainWindowXamlTests
         Assert.Contains(
             document.Descendants().Where(element => element.Name.LocalName == "CheckBox"),
             element => element.Descendants().Any(child => child.Attribute("Text")?.Value
-                    == "保存前照合済み候補を自動保存 (既定OFF)")
+                    == "自動保存 (既定OFF)")
                 && element.Attribute("IsChecked")?.Value
                     == "{Binding Observation.AutoSaveEnabled, Mode=TwoWay}");
         var normalLayoutValues = document
@@ -254,7 +254,7 @@ public sealed class MainWindowXamlTests
 
         var adminTab = Assert.Single(
             document.Descendants().Where(element => element.Name.LocalName == "TabItem"),
-            element => element.Attribute("Header")?.Value == "Step 1  マスタ・公式更新");
+            element => element.Attribute("AutomationProperties.Name")?.Value == "Step 1  マスタ・公式更新");
         var adminButtons = adminTab.Descendants()
             .Where(element => element.Name.LocalName == "Button")
             .Select(element => element.Attribute("Content")?.Value)
@@ -384,19 +384,14 @@ public sealed class MainWindowXamlTests
         var tabs = document
             .Descendants()
             .Where(element => element.Name.LocalName == "TabItem")
-            .Select(element => element.Attribute("Header")?.Value)
-            .ToList();
-        var headers = document
-            .Descendants()
-            .Where(element => element.Name.LocalName is "DataGridTextColumn" or "DataGridTemplateColumn")
-            .Select(element => element.Attribute("Header")?.Value)
+            .Select(element => element.Attribute("AutomationProperties.Name")?.Value)
             .ToList();
         Assert.Contains("Step 3  AI 補助レビュー", tabs);
         Assert.Contains("未レビュー", tabs);
         Assert.Contains("レビュー済み", tabs);
         Assert.Contains(
             document.Descendants().Where(element => element.Name.LocalName == "TabItem"),
-            element => element.Attribute("Header")?.Value == "レビュー済み"
+            element => element.Attribute("AutomationProperties.Name")?.Value == "レビュー済み"
                 && element.Attribute("IsEnabled") is null);
         Assert.Contains("{Binding AiGateRows}", bindings);
         Assert.Contains("{Binding AiTriageRows}", bindings);
@@ -443,13 +438,13 @@ public sealed class MainWindowXamlTests
             "RegisteredRoute", StringComparison.Ordinal));
         Assert.Contains(bindings, value => value.Contains(
             "ProcessedAt", StringComparison.Ordinal));
-        Assert.Contains("XLSXをエクスポート", buttons);
-        Assert.Contains("XLSXをインポート", buttons);
+        Assert.Contains("XLSX エクスポート", buttons);
+        Assert.Contains("XLSX インポート", buttons);
         Assert.Contains("手動下書きを一括反映", buttons);
-        Assert.Contains("チェックした候補を一括反映", buttons);
+        Assert.Contains("選択した行を一括反映", buttons);
         Assert.True(
-            buttons.IndexOf("XLSXをエクスポート") < buttons.IndexOf("XLSXをインポート")
-                && buttons.IndexOf("XLSXをインポート") < buttons.IndexOf("手動下書きを一括反映"));
+            buttons.IndexOf("XLSX エクスポート") < buttons.IndexOf("XLSX インポート")
+                && buttons.IndexOf("XLSX インポート") < buttons.IndexOf("手動下書きを一括反映"));
         Assert.DoesNotContain("↻", buttons);
         Assert.DoesNotContain("RefreshCandidates_Click", File.ReadAllText(GetMainWindowCodePath()));
         var code = File.ReadAllText(GetMainWindowCodePath());
@@ -460,12 +455,13 @@ public sealed class MainWindowXamlTests
         Assert.Contains("OverwritePrompt = true", code, StringComparison.Ordinal);
         Assert.DoesNotContain("IsUnderDataDirectory", code, StringComparison.Ordinal);
         Assert.DoesNotContain("未保存の下書きを保存", buttons);
-        Assert.Contains("反映する曲", headers);
-        Assert.Contains("メモ", headers);
+        Assert.Contains(document.Descendants(), element =>
+            element.Attribute("AutomationProperties.Name")?.Value == "反映する曲");
+        Assert.Contains("{Binding Notes, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}", bindings);
         Assert.Contains(bindings, value => value.Contains("ObservationIdShort", StringComparison.Ordinal));
         Assert.DoesNotContain("確定", buttons);
         Assert.DoesNotContain("再割当", buttons);
-        Assert.DoesNotContain("却下", buttons);
+        Assert.Contains("却下", buttons);
         Assert.DoesNotContain("再開", buttons);
     }
 
@@ -490,7 +486,7 @@ public sealed class MainWindowXamlTests
         Assert.Contains(bindings, value => value.Contains(
             "SourceImagePath", StringComparison.Ordinal));
         Assert.Contains(bindings, value => value.Contains(
-            "ConverterParameter=full", StringComparison.Ordinal));
+            "ConverterParameter=jacket", StringComparison.Ordinal));
         Assert.Contains(bindings, value => value.Contains(
             "CanDeleteSelectedCollectionReference", StringComparison.Ordinal));
         Assert.Contains(
@@ -502,6 +498,63 @@ public sealed class MainWindowXamlTests
             element => element.Attribute("Click")?.Value
                     == "PreviewCollectionReferenceImage_Click"
                 && element.Attribute("ToolTip")?.Value == "クリックで拡大表示");
+    }
+
+    [Fact]
+    public void WireframeUsesThreeColumnRailAndSeparateUpdateCards()
+    {
+        var root = LoadMainWindow().Root!;
+        var windowTabs = root.Elements().Single(element => element.Name.LocalName == "TabControl")
+            .Elements().Where(element => element.Name.LocalName == "TabItem").ToArray();
+        Assert.Equal(6, windowTabs.Length);
+        foreach (var tab in windowTabs)
+        {
+            var header = tab.Elements().Single(element => element.Name.LocalName == "TabItem.Header");
+            Assert.Equal(3, header.Descendants().Count(element => element.Name.LocalName == "ColumnDefinition"));
+        }
+        var updateButtons = windowTabs[0].Descendants()
+            .Where(element => element.Attribute("Click")?.Value is "UpdateMaster_Click" or "UpdateOfficialSnapshot_Click")
+            .ToArray();
+        Assert.Equal(2, updateButtons.Length);
+        Assert.All(updateButtons, button => Assert.Equal("{StaticResource PrimaryButton}", button.Attribute("Style")?.Value));
+        Assert.NotEqual(
+            updateButtons[0].Ancestors().First(element => element.Name.LocalName == "Border"),
+            updateButtons[1].Ancestors().First(element => element.Name.LocalName == "Border"));
+        Assert.Contains(windowTabs[0].Descendants(), element => element.Attribute("Click")?.Value == "OpenCollection_Click");
+        Assert.All(windowTabs.Skip(3).Take(2), tab =>
+            Assert.DoesNotContain(tab.Descendants(), element => element.Name.LocalName == "Button"));
+    }
+
+    [Fact]
+    public void WireframeKeepsObservationAndManualEditorInSeparateColumns()
+    {
+        var document = LoadMainWindow();
+        XNamespace xaml = "http://schemas.microsoft.com/winfx/2006/xaml";
+        var columns = document.Descendants().Single(element => element.Attribute(xaml + "Name")?.Value == "TriageColumns");
+        var observation = columns.Elements().Single(element => element.Attribute(xaml + "Name")?.Value == "TriageObservation");
+        var editor = columns.Elements().Single(element => element.Attribute(xaml + "Name")?.Value == "TriageEditor");
+        Assert.Equal("2", editor.Attribute("Grid.Column")?.Value);
+        Assert.Contains(observation.Descendants(), element => element.Attribute("ItemsSource")?.Value == "{Binding AiTriageRows}");
+        Assert.Contains(observation.Descendants(), element => element.Attribute("Text")?.Value == "アーティスト ROI");
+        Assert.Contains(editor.Descendants(), element => element.Attribute("Click")?.Value == "ChooseAiCandidate_Click");
+        Assert.Contains(editor.Descendants(), element => element.Attribute("Click")?.Value == "ApplyDrafts_Click");
+    }
+
+    [Fact]
+    public void StudioThemeUsesDistinctWireframeAccentAndPrimaryAndTemplatesTheCheckbox()
+    {
+        var theme = XDocument.Load(Path.Combine(Path.GetDirectoryName(GetMainWindowPath())!, "StudioTheme.xaml"));
+        XNamespace xaml = "http://schemas.microsoft.com/winfx/2006/xaml";
+        string? Brush(string key) =>
+            theme.Root!.Elements().Single(element => element.Attribute(xaml + "Key")?.Value == key).Attribute("Color")?.Value;
+        Assert.Equal("#93DDFF", Brush("StudioAccent"));
+        Assert.Equal("#B0A8FF", Brush("StudioPrimary"));
+        Assert.Equal("#171333", Brush("StudioOnPrimary"));
+        var checkbox = theme.Root!.Elements().Single(element => element.Attribute("TargetType")?.Value == "CheckBox");
+        Assert.Contains(checkbox.Descendants(), element => element.Name.LocalName == "ControlTemplate");
+        Assert.Contains(checkbox.Descendants(), element =>
+            element.Attribute("Property")?.Value == "Background"
+            && element.Attribute("Value")?.Value == "{StaticResource StudioPrimary}");
     }
 
     private static XDocument LoadMainWindow() => XDocument.Load(GetMainWindowPath());

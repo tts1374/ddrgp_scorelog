@@ -3,15 +3,19 @@
     <SolidColorBrush x:Key="StudioBackground" Color="#101822" />
     <SolidColorBrush x:Key="StudioRail" Color="#131E2C" />
     <SolidColorBrush x:Key="StudioCard" Color="#192633" />
+    <SolidColorBrush x:Key="StudioRaised" Color="#213143" />
+    <SolidColorBrush x:Key="StudioStatusBar" Color="#111C29" />
     <SolidColorBrush x:Key="StudioBorder" Color="#354759" />
     <SolidColorBrush x:Key="StudioText" Color="#EDF4FB" />
-    <SolidColorBrush x:Key="StudioMuted" Color="#ADBFD0" />
-    <SolidColorBrush x:Key="StudioAccent" Color="#B0A8FF" />
-    <SolidColorBrush x:Key="StudioSuccess" Color="#8FE0BD" />
-    <SolidColorBrush x:Key="StudioWarning" Color="#F6CA83" />
-    <SolidColorBrush x:Key="StudioError" Color="#FFA6A6" />
-    <SolidColorBrush x:Key="StudioSelection" Color="#343855" />
-    <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="#343855" />
+    <SolidColorBrush x:Key="StudioMuted" Color="#ADBED0" />
+    <SolidColorBrush x:Key="StudioAccent" Color="#93DDFF" />
+    <SolidColorBrush x:Key="StudioPrimary" Color="#B0A8FF" />
+    <SolidColorBrush x:Key="StudioOnPrimary" Color="#171333" />
+    <SolidColorBrush x:Key="StudioSuccess" Color="#86E4BF" />
+    <SolidColorBrush x:Key="StudioWarning" Color="#FFD08A" />
+    <SolidColorBrush x:Key="StudioError" Color="#FFABB5" />
+    <SolidColorBrush x:Key="StudioSelection" Color="#29324E" />
+    <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="#25374B" />
     <SolidColorBrush x:Key="{x:Static SystemColors.HighlightTextBrushKey}" Color="#EDF4FB" />
     <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}" Color="#293A4D" />
     <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightTextBrushKey}" Color="#EDF4FB" />
@@ -34,9 +38,84 @@
         <Setter Property="Padding" Value="14" />
     </Style>
     <Style x:Key="ScreenTitle" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="25" />
+        <Setter Property="FontSize" Value="31" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="Margin" Value="0,2,0,4" />
+    </Style>
+    <Style x:Key="Kicker" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="Consolas, Yu Gothic UI" />
+        <Setter Property="Foreground" Value="{StaticResource StudioAccent}" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontWeight" Value="Bold" />
+    </Style>
+    <Style x:Key="PanelTitle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="17" />
         <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="Margin" Value="0,0,0,12" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style x:Key="Muted" TargetType="TextBlock">
+        <Setter Property="Foreground" Value="{StaticResource StudioMuted}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="FontSize" Value="12" />
+    </Style>
+    <Style x:Key="Metric" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="28" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="Margin" Value="0,3,0,0" />
+    </Style>
+    <Style x:Key="Chip" TargetType="Border">
+        <Setter Property="Background" Value="#223448" />
+        <Setter Property="BorderBrush" Value="{StaticResource StudioBorder}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="5" />
+        <Setter Property="Padding" Value="6,2" />
+        <Setter Property="VerticalAlignment" Value="Top" />
+        <Setter Property="TextElement.Foreground" Value="{StaticResource StudioMuted}" />
+        <Setter Property="TextElement.FontSize" Value="11" />
+        <Setter Property="TextElement.FontWeight" Value="SemiBold" />
+    </Style>
+    <Style x:Key="ChipGood" TargetType="Border" BasedOn="{StaticResource Chip}">
+        <Setter Property="Background" Value="#15382F" />
+        <Setter Property="BorderBrush" Value="#366858" />
+        <Setter Property="TextElement.Foreground" Value="{StaticResource StudioSuccess}" />
+    </Style>
+    <Style x:Key="ChipWarn" TargetType="Border" BasedOn="{StaticResource Chip}">
+        <Setter Property="Background" Value="#3D3025" />
+        <Setter Property="BorderBrush" Value="#715B3E" />
+        <Setter Property="TextElement.Foreground" Value="{StaticResource StudioWarning}" />
+    </Style>
+    <Style x:Key="ChipBad" TargetType="Border" BasedOn="{StaticResource Chip}">
+        <Setter Property="Background" Value="#442B38" />
+        <Setter Property="BorderBrush" Value="#7D4958" />
+        <Setter Property="TextElement.Foreground" Value="{StaticResource StudioError}" />
+    </Style>
+    <Style x:Key="Notice" TargetType="Border">
+        <Setter Property="Background" Value="#223348" />
+        <Setter Property="BorderBrush" Value="#43627A" />
+        <Setter Property="BorderThickness" Value="3,1,1,1" />
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="Padding" Value="11,7" />
+    </Style>
+    <Style x:Key="NoticeGood" TargetType="Border" BasedOn="{StaticResource Notice}">
+        <Setter Property="Background" Value="#18372F" />
+        <Setter Property="BorderBrush" Value="#427F68" />
+        <Setter Property="TextElement.Foreground" Value="{StaticResource StudioSuccess}" />
+    </Style>
+    <Style x:Key="NoticeWarn" TargetType="Border" BasedOn="{StaticResource Notice}">
+        <Setter Property="Background" Value="#392F26" />
+        <Setter Property="BorderBrush" Value="#A78252" />
+        <Setter Property="TextElement.Foreground" Value="{StaticResource StudioWarning}" />
+    </Style>
+    <Style x:Key="NoticeBad" TargetType="Border" BasedOn="{StaticResource Notice}">
+        <Setter Property="Background" Value="#412A36" />
+        <Setter Property="BorderBrush" Value="#A25C6C" />
+        <Setter Property="TextElement.Foreground" Value="{StaticResource StudioError}" />
+    </Style>
+    <Style x:Key="Roi" TargetType="Border" BasedOn="{StaticResource Card}">
+        <Setter Property="Background" Value="#101825" />
+        <Setter Property="BorderBrush" Value="#4E6380" />
+        <Setter Property="Padding" Value="10,6" />
+        <Setter Property="CornerRadius" Value="5" />
     </Style>
     <Style TargetType="TextBlock">
         <Setter Property="TextWrapping" Value="Wrap" />
@@ -46,7 +125,7 @@
         <Setter Property="Margin" Value="0,4,8,4" />
         <Setter Property="MinHeight" Value="34" />
         <Setter Property="Foreground" Value="{StaticResource StudioText}" />
-        <Setter Property="Background" Value="{StaticResource StudioCard}" />
+        <Setter Property="Background" Value="{StaticResource StudioRaised}" />
         <Setter Property="BorderBrush" Value="{StaticResource StudioBorder}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="FocusVisualStyle" Value="{StaticResource StudioFocus}" />
@@ -77,10 +156,13 @@
         </Setter>
     </Style>
     <Style x:Key="PrimaryButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-        <Setter Property="Background" Value="{StaticResource StudioAccent}" />
-        <Setter Property="BorderBrush" Value="{StaticResource StudioAccent}" />
-        <Setter Property="Foreground" Value="{StaticResource StudioBackground}" />
+        <Setter Property="Background" Value="{StaticResource StudioPrimary}" />
+        <Setter Property="BorderBrush" Value="{StaticResource StudioPrimary}" />
+        <Setter Property="Foreground" Value="{StaticResource StudioOnPrimary}" />
         <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style x:Key="DangerButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+        <Setter Property="Foreground" Value="{StaticResource StudioError}" />
     </Style>
     <Style TargetType="TextBox">
         <Setter Property="Foreground" Value="{StaticResource StudioText}" />
@@ -140,6 +222,38 @@
         <Setter Property="Foreground" Value="{StaticResource StudioText}" />
         <Setter Property="FocusVisualStyle" Value="{StaticResource StudioFocus}" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="CheckBox">
+                    <StackPanel x:Name="Content" Orientation="Horizontal" Background="Transparent">
+                        <Border x:Name="Box" Width="16" Height="16" CornerRadius="3"
+                                VerticalAlignment="Center" Background="{StaticResource StudioBackground}"
+                                BorderBrush="{StaticResource StudioBorder}" BorderThickness="1">
+                            <Path x:Name="Tick" Data="M 3,7 L 6,10 L 12,4" Visibility="Collapsed"
+                                  Stroke="{StaticResource StudioOnPrimary}" StrokeThickness="2" />
+                        </Border>
+                        <ContentPresenter x:Name="Label" Margin="6,0,0,0" VerticalAlignment="Center"
+                                          RecognizesAccessKey="True" />
+                    </StackPanel>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="HasContent" Value="False">
+                            <Setter TargetName="Label" Property="Visibility" Value="Collapsed" />
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Box" Property="Background" Value="{StaticResource StudioPrimary}" />
+                            <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource StudioPrimary}" />
+                            <Setter TargetName="Tick" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource StudioAccent}" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="Content" Property="Opacity" Value=".58" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
     </Style>
     <Style TargetType="DataGrid">
         <Setter Property="Background" Value="{StaticResource StudioCard}" />
@@ -156,7 +270,7 @@
         <Setter Property="FocusVisualStyle" Value="{StaticResource StudioFocus}" />
     </Style>
     <Style TargetType="DataGridColumnHeader">
-        <Setter Property="Background" Value="{StaticResource StudioRail}" />
+        <Setter Property="Background" Value="{StaticResource StudioRaised}" />
         <Setter Property="Foreground" Value="{StaticResource StudioMuted}" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Padding" Value="8,6" />
@@ -197,8 +311,137 @@
         </Setter>
     </Style>
     <Style x:Key="RailItem" TargetType="TabItem" BasedOn="{StaticResource {x:Type TabItem}}">
-        <Setter Property="Padding" Value="10,12" />
+        <Setter Property="Padding" Value="5,8" />
         <Setter Property="DockPanel.Dock" Value="Top" />
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="TabItem">
+                    <StackPanel>
+                        <Border x:Name="LibraryHeading" Visibility="Collapsed" BorderBrush="{StaticResource StudioBorder}"
+                                BorderThickness="0,1,0,0" Margin="0,14,0,6">
+                            <TextBlock Text="LIBRARY" Style="{StaticResource Kicker}" Margin="5,11,0,0" />
+                        </Border>
+                        <Border x:Name="Item" Padding="{TemplateBinding Padding}" CornerRadius="7" MinHeight="51"
+                                Background="Transparent" BorderBrush="Transparent" BorderThickness="1">
+                            <ContentPresenter ContentSource="Header" VerticalAlignment="Center" />
+                        </Border>
+                    </StackPanel>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter TargetName="Item" Property="Background" Value="{StaticResource StudioSelection}" />
+                            <Setter TargetName="Item" Property="BorderBrush" Value="{StaticResource StudioAccent}" />
+                        </Trigger>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Item" Property="BorderBrush" Value="{StaticResource StudioAccent}" />
+                        </Trigger>
+                        <Trigger Property="Tag" Value="Library">
+                            <Setter TargetName="LibraryHeading" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="StepBadge" TargetType="Border">
+        <Setter Property="Width" Value="25" />
+        <Setter Property="Height" Value="25" />
+        <Setter Property="CornerRadius" Value="5" />
+        <Setter Property="Background" Value="{StaticResource StudioRaised}" />
+        <Setter Property="TextElement.Foreground" Value="{StaticResource StudioMuted}" />
+        <Setter Property="TextElement.FontFamily" Value="Consolas" />
+        <Setter Property="TextElement.FontWeight" Value="Bold" />
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=TabItem}}" Value="True">
+                <Setter Property="Background" Value="{StaticResource StudioPrimary}" />
+                <Setter Property="TextElement.Foreground" Value="{StaticResource StudioOnPrimary}" />
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+    <Style TargetType="ListBoxItem">
+        <Setter Property="Foreground" Value="{StaticResource StudioText}" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource StudioFocus}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ListBoxItem">
+                    <Border x:Name="Entry" Background="{StaticResource StudioBackground}"
+                            BorderBrush="{StaticResource StudioBorder}" BorderThickness="1"
+                            Padding="9,5" CornerRadius="5" Margin="0,0,0,5">
+                        <ContentPresenter />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter TargetName="Entry" Property="Background" Value="#253D54" />
+                            <Setter TargetName="Entry" Property="BorderBrush" Value="{StaticResource StudioAccent}" />
+                        </Trigger>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Entry" Property="BorderBrush" Value="{StaticResource StudioAccent}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style TargetType="ProgressBar">
+        <Setter Property="Foreground" Value="{StaticResource StudioPrimary}" />
+        <Setter Property="Background" Value="{StaticResource StudioBackground}" />
+        <Setter Property="Height" Value="8" />
+    </Style>
+    <Style x:Key="ScrollPage" TargetType="RepeatButton">
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RepeatButton">
+                    <Border Background="Transparent" />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style TargetType="ScrollBar">
+        <Setter Property="Width" Value="11" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ScrollBar">
+                    <Border Background="{StaticResource StudioRail}" CornerRadius="4">
+                        <Track x:Name="PART_Track" Orientation="{TemplateBinding Orientation}" IsDirectionReversed="True">
+                            <Track.DecreaseRepeatButton>
+                                <RepeatButton x:Name="PreviousPage" Style="{StaticResource ScrollPage}" Command="{x:Static ScrollBar.PageUpCommand}" />
+                            </Track.DecreaseRepeatButton>
+                            <Track.Thumb>
+                                <Thumb>
+                                    <Thumb.Template>
+                                        <ControlTemplate TargetType="Thumb">
+                                            <Border x:Name="Grip" Background="#47617A" CornerRadius="4" Margin="2" />
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="Grip" Property="Background" Value="{StaticResource StudioAccent}" />
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Thumb.Template>
+                                </Thumb>
+                            </Track.Thumb>
+                            <Track.IncreaseRepeatButton>
+                                <RepeatButton x:Name="NextPage" Style="{StaticResource ScrollPage}" Command="{x:Static ScrollBar.PageDownCommand}" />
+                            </Track.IncreaseRepeatButton>
+                        </Track>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="Orientation" Value="Horizontal">
+                            <Setter TargetName="PART_Track" Property="IsDirectionReversed" Value="False" />
+                            <Setter TargetName="PreviousPage" Property="Command" Value="{x:Static ScrollBar.PageLeftCommand}" />
+                            <Setter TargetName="NextPage" Property="Command" Value="{x:Static ScrollBar.PageRightCommand}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <Trigger Property="Orientation" Value="Horizontal">
+                <Setter Property="Width" Value="Auto" />
+                <Setter Property="Height" Value="11" />
+            </Trigger>
+        </Style.Triggers>
     </Style>
 </ResourceDictionary>

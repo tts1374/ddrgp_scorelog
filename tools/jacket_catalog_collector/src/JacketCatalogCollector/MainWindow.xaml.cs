@@ -515,6 +515,9 @@ public partial class MainWindow : Window
         }
     }
 
+    private void OpenCollection_Click(object sender, RoutedEventArgs e) =>
+        WorkflowTabs.SelectedItem = CollectionTab;
+
     private async void GenerateCandidateReport_Click(object sender, RoutedEventArgs e)
     {
         if (!CanStartOperation())

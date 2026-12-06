@@ -101,8 +101,8 @@ python -X utf8 -m tools.vision_poc.near_jacket_inventory `
 
 ## Issue #78 実環境確認
 
-1. DDR GPを終了した状態でcollectorを起動し、`収集開始`を押す。`DDR GPのウィンドウが見つかりません。ゲームを起動してから再度実行してください。`が表示され、capture、detector、artifact、checkpoint、catalogが開始・変更されないことを確認する。
-2. DDR GPを起動して曲選択画面にし、`収集開始`を押す。手動のwindow選択なしで `ddr-konaste / 1280x720` が検出され、captureが接続中になることを確認する。
+1. DDR GPを終了した状態でcollectorを起動し、`ウィンドウを検索` を押す。候補が0件になり、`収集開始` が無効であることを確認する。
+2. DDR GPを起動して曲選択画面にし、`ウィンドウを検索` を押す。`ddr-konaste / 1280x720` の候補を選択して `収集開始` を押し、ライブプレビューが更新されることを確認する。
 3. preview、ジャケット検出、明示保存または既定OFFの自動保存、`収集を停止`を従来どおり確認する。
 4. 収集中にDDR GPを終了する。対象window消失として安全停止し、自動再接続・自動再開・自動catalog retryを行わず、既存artifact/checkpointを保持することを確認する。
 
@@ -186,11 +186,11 @@ python -m tools.vision_poc.jacket_catalog_review_projection `
 
 XLSXは`Manual Review`（`observation_id`、埋め込み`title_roi` / `artist_roi`、`status`、`truth_song_id`、`notes`）、`Master Songs`（current Master全曲）、`Metadata`（XLSX schema/export ID/catalog version/master version/export日時/対象件数）の3 sheetです。編集対象は`status`、`truth_song_id`、`notes`だけで、`status`は`unreviewed` / `confirmed` / `rejected` / `hold`の選択式です。既存XLSXは、WPFの標準保存ダイアログで確認した場合に上書きされます。
 
-Step 3 の `XLSXをエクスポート` から、標準保存ダイアログで保存先を選べます。既定の表示先は `data/jacket_catalog_collector` です。起動時の読込や他の処理と重なる場合、XLSX と DB 反映のボタンは無効になります。
+Step 3 の `XLSX エクスポート` から、標準保存ダイアログで保存先を選べます。既定の表示先は `data/jacket_catalog_collector` です。起動時の読込や他の処理と重なる場合、XLSX と DB 反映のボタンは無効になります。
 
 ### Manual review XLSX import
 
-編集済みXLSXは、WPFの`未レビュー`画面で`XLSXをインポート`から選択できます。import対象は`Manual Review`の`observation_id`、`status`、`truth_song_id`、`notes`だけで、ROI画像、catalog、Master、review history、確定状態は読み書きしません。`Manual Review`、`Master Songs`、`Metadata`の存在、schema version、必須column、observation ID、status、current Masterのsong ID、Metadataの対象件数を全件検証します。catalog versionとMaster versionは、export時とcurrentの差だけでは拒否しません。
+編集済みXLSXは、Step 3 の `XLSX インポート` から選択できます。import対象は`Manual Review`の`observation_id`、`status`、`truth_song_id`、`notes`だけで、ROI画像、catalog、Master、review history、確定状態は読み書きしません。`Manual Review`、`Master Songs`、`Metadata`の存在、schema version、必須column、observation ID、status、current Masterのsong ID、Metadataの対象件数を全件検証します。catalog versionとMaster versionは、export時とcurrentの差だけでは拒否しません。
 
 1行でも不正なら、XLSXの行番号、observation ID、理由を表示し、メモリ上・保存済みの下書きを変更しません。全行の検証成功後にだけ、既存の`manual-review-drafts.v1.json`へ一括保存し、画面へ下書きを再適用します。同じXLSXを再importしても同じ下書き値へ収束します。catalog writer、review transaction、history追加はimportから呼び出しません。
 
@@ -253,7 +253,7 @@ collectorに旧catalogのmigration UI/serviceや自動fallbackはありません
 
 ## Window capture lifecycle
 
-`収集開始` または明示的な内部session再開の実行時だけtop-level windowを列挙し、process名が`ddr-konaste`かつclient領域が`1280x720`のwindowをDDR GPとして検出します。候補が1件だけの場合に限り、検出したwindowを既存captureへ渡します。0件または複数件では収集を開始せず、通常画面に短い理由を表示します。手動の候補一覧、汎用window選択、自動開始は行いません。
+`ウィンドウを検索` で、process名が `ddr-konaste` かつclient領域が `1280x720` のウィンドウを候補一覧に表示します。候補を選び、`収集開始` を押すと、選択したウィンドウで capture を開始します。
 
 保護された`ddr-konaste` windowでは`PrintWindow`が応答しないため、検出時のpreview取得を試行しません。capture開始後のWindows Graphics Captureでpreviewを取得します。
 

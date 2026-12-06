@@ -23,6 +23,9 @@ public sealed partial class MainViewModel
     public bool CanEvaluateAiReview => CanUseManualReviewActions && hasGeminiApiKey
         && aiReviewSuggestions is not null && ManualReviewRows.Count > 0;
     public bool CanApplyAiGateRows => CanUseManualReviewActions && AiGateRows.Any(row => row.IsSelected);
+    public int SelectedAiGateCount => AiGateRows.Count(row => row.IsSelected);
+    public bool IsGeminiKeyMissing => !hasGeminiApiKey;
+    public bool HasAiReviewNotice => AiReviewNotice.Length > 0;
 
     public bool CanStartExclusiveOperation => !IsBusy
         && !collectionStarting
@@ -117,6 +120,7 @@ public sealed partial class MainViewModel
         AiGateRows.Clear();
         AiReviewNotice = notice;
         OnPropertyChanged(nameof(AiReviewNotice));
+        OnPropertyChanged(nameof(HasAiReviewNotice));
         RebuildAiLanes();
     }
 
@@ -177,7 +181,11 @@ public sealed partial class MainViewModel
         NotifyAiGateSelection();
     }
 
-    private void NotifyAiGateSelection() => OnPropertyChanged(nameof(CanApplyAiGateRows));
+    private void NotifyAiGateSelection()
+    {
+        OnPropertyChanged(nameof(CanApplyAiGateRows));
+        OnPropertyChanged(nameof(SelectedAiGateCount));
+    }
 
     public async Task EvaluateAiReviewAsync(CancellationToken token = default)
     {

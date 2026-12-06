@@ -36,7 +36,7 @@ public sealed class JacketObservationViewModel : INotifyPropertyChanged, IAsyncD
     private readonly Dictionary<string, CatalogIngestDisposition> catalogOutcomeByObservation =
         new(StringComparer.Ordinal);
     private readonly HashSet<string> catalogSavedIdentityKeys = new(StringComparer.Ordinal);
-    public string CollectionProgressDisplay => $"今回の保存 {catalogSavedIdentityKeys.Count:N0} 件";
+    public string CollectionProgressDisplay => $"今回の採用 {catalogSavedIdentityKeys.Count:N0} 件";
     private readonly HashSet<string> autoSaveAttemptedIdentityKeys = new(StringComparer.Ordinal);
     private readonly Dictionary<string, ObservationSavePreflightDisposition> savePreflightByIdentity =
         new(StringComparer.Ordinal);
