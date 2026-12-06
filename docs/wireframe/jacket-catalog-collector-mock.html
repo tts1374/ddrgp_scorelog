@@ -1,130 +1,839 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ja">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>DDR GP ジャケット収集 UI Mockup</title>
-  <style>
-    :root {
-      --bg-color:#f3f4f6; --card-bg:#fff; --text-main:#1f2937; --text-muted:#6b7280;
-      --border-color:#e5e7eb; --primary:#2563eb; --primary-hover:#1d4ed8;
-      --success:#10b981; --warning:#f59e0b; --danger:#ef4444;
-    }
-    *{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
-    body{background:var(--bg-color);color:var(--text-main);display:flex;justify-content:center;padding:20px;font-size:14px}
-    .window{width:1150px;background:var(--card-bg);border:1px solid var(--border-color);border-radius:8px;box-shadow:0 10px 25px rgba(0,0,0,.1);overflow:hidden}
-    .header{display:flex;justify-content:space-between;align-items:center;padding:16px 24px;background:#fafafa;border-bottom:1px solid var(--border-color)}
-    .header h1{font-size:20px}.header p{font-size:12px;color:var(--text-muted);margin-top:2px}
-    .badges{display:flex;gap:10px;flex-wrap:wrap}.badge{padding:6px 12px;border-radius:20px;font-size:12px;font-weight:600;background:#f0fdf4;border:1px solid #bbf7d0;color:#166534}
-    .badge.blue{background:#eff6ff;border-color:#bfdbfe;color:#1e40af}
-    .tabs{display:flex;padding:0 24px;background:#f9fafb;border-bottom:1px solid var(--border-color)}
-    .tab{padding:12px 20px;border:0;background:transparent;color:var(--text-muted);font-weight:600;cursor:pointer;border-bottom:2px solid transparent}
-    .tab.active{color:var(--primary);background:#fff;border-bottom-color:var(--primary)}
-    .content{display:none;padding:24px}.content.active{display:block}
-    .panel,.card{background:#fff;border:1px solid var(--border-color);border-radius:8px;padding:16px}
-    .collection-grid{display:grid;grid-template-columns:1fr 340px;gap:20px}.preview{aspect-ratio:16/9;background:#111827;border:2px solid #374151;border-radius:8px;color:#fff;display:flex;align-items:center;justify-content:center}.mock-jacket{width:220px;height:220px;border-radius:8px;background:linear-gradient(135deg,#3b82f6,#8b5cf6);display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700}
-    .stack{display:flex;flex-direction:column;gap:16px}.status-ok{padding:10px 12px;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:6px;color:#065f46;font-weight:700}.primary{padding:14px;border:0;border-radius:8px;background:var(--primary);color:#fff;font-size:15px;font-weight:700;cursor:pointer}.secondary{padding:10px 16px;border:1px solid #d1d5db;border-radius:6px;background:#fff;font-weight:700;cursor:pointer}.danger{padding:10px 18px;border:1px solid #fecaca;border-radius:6px;background:#fff;color:#b91c1c;font-weight:700;cursor:pointer}
-    .info-list{display:flex;flex-direction:column;gap:8px}.info-row{display:flex;justify-content:space-between;padding-bottom:7px;border-bottom:1px dashed var(--border-color)}.info-row:last-child{border:0;padding:0}.label{color:var(--text-muted)}.value{font-weight:700}
-    .summary{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:18px}.summary .card{text-align:center;background:#f9fafb}.num{font-size:21px;color:var(--primary);font-weight:800;margin-top:4px}
-    table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:10px 12px;border-bottom:1px solid var(--border-color);text-align:left}th{background:#f9fafb;color:var(--text-muted)}
-    .tag{display:inline-block;padding:3px 8px;border-radius:12px;font-size:11px;font-weight:700}.green{background:#d1fae5;color:#065f46}.yellow{background:#fef3c7;color:#92400e}.gray{background:#f3f4f6;color:#4b5563}
-    .admin-cards{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;margin-bottom:20px}.admin-card{border:1px solid var(--border-color);border-radius:8px;padding:18px}.admin-card h3{font-size:15px;margin-bottom:12px;padding-bottom:8px;border-bottom:2px solid var(--primary)}
-    .update-area{padding:20px;background:#f9fafb;border:1px solid var(--border-color);border-radius:8px;margin-bottom:18px}.update-buttons{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}.update-button{padding:12px 18px;border:0;border-radius:6px;background:var(--primary);color:#fff;font-size:14px;font-weight:700;cursor:pointer}.update-button:disabled{background:#9ca3af;cursor:not-allowed}
-    .progress-box{display:none;margin-top:18px;padding:16px;background:#fff;border:1px solid #bfdbfe;border-radius:8px}.progress-box.active{display:block}.progress-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.progress-title{font-weight:800;color:#1e40af}.progress-detail{font-size:13px;color:var(--text-muted);margin-top:7px}.progress-track{height:12px;background:#e5e7eb;border-radius:999px;overflow:hidden}.progress-fill{height:100%;width:36%;background:var(--primary);transition:width .3s}.progress-actions{display:flex;justify-content:flex-end;margin-top:14px}
-    .result{padding:16px;border:1px solid var(--border-color);border-radius:8px;background:#f9fafb}.result h4{font-size:13px;color:var(--text-muted);margin-bottom:8px}.result p{font-weight:700;margin-bottom:5px}
-    .note{font-size:12px;color:var(--text-muted);margin-top:8px}.path{font-family:Consolas,monospace;font-size:12px;background:#f3f4f6;padding:2px 6px;border-radius:4px}
-    .review-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}.roi{height:52px;background:#111827;color:#fff;border-radius:5px;display:flex;align-items:center;justify-content:center;font-family:monospace;font-size:12px}
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DDR GP Master Studio</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --base:#101822; --rail:#131e2c; --panel:#192633; --raised:#213143;
+    --line:#354759; --text:#edf4fb; --muted:#adbed0; --accent:#93ddff;
+    --primary:#b0a8ff; --good:#86e4bf; --warn:#ffd08a; --bad:#ffabb5;
+    font: 14px/1.55 "Segoe UI", "Yu Gothic UI", Meiryo, sans-serif;
+  }
+  * { box-sizing:border-box }
+  body { margin:0; background:#0c131d; color:var(--text) }
+  h1,h2,h3,h4,p,dl,dd,figure { margin:0 }
+  h1 { font-size:16px; line-height:1.3 }
+  h2 { font-size:clamp(24px,2.35vw,36px); line-height:1.2; letter-spacing:-.025em }
+  h3 { font-size:17px }
+  h4 { font-size:14px }
+  a { color:inherit }
+  button,input,select { font:inherit }
+  button,select,input[type=search] {
+    padding:8px 12px; min-height:38px; border:1px solid var(--line);
+    background:var(--raised); color:var(--text); border-radius:6px;
+  }
+  button { cursor:pointer; font-weight:650; white-space:normal }
+  button:hover:not(:disabled), a:hover { border-color:var(--accent) }
+  button:disabled { opacity:.48; cursor:default }
+  :focus-visible { outline:2px solid var(--accent); outline-offset:3px }
+  .primary { background:var(--primary); border-color:var(--primary); color:#171333 }
+  .danger { color:var(--bad) }
+  .muted, small { color:var(--muted) }
+  small { font-size:12px }
+  code,.mono,time { font-family:Consolas, "Yu Gothic UI", monospace; overflow-wrap:anywhere }
+  .kicker { color:var(--accent); font:700 11px/1.4 Consolas,monospace; letter-spacing:.13em }
+  .app {
+    display:grid; grid-template-columns:218px minmax(0,1fr); max-width:1600px;
+    min-height:100vh; margin:auto; background:var(--base); border-inline:1px solid #263444;
+  }
+  .rail { display:flex; flex-direction:column; justify-content:space-between; gap:35px; background:var(--rail); border-right:1px solid var(--line); padding:25px 13px 20px }
+  .brand { display:flex; gap:10px; align-items:center; padding:0 5px 26px }
+  .mark { display:grid; place-items:center; flex:none; width:34px; height:34px; background:var(--primary); color:#171333; border-radius:8px; font:bold 22px Consolas,monospace }
+  .nav-title { padding:0 8px 8px }
+  nav { display:grid; gap:5px }
+  .library { margin-top:24px; padding-top:16px; border-top:1px solid var(--line) }
+  .nav-link {
+    text-decoration:none; display:grid; grid-template-columns:26px minmax(0,1fr) auto;
+    gap:7px; align-items:center; padding:9px 7px; min-height:51px; border:1px solid transparent;
+    border-radius:7px; color:var(--muted); font-size:13px;
+  }
+  .nav-link strong { color:var(--text) }
+  .nav-link small { display:block; font-size:11px; margin-top:1px }
+  .nav-link[aria-current=page] { background:#29324e; border-color:#675b99 }
+  .nav-link[aria-current=page] .step-no { background:var(--primary); color:#171333 }
+  .step-no { border-radius:5px; background:var(--raised); text-align:center; padding:2px; font:700 12px/23px Consolas,monospace }
+  details { border-top:1px solid var(--line); padding:12px 6px 0 }
+  details summary { cursor:pointer; color:var(--muted) }
+  details label,details select { width:100% }
+  details label { display:block; margin-top:8px }
+  main { min-width:0 }
+  .statusbar { display:flex; gap:10px 18px; align-items:center; flex-wrap:wrap; padding:13px 26px; border-bottom:1px solid var(--line); background:#111c29 }
+  .statusbar .demo { margin-left:auto }
+  .screen { padding:24px 26px 32px }
+  .heading { margin-bottom:20px }
+  .heading h2 { margin:4px 0 5px }
+  .panel { padding:16px; border:1px solid var(--line); border-radius:9px; background:var(--panel); min-width:0 }
+  .panel-head { display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:8px 12px; margin-bottom:12px }
+  .row { display:flex; flex-wrap:wrap; align-items:center; gap:8px }
+  fieldset { min-width:0; margin:0; padding:0; border:0 }
+  fieldset legend { padding:0 0 4px; font-size:12px }
+  .spread { justify-content:space-between }
+  .stack { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; align-content:start; min-width:0 }
+  .split { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; align-items:start }
+  .capture-split { grid-template-columns:minmax(0,1.7fr) minmax(235px,1fr) }
+  .summary-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px }
+  .metric strong { display:block; font-size:27px; line-height:1.25; margin:6px 0 3px }
+  .chip { display:inline-block; padding:2px 7px; border:1px solid var(--line); border-radius:5px; background:#223448; color:var(--muted); font-size:11px; font-weight:700 }
+  .good { color:var(--good) }
+  .warn { color:var(--warn) }
+  .bad { color:var(--bad) }
+  .chip.good { background:#15382f; border-color:#366858 }
+  .chip.warn { background:#3d3025; border-color:#715b3e }
+  .chip.bad { background:#442b38; border-color:#7d4958 }
+  .notice { background:#223348; border:1px solid #43627a; border-left:3px solid var(--accent); border-radius:6px; padding:10px 13px }
+  .notice.good { background:#18372f; border-color:#427f68 }
+  .notice.warn { background:#392f26; border-color:#a78252 }
+  .notice.bad { background:#412a36; border-color:#a25c6c }
+  progress { display:block; width:100%; height:10px; border:none; border-radius:5px; overflow:hidden; accent-color:var(--primary); background:var(--base) }
+  progress::-webkit-progress-bar { background:var(--base) }
+  progress::-webkit-progress-value { background:var(--primary) }
+  .metadata { display:grid; grid-template-columns:auto minmax(0,1fr); gap:6px 12px; font-size:13px }
+  .metadata dt { color:var(--muted) }
+  .focus-item,.review-line, .log li { background:var(--base); border:1px solid var(--line); border-radius:6px; padding:9px 10px }
+  .focus-item[aria-pressed=true], .candidate[aria-pressed=true] { border-color:var(--accent); background:#253d54 }
+  .focus-item,.candidate { text-align:left; width:100% }
+  .frame { width:100%; min-width:0; aspect-ratio:16/9; background:radial-gradient(ellipse at 62% 20%,#443d7b,transparent 57%),#121f36; border:1px solid #526078; border-radius:7px; padding:3%; display:grid; align-content:space-between; gap:6px }
+  .frame-head { display:flex; justify-content:space-between; align-items:start; gap:8px; color:#dad8ff; font-weight:700; font-size:12px }
+  .game-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px }
+  .game-grid .art { width:100%; max-width:clamp(40px,7vw,94px) }
+  .game-grid .picked { outline:2px solid var(--accent); outline-offset:2px }
+  .frame-caption { border-top:1px solid #6d709b; padding-top:6px }
+  .frame-caption strong { display:block }
+  .art {
+    position:relative; display:grid; place-items:center; aspect-ratio:1; width:52px;
+    flex:none; overflow:hidden; border:1px solid #8681b5; border-radius:5px;
+    background:radial-gradient(circle at 63% 37%,#fbcfcd 0 4%,transparent 5%),
+      repeating-linear-gradient(var(--angle,132deg),transparent 0 8px,#d4bdff44 9px 10px,transparent 11px 17px),
+      linear-gradient(var(--angle,132deg),var(--art-light,#944586),var(--art-dark,#282251) 78%);
+    color:white; font:700 clamp(10px,1vw,14px)/1 Consolas,monospace; text-shadow:0 1px 4px #0b0c1a;
+  }
+  .art::before { content:""; position:absolute; width:53%; aspect-ratio:1; border:1px solid #f1deff95; transform:rotate(34deg); box-shadow:0 0 0 4px #e0c9ff35 }
+  .art b { z-index:1 }
+  .a1 { --angle:136deg; --art-light:#973e7d; --art-dark:#34234e }
+  .a2,.a3 { --angle:147deg; --art-light:#178f99; --art-dark:#17314a }
+  .a3 { --angle:151deg; --art-light:#247b91 }
+  .a4,.a5 { --angle:65deg; --art-light:#a45f2f; --art-dark:#482d4d }
+  .a5 { --angle:75deg; --art-light:#b87743 }
+  .a6,.a7 { --angle:24deg; --art-light:#5b79b0; --art-dark:#272a62 }
+  .a7 { --angle:42deg; --art-light:#716aa6 }
+  .a8,.a9 { --angle:103deg; --art-light:#95544f; --art-dark:#433258 }
+  .a9 { --angle:117deg; --art-light:#a45d58 }
+  .a10 { --angle:91deg; --art-light:#956fc5; --art-dark:#2b2359 }
+  .a11 { --angle:28deg; --art-light:#4b9493; --art-dark:#382b58 }
+  .seg button[aria-pressed=true] { background:#303b5c; border-color:#8276bb; color:#fff }
+  .review-line { display:grid; grid-template-columns:minmax(145px,1.45fr) minmax(140px,1.15fr) minmax(118px,.85fr) auto; align-items:center; gap:8px }
+  .review-line label { display:flex; align-items:center; gap:6px }
+  .roi { padding:8px 10px; border:1px solid #4e6380; background:#101825; border-radius:5px; min-width:0 }
+  .roi strong { display:block; color:#fff; font:700 15px/1.4 Consolas, "Yu Gothic UI", monospace; overflow-wrap:anywhere }
+  .roi.large strong { font-size:clamp(15px,2.1vw,24px); padding-block:3px }
+  .pair { padding:10px 11px; background:var(--base); border:1px solid var(--line); border-radius:7px }
+  .pair:has(button[aria-pressed=true]) { border-color:#7795c3 }
+  .versus { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); gap:6px; margin:8px 0 5px }
+  .versus > small { align-self:center }
+  .side { display:grid; grid-template-columns:34px minmax(0,1fr); min-width:0; align-items:center; text-align:left; gap:6px; padding:5px; font-size:12px }
+  .side[aria-pressed=true] { border-color:var(--accent); background:#283c53 }
+  .side .art { width:34px }
+  .side span:last-child { min-width:0; overflow-wrap:anywhere }
+  .side small { display:block; font-size:10px }
+  .result-frame { text-align:center; justify-items:center; align-content:center; gap:6px }
+  .result-frame .art { width:clamp(40px,7vw,90px) }
+  .result-frame .roi { width:min(100%,300px); border-color:var(--accent); padding:4px 8px }
+  .png-frame { display:block; width:100%; aspect-ratio:16/9; border:1px solid var(--line); border-radius:6px }
+  .png-roi { display:block; max-width:100%; height:auto }
+  input[type=file] { max-width:100%; padding:4px; color:var(--muted) }
+  .log { list-style:none; margin:0; padding:0; display:grid; gap:5px }
+  .log li { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; overflow-wrap:anywhere }
+  .table-box { overflow:auto; max-height:450px; border:1px solid var(--line); border-radius:6px }
+  table { width:100%; min-width:420px; border-collapse:collapse; text-align:left; font-size:13px }
+  th,td { border-bottom:1px solid var(--line); padding:7px 8px }
+  th { background:var(--raised); position:sticky; top:0; z-index:1 }
+  td button { padding:4px 6px; min-height:32px; text-align:left }
+  tr:has([aria-pressed=true]) { background:#25374b }
+  dialog { width:min(540px,calc(100% - 32px)); background:var(--panel); color:var(--text); border:1px solid #8094ac; border-radius:9px; padding:18px }
+  dialog::backdrop { background:#070b14cc }
+  input[type=checkbox] { accent-color:var(--primary); width:16px; height:16px }
+  @media(max-width:1140px) {
+    .app { grid-template-columns:194px minmax(0,1fr) }
+    .screen,.statusbar { padding-inline:16px }
+    .panel { padding:12px }
+    .nav-link { grid-template-columns:22px minmax(0,1fr) auto; padding-inline:5px; gap:5px; font-size:12px }
+    .nav-link .chip { padding-inline:4px }
+  }
+  @media(max-width:820px) {
+    .app { grid-template-columns:minmax(0,1fr) }
+    .rail { border-right:0; border-bottom:1px solid var(--line); gap:12px }
+    .brand { padding-bottom:12px }
+    nav { grid-template-columns:repeat(auto-fit,minmax(155px,1fr)) }
+    .library { margin-top:12px; padding-top:9px }
+  }
+  @media(max-width:600px) {
+    .split,.capture-split { grid-template-columns:minmax(0,1fr) }
+    .summary-grid,.review-line { grid-template-columns:repeat(2,minmax(0,1fr)) }
+    .frame .muted { display:none }
+  }
+</style>
 </head>
 <body>
-<div class="window">
-  <header class="header">
-    <div><h1>DDR GP ジャケット収集</h1><p>曲を切り替えながら、検出したジャケットを確認して保存します。</p></div>
-    <div class="badges"><span class="badge">曲情報: 2026/07/19 10:00 更新</span><span class="badge blue">ジャケット情報: v1</span><span class="badge blue">公式ジャケット: 2026/07/18</span></div>
-  </header>
-  <nav class="tabs">
-    <button class="tab" data-tab="collect">ジャケット収集</button>
-    <button class="tab" data-tab="status">収集状況</button>
-    <button class="tab" data-tab="review">レビュー</button>
-    <button class="tab active" data-tab="admin">管理・設定</button>
-  </nav>
-
-  <section id="collect" class="content">
-    <div class="collection-grid">
-      <div class="stack"><div class="status-ok">DDR GP 接続中（ddr-konaste / 1280×720）</div><div class="preview"><div class="mock-jacket">POSSESSION</div></div></div>
-      <div class="stack"><div class="panel"><div class="status-ok" style="text-align:center">収集は実行中</div><p class="note"><input type="checkbox"> 保存前照合済み候補を自動保存（既定OFF）</p></div><button class="primary">★ このジャケットを保存</button><div class="panel info-list"><div class="info-row"><span class="label">曲名</span><span class="value">POSSESSION</span></div><div class="info-row"><span class="label">アーティスト</span><span class="value">TAG underground</span></div><div class="info-row"><span class="label">判定状態</span><span class="value" style="color:var(--success)">ジャケット安定（保存可）</span></div></div><button class="secondary">収集を停止</button></div>
+<div class="app">
+  <aside class="rail">
+    <div>
+      <div class="brand"><span class="mark" aria-hidden="true">↗</span><div><p class="kicker">DDR GP</p><h1>Master Studio</h1></div></div>
+      <p class="kicker nav-title">リリース・パイプライン</p>
+      <nav id="pipeline" aria-label="リリース・パイプライン"></nav>
+      <div class="library"><p class="kicker nav-title">LIBRARY</p><nav id="library" aria-label="Library"></nav></div>
     </div>
-  </section>
-
-  <section id="status" class="content">
-    <div class="summary"><div class="card"><div class="label">収集済み</div><div class="num">120</div></div><div class="card"><div class="label">レビュー待ち</div><div class="num" style="color:var(--warning)">10</div></div><div class="card"><div class="label">未収集</div><div class="num" style="color:var(--text-muted)">1,051</div></div><div class="card"><div class="label">曲未特定</div><div class="num">0</div></div><div class="card"><div class="label">曲情報外</div><div class="num">0</div></div></div>
-    <table><thead><tr><th>状態</th><th>曲名</th><th>アーティスト</th><th>登録数</th><th>理由</th><th>song_id</th></tr></thead><tbody><tr><td><span class="tag green">収集済み</span></td><td>POSSESSION</td><td>TAG underground</td><td>1</td><td>—</td><td>song_001b59…</td></tr><tr><td><span class="tag yellow">レビュー待ち</span></td><td>Love Again</td><td>NM feat. Mr. E.</td><td>0</td><td>タイトル不一致</td><td>song_0158d6…</td></tr><tr><td><span class="tag gray">未収集</span></td><td>Everything I Need</td><td>Brooke</td><td>0</td><td>—</td><td>song_0001b5…</td></tr></tbody></table>
-    <div class="panel" style="margin-top:16px"><h3>登録ジャケット詳細</h3><p class="note">POSSESSION / TAG underground（登録ジャケット 1件）</p><div class="preview" style="height:120px;cursor:zoom-in"><div class="mock-jacket">POSSESSION</div></div><p class="note">登録内容画像はクリックで拡大表示</p><div class="info-list"><div class="info-row"><span class="label">状態 / 登録経路</span><span class="value">auto_confirmed / jacket_gate</span></div><div class="info-row"><span class="label">登録日時</span><span class="value">2026/07/19 10:02</span></div></div><button class="secondary">登録ジャケットを削除</button></div>
-  </section>
-
-  <section id="review" class="content">
-    <div class="review-grid"><div class="panel"><div class="label" style="margin-bottom:8px">選択行のタイトルROI</div><div class="roi">Grip & Break down !!</div></div><div class="panel"><div class="label" style="margin-bottom:8px">選択行のアーティストROI</div><div class="roi">SOUND HOLIC feat. Nana Takahashi</div></div></div>
-    <table><thead><tr><th>状態</th><th>確定曲</th><th>メモ</th><th>保存状態</th></tr></thead><tbody><tr><td>未レビュー</td><td>未選択</td><td>—</td><td style="color:var(--success);font-weight:700">保存済み</td></tr><tr><td>確定</td><td>POSSESSION</td><td>—</td><td style="color:var(--success);font-weight:700">保存済み</td></tr></tbody></table>
-  </section>
-
-  <section id="admin" class="content active">
-    <div class="admin-cards">
-      <div class="admin-card"><h3>曲情報</h3><div class="info-list"><div class="info-row"><span class="label">更新日時</span><span class="value">2026/07/19 10:00</span></div><div class="info-row"><span class="label">曲数</span><span class="value">1,181曲</span></div><div class="info-row"><span class="label">譜面数</span><span class="value">9,594譜面</span></div></div></div>
-      <div class="admin-card"><h3>公式ジャケット情報</h3><div class="info-list"><div class="info-row"><span class="label">更新日時</span><span class="value" id="officialUpdatedAt">2026/07/18 22:10</span></div><div class="info-row"><span class="label">取得曲数</span><span class="value" id="officialSongCount">1,287曲</span></div><div class="info-row"><span class="label">保存画像数</span><span class="value">1,241画像</span></div><div class="info-row"><span class="label">保存先</span><span class="value path">data/ddrworld_music_snapshot</span></div></div></div>
-      <div class="admin-card"><h3>ジャケット収集状況</h3><div class="info-list"><div class="info-row"><span class="label">バージョン</span><span class="value">v1</span></div><div class="info-row"><span class="label">収集済み</span><span class="value">120 / 1,181曲</span></div><div class="info-row"><span class="label">レビュー待ち</span><span class="value">10件</span></div></div></div>
-    </div>
-
-    <div class="update-area">
-      <p style="font-weight:700">データ更新</p>
-      <p class="note">収集中または他の更新処理中は実行できません。公式ジャケット情報の取得には時間がかかります。</p>
-      <div class="update-buttons">
-        <button class="update-button" id="masterButton">曲情報を更新</button>
-        <button class="update-button" id="officialButton">公式ジャケット情報を更新</button>
-      </div>
-
-      <div class="progress-box" id="progressBox">
-        <div class="progress-head"><span class="progress-title" id="progressTitle">公式ジャケット情報を取得中</span><span class="value" id="progressPercent">36%</span></div>
-        <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
-        <div class="progress-detail" id="progressDetail">ジャケットを取得中… 463 / 1,287曲</div>
-        <div class="progress-actions"><button class="danger" id="cancelButton">取得をキャンセル</button></div>
-      </div>
-    </div>
-
-    <div class="result" id="lastResult"><h4>最後の処理結果</h4><p>公式ジャケット情報は利用可能です。</p><div>更新日時: 2026/07/18 22:10</div><div class="note">固定配置先: data/ddrworld_music_snapshot</div></div>
-  </section>
+    <details>
+      <summary>モック状態</summary>
+      <label for="scenario"><small>確認したい状態</small></label>
+      <select id="scenario">
+        <option value="normal">通常・残件あり</option>
+        <option value="update-error">取得失敗</option>
+        <option value="key-missing">API キー未設定</option>
+        <option value="ready">リリース検証可能</option>
+        <option value="passed">リリース準備完了</option>
+        <option value="release-error">整合検証エラー</option>
+      </select>
+    </details>
+  </aside>
+  <main>
+    <div class="statusbar" id="statusbar"></div>
+    <section class="screen" id="screen" aria-labelledby="screen-title"></section>
+  </main>
 </div>
+<dialog id="dialog" aria-labelledby="dialog-title"></dialog>
 <script>
-  document.querySelectorAll('.tab').forEach(button=>button.addEventListener('click',()=>{
-    document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
-    document.querySelectorAll('.content').forEach(x=>x.classList.remove('active'));
-    button.classList.add('active'); document.getElementById(button.dataset.tab).classList.add('active');
-  }));
+  const songs = [
+    ["Eclipse Signal", "NOVA GRID", "ES", "missing title/artist"],
+    ["Eclipse Signal (Night Mix)", "NOVA GRID", "NM", "missing artist"],
+    ["Tidal Circuit", "REI", "TC", "complete"],
+    ["Tidal Circuit -2nd-", "REI", "T2", "missing title"],
+    ["Amber Junction", "K2", "AJ", "complete"],
+    ["Amber Junction (Rework)", "K2", "AR", "complete"],
+    ["Blue Meridian", "SORA", "BM", "complete"],
+    ["Blue Meridian (Extended)", "SORA", "BE", "complete"],
+    ["Afterimage Drive", "HALO SYSTEM", "AD", "missing title/artist"],
+    ["Glass Comet", "Aster Relay", "GC", "missing title/artist"],
+    ["Low Orbit", "Aster Relay", "LO", "missing title/artist"],
+    ["Prism Harbor", "HALO SYSTEM", "PH", "missing title/artist"]
+  ];
+  const pairs = [
+    { ids:[0,1], band:"A", distance:"0.0368", chart:"SINGLE / EXPERT / Lv15" },
+    { ids:[2,3], band:"B", distance:"0.0874", chart:"DOUBLE / EXPERT / Lv14" },
+    { ids:[4,5], band:"C", distance:"0.1042", chart:"SINGLE / DIFFICULT / Lv10" },
+    { ids:[6,7], band:"D", distance:"0.1176", chart:"SINGLE / EXPERT / Lv13" }
+  ];
+  const reviewRows = [
+    { id:"6a13e52f", song:0, roi:"ECLIPSE SIGNAL", scores:[.99,.96,.96] },
+    { id:"72c416ac", song:4, roi:"AMBER JUNCTION", scores:[.98,.90,.94] },
+    { id:"c0439d72", song:6, roi:"BLUE MERIDIAN", scores:[.97,.87,.91] },
+    { id:"9d2df386", song:3, roi:"TIDAL CIRCUIT ...", scores:[.62,.23,.73] }
+  ];
+  const views = {
+    step1:["マスタ・公式更新","曲情報・DDR WORLD"],
+    step2:["ジャケット収集","ライブプレビュー"],
+    step3:["AI 補助レビュー","候補・手動確認"],
+    step4:["近似 M7 収集","ペア・RESULT 登録"],
+    step5:["リリース検証","候補・整合確認"],
+    catalog:["全曲カタログ管理","検索・プレビュー・削除"]
+  };
+  const screen = document.querySelector("#screen");
+  const dialog = document.querySelector("#dialog");
+  const directView = new URLSearchParams(location.search).get("view");
+  let view = Object.hasOwn(views,directView) ? directView : "step1";
+  let state;
+  let job;
+  let lastDialogControl;
+  let pngBitmap;
 
-  const officialButton=document.getElementById('officialButton');
-  const masterButton=document.getElementById('masterButton');
-  const progressBox=document.getElementById('progressBox');
-  const progressFill=document.getElementById('progressFill');
-  const progressPercent=document.getElementById('progressPercent');
-  const progressDetail=document.getElementById('progressDetail');
-  const cancelButton=document.getElementById('cancelButton');
-  const lastResult=document.getElementById('lastResult');
-  let timer=null; let current=0; const total=1287; cancelButton.disabled=true;
+  function reset(scenario) {
+    stopJob();
+    pngBitmap?.close();
+    pngBitmap = null;
+    const finished = ["ready","passed","release-error"].includes(scenario);
+    state = {
+      busy:"", message:"", tone:"", masterUpdated:false, officialUpdated:false,
+      updateError:scenario === "update-error", progress:0, window:false, auto:false, saved:0,
+      focusSong:8, missing:new Set(finished ? [] : [8,9]), sessionSaved:new Set(),
+      key:scenario !== "key-missing", reviewTab:"pending", reviewed:new Set(finished ? reviewRows.map(row=>row.id) : []),
+      drafts:new Map(), selected:new Set(), reviewSearch:"", focusReview:"9d2df386",
+      m7:songs.map((song,id)=>finished && id<8 ? "complete" : song[3]), m7Song:0,
+      m7Mode:"live", frameReady:false, pairFilter:"all", m7Error:"",
+      release:scenario === "passed" ? "passed" : scenario === "release-error" ? "failed" : "waiting",
+      releaseLog:scenario === "passed" ? releaseCommands.map(command=>[command,"完了"]) :
+        scenario === "release-error" ? [[releaseCommands[0],"完了"],[releaseCommands[1],"完了"],[releaseCommands[2],"失敗"]] : [],
+      catalogSong:0, coverageFilter:"all", featureFilter:"all", catalogQuery:""
+    };
+  }
+  const releaseCommands = ["validate-bind-inputs","bind-master","release-pair"];
+  const chip = (value,tone="") => `<span class="chip ${tone}">${value}</span>`;
+  const art = (id,extra="") => `<span aria-hidden="true" class="art a${id} ${extra}"><b>${songs[id][2]}</b></span>`;
+  const disabled = value => value ? "disabled" : "";
+  const pressed = value => `aria-pressed="${Boolean(value)}"`;
+  const button = (label,action,{type="",block=false,value=""}={}) =>
+    `<button type="button" class="${type}" data-action="${action}" data-value="${value}" ${disabled(block)}>${label}</button>`;
+  const pending = () => reviewRows.filter(row=>!state.reviewed.has(row.id));
+  const availableSongs = () => songs.slice(0,state.masterUpdated?12:10);
+  const activePairs = () => pairs.filter(pair=>pair.ids.every(id=>!state.missing.has(id)));
+  const nearMissing = () => [...new Set(activePairs().flatMap(pair=>pair.ids))].filter(id=>state.m7[id]!=="complete").length;
+  const prerequisite = () => !state.missing.size && !pending().length && !nearMissing();
+  const m7Badge = id => chip(state.m7[id],state.m7[id]==="complete" ? "good" : "warn");
+  const navLink = (id, index, badge="") => `<a class="nav-link" href="?view=${id}" ${view===id?'aria-current="page"':""}>
+    <span class="step-no" aria-hidden="true">${index}</span><span><strong>${views[id][0]}</strong><small>${views[id][1]}</small></span>${badge}</a>`;
+  const heading = (kicker,title,description) => `<header class="heading"><p class="kicker">${kicker}</p><h2 id="screen-title">${title}</h2><p class="muted">${description}</p></header>`;
+  const notice = (message,tone="") => `<p class="notice ${tone}" role="status">${message}</p>`;
+  const roi = (field,value,large=false) => `<div class="roi ${large?"large":""}"><small class="mono">${field}</small><strong>${value}</strong></div>`;
+  const metric = (label,value,description,tone="") => `<div class="panel metric"><small>${label}</small><strong class="${tone}">${value}</strong><small>${description}</small></div>`;
+  const search = (id,label) => `<input id="${id}" type="search" aria-label="${label}" placeholder="${label}">`;
+  const select = (id,label,options,current) => `<select id="${id}" aria-label="${label}">${options.map(([value,text])=>`<option value="${value}" ${value===current?"selected":""}>${text}</option>`).join("")}</select>`;
+  const focusRestore = () => {
+    const active = document.activeElement;
+    if (!screen.contains(active)) return;
+    const {id,dataset} = active;
+    if (id) return () => document.getElementById(id)?.focus();
+    if (dataset.action) return () => [...screen.querySelectorAll("[data-action]")].find(el=>
+      el.dataset.action===dataset.action && el.dataset.value===dataset.value)?.focus();
+  };
 
-  officialButton.addEventListener('click',()=>{
-    current=0; progressBox.classList.add('active'); officialButton.disabled=true; masterButton.disabled=true; cancelButton.disabled=false;
-    progressFill.style.width='0%'; progressPercent.textContent='0%'; progressDetail.textContent='曲一覧を取得中… 0ページ（総ページ数を確認中）';
-    let page=0; const simulatedMusicPages=27;
-    timer=setInterval(()=>{
-      if(page<simulatedMusicPages){page++; const terminal=page===simulatedMusicPages; const pct=terminal?12:Math.min(11,Math.round((page/simulatedMusicPages)*12)); progressFill.style.width=pct+'%'; progressPercent.textContent=pct+'%'; progressDetail.textContent=terminal?`曲一覧を取得中… ${page} / ${page}ページ`:`曲一覧を取得中… ${page}ページ（総ページ数を確認中）`; return;}
-      current=Math.min(total,current+37); const pct=12+Math.round((current/total)*88); progressFill.style.width=pct+'%'; progressPercent.textContent=pct+'%'; progressDetail.textContent=`ジャケットを取得中… ${current.toLocaleString()} / ${total.toLocaleString()}曲`;
-      if(current>=total){clearInterval(timer); officialButton.disabled=false; masterButton.disabled=false; cancelButton.disabled=true; progressDetail.textContent=`取得・検証完了… ${total.toLocaleString()} / ${total.toLocaleString()}曲`; lastResult.innerHTML='<h4>最後の処理結果</h4><p style="color:#065f46">公式ジャケット情報を更新しました。</p><div>1,287曲 / 1,241画像</div><div class="note">固定配置先: data/ddrworld_music_snapshot</div>'; setTimeout(()=>{progressBox.classList.remove('active')},900);}
-    },140);
+  function render() {
+    const restore = focusRestore();
+    const badges = [
+      chip(state.updateError?"失敗":state.masterUpdated||state.officialUpdated?"更新済":"確認",state.updateError?"bad":""),
+      chip(`${state.missing.size} 曲`,state.missing.size?"warn":"good"),
+      chip(`${pending().length} 件`,pending().length?"warn":"good"),
+      chip(`${nearMissing()} 曲`,nearMissing()?"warn":"good"),
+      chip(state.release==="passed"?"完了":state.release==="failed"?"失敗":"待機",state.release==="passed"?"good":state.release==="failed"?"bad":"")
+    ];
+    document.querySelector("#pipeline").innerHTML = Object.keys(views).slice(0,5).map((id,i)=>navLink(id,`0${i+1}`,badges[i])).join("");
+    document.querySelector("#library").innerHTML = navLink("catalog","▤");
+    document.querySelector("#statusbar").innerHTML =
+      `<small>M4 master DB <time>${state.masterUpdated?"12/06 21:42":"12/05 20:15"}</time></small>
+       <small>DDR WORLD snapshot <time>${state.officialUpdated?"12/06 21:45":"12/05 20:29"}</time></small>
+       ${state.busy?chip(operationName(),"warn"):""} <span class="chip demo">操作モック · サンプルデータ</span>`;
+    screen.innerHTML = ({step1,step2,step3,step4,step5,catalog})[view]();
+    if (view==="step3" && document.querySelector("#review-search")) updateReviewSearch();
+    if (view==="catalog") updateCatalog();
+    if (view==="step4" && pngBitmap && state.frameReady) renderPngPreview();
+    restore?.();
+  }
+
+  function step1() {
+    const activity = state.busy==="master" || state.busy==="official";
+    const summary = state.masterUpdated ? "+2" : "—";
+    return `${heading("STEP 01","マスタ・公式更新","曲情報と公式ジャケットの更新内容を確認してから、収集を開始します。")}
+      <div class="stack">
+        ${state.updateError?notice("更新に失敗しました。既存の曲情報 DB・公式スナップショットを保持しています。","bad"):""}
+        ${state.message?notice(state.message,state.tone):""}
+        <div class="split">
+          <section class="panel stack"><div class="panel-head"><div><p class="kicker">M4 MASTER DB</p><h3>曲情報</h3></div>${chip("ローカル DB")}</div>
+            <dl class="metadata"><dt>最終更新</dt><dd>${state.masterUpdated?"2026/12/06 21:42":"2026/12/05 20:15"}</dd>
+            <dt>GP 対象曲</dt><dd>${availableSongs().length} 曲</dd><dt>今回の差分</dt><dd class="good">${summary}${state.masterUpdated?" 曲":""}</dd></dl>
+            ${state.masterUpdated?"<p class='muted'>追加曲　Low Orbit / Prism Harbor</p>":""}
+            <div>${button("曲情報を更新","master",{type:"primary",block:state.busy})}</div>
+          </section>
+          <section class="panel stack"><div class="panel-head"><div><p class="kicker">DDR WORLD SNAPSHOT</p><h3>公式ジャケット情報</h3></div>${chip("公式取得")}</div>
+            <dl class="metadata"><dt>最終更新</dt><dd>${state.officialUpdated?"2026/12/06 21:45":"2026/12/05 20:29"}</dd>
+            <dt>取得曲数</dt><dd>${state.officialUpdated?10:8} 曲</dd><dt>保存画像数</dt><dd>${state.officialUpdated?10:8} 枚</dd></dl>
+            <div>${button("公式ジャケット情報を更新","official",{type:"primary",block:state.busy})}</div>
+          </section>
+        </div>
+        ${activity?`<section class="panel stack" aria-live="polite"><div class="row spread"><h3>${operationName()}</h3><small>${state.busy==="official"&&state.progress<50?"取得済み 2 ページ":`${state.progress}%`}</small></div>
+          <progress aria-label="更新の進捗" max="100" ${state.busy==="official"&&state.progress<50?"":`value="${state.progress}"`}></progress>
+          <div>${button("取得をキャンセル","cancel-update")}</div></section>`:""}
+        <div class="panel row spread"><div><h3>次はジャケット収集</h3><p class="muted">現在の未収集曲は ${state.missing.size} 曲です。</p></div>${button("ジャケット収集を開く","go",{value:"step2"})}</div>
+      </div>`;
+  }
+
+  function step2() {
+    const collecting = state.busy==="capture";
+    const canSave = collecting && state.missing.has(state.focusSong) && !state.sessionSaved.has(state.focusSong);
+    const target = songs[state.focusSong];
+    return `${heading("STEP 02","ジャケット収集","DDR GRAND PRIX の曲選択画面を表示し、未収集曲のジャケットを採用します。")}
+      <div class="split capture-split">
+        <section class="panel stack">
+          <div class="panel-head"><div><h3>ライブプレビュー</h3><small>ddr-konaste · 1280 × 720</small></div>${chip(collecting?"収集中":state.busy==="reconcile"?"照合中":"停止中",collecting?"good":"")}</div>
+          <div class="frame" role="img" aria-label="曲選択画面のサンプル">
+            <div class="frame-head"><span>DDR GRAND PRIX ／ MUSIC SELECT</span><span>GRID</span></div>
+            <div class="game-grid">${[2,0,state.focusSong,4,6,3,1,5].map((id,i)=>art(id,i===2?"picked":"")).join("")}</div>
+            <div class="frame-caption"><strong>${target[0]}</strong><small>${target[1]}</small></div>
+          </div>
+          <fieldset ${disabled(state.busy)}><legend class="muted">キャプチャ対象</legend>${select("capture-window","キャプチャ対象",[[0,"対象ウィンドウを選択"],[1,"ddr-konaste · 1280 × 720"]],state.window?1:0)}</fieldset>
+          <div class="row">
+            ${button("収集開始","capture",{type:"primary",block:!state.window||state.busy})}
+            ${button("このジャケットを保存","save-jacket",{block:!canSave})}
+            ${button("収集を停止","stop-capture",{block:!collecting})}
+            <label class="row"><input id="auto-save" type="checkbox" ${state.auto?"checked":""} ${disabled(!collecting)}>自動保存</label>
+          </div>
+          ${notice(state.message||(collecting?"安定したジャケットを検出しました。":"停止時に今回の観測を自動照合します。"),state.tone)}
+        </section>
+        <section class="panel stack">
+          <div class="panel-head"><h3>未収集曲フォーカス</h3>${chip(`${state.missing.size} 曲`,state.missing.size?"warn":"good")}</div>
+          ${[...state.missing].map(id=>`<button class="focus-item" type="button" data-action="focus-song" data-value="${id}" ${pressed(id===state.focusSong)}><strong>${songs[id][0]}</strong><br><small>${songs[id][1]}${state.sessionSaved.has(id)?" · 採用済み":""}</small></button>`).join("")||"<p class='good'>未収集曲はありません。</p>"}
+          <div class="panel stack"><div class="row spread"><h4>セッション進捗</h4><span class="mono">${state.saved} 件採用</span></div>
+            <progress aria-label="収集セッションで採用した曲数" max="${Math.max(1,state.missing.size+state.saved-state.sessionSaved.size)}" value="${state.saved}"></progress>
+            <small>${state.sessionSaved.size?"停止後に採用分の収集状況を再集計します。":"採用した曲数をこのセッションに表示します。"}</small>
+          </div>
+        </section>
+      </div>`;
+  }
+
+  function step3() {
+    const editing = state.busy || state.reviewTab!=="pending";
+    const laneA = state.key ? pending().filter(({scores:[choice,margin,noul]})=>choice>=.95&&margin>=.80&&noul>=.80) : [];
+    const laneB = pending().filter(row=>!laneA.includes(row));
+    const focus = laneB.find(row=>row.id===state.focusReview) ?? laneB[0];
+    const reviewed = reviewRows.filter(row=>state.reviewed.has(row.id));
+    const selectedCount = laneA.filter(row=>state.selected.has(row.id)).length;
+    return `${heading("STEP 03","AI 補助レビュー","候補の提案を読み、曲の紐付けを確認してからカタログに反映します。")}
+      <div class="stack">
+        <div class="row spread">
+          <div class="row seg" aria-label="レビュー一覧">${["pending","reviewed"].map((tab,i)=>`<button type="button" data-action="review-tab" data-value="${tab}" ${pressed(tab===state.reviewTab)}>${i?`レビュー済み ${reviewed.length} 件`:`未レビュー ${pending().length} 件`}</button>`).join("")}</div>
+          <div class="row">
+            ${button("XLSX エクスポート","xlsx-export",{block:editing||!pending().length})}
+            ${button("XLSX インポート","xlsx-import",{block:editing||!pending().length})}
+            ${button("AI 候補を取得","ai",{type:"primary",block:editing||!state.key||!pending().length})}
+          </div>
+        </div>
+        ${!state.key?notice("<code>GEMINI_API_KEY</code> が未設定です。起動環境の環境変数を設定してください。手動レビューと XLSX は利用できます。","warn"):""}
+        ${state.message?notice(state.message,state.tone):""}
+        ${state.reviewTab==="reviewed"?`<section class="panel stack"><h3>反映済みの観測</h3>
+          ${reviewed.map(row=>`<div class="focus-item row spread"><span>${songs[state.drafts.get(row.id)??row.song][0]} <small class="mono">${row.id}</small></span>${chip(state.drafts.get(row.id)===null?"却下":"確認済み","good")}</div>`).join("")||"<p class='muted'>反映済みの観測はありません。</p>"}</section>`:`
+          <section class="panel stack">
+            <div class="panel-head"><div><h3>レーン A · 誤同定防止ゲート通過</h3><small class="mono">choice ≥ 0.95 · margin ≥ 0.80 · noul ≥ 0.80</small></div>${chip(`${laneA.length} 件`,"good")}</div>
+            ${laneA.map(row=>`<div class="review-line">
+              <label><input type="checkbox" data-review-check="${row.id}" ${state.selected.has(row.id)?"checked":""} ${disabled(state.busy)}><span>${row.roi}<br><small class="mono">${row.id}</small></span></label>
+              <strong>${songs[state.drafts.get(row.id)??row.song][0]}</strong>
+              <span class="mono"><small>choice / margin / noul</small><br>${row.scores.map(score=>score.toFixed(2)).join(" / ")}</span>
+              <div class="row">${button("編集","review-edit",{value:row.id,block:state.busy})}${button("除外","review-exclude",{value:row.id,block:state.busy||!state.selected.has(row.id)})}</div>
+            </div>`).join("")||"<p class='muted'>一括確認の対象はありません。</p>"}
+            <div class="row spread"><small>選択 ${selectedCount} 件</small>${button("選択した行を一括反映","apply-a",{type:"primary",block:state.busy||!selectedCount})}</div>
+          </section>
+          <section class="panel stack">
+            <div class="panel-head"><div><h3>レーン B · 要目視トリアージ</h3><small>観測した曲名とアーティストを確認します。</small></div>${chip(`${laneB.length} 件`,"warn")}</div>
+            ${focus?`<div class="split">
+              <div class="stack">
+                ${select("focus-review","観測を選ぶ",laneB.map(row=>[row.id,`${row.id} · ${row.roi}`]),focus.id)}
+                ${roi("曲名 ROI",focus.roi,true)}${roi("アーティスト ROI",songs[focus.song][1],true)}
+              </div>
+              <div class="stack">
+                ${state.key?`<h4>上位候補</h4>${[focus.song,2].filter((song,i,list)=>list.indexOf(song)===i).map((song,i)=>`<button type="button" class="candidate" data-action="candidate" data-value="${focus.id}:${song}" ${pressed(state.drafts.get(focus.id)===song)} ${disabled(state.busy)}>${songs[song][0]} <small class="mono">${i?".39":focus.scores[0].toFixed(2)}</small></button>`).join("")}`:""}
+                ${search("review-search","曲名・アーティストで手動検索")}<div id="review-results" class="stack" data-observation="${focus.id}"></div>
+                <div class="row">${button("却下","apply-reject",{value:focus.id,block:state.busy,type:"danger"})}
+                ${button("選択を反映","apply-b",{type:"primary",value:focus.id,block:state.busy||!Number.isInteger(state.drafts.get(focus.id))})}</div>
+              </div>
+            </div>`:"<p class='good'>目視確認の残件はありません。</p>"}
+          </section>`}
+      </div>`;
+  }
+
+  function step4() {
+    const id = state.m7Song;
+    const song = songs[id];
+    const preview = state.frameReady ? (pngBitmap ? `
+      <canvas class="png-frame" id="png-preview" width="1280" height="720" role="img" aria-label="読み込んだ RESULT 画面"></canvas>
+      <div class="split"><div class="roi"><small class="mono">song_title</small><canvas class="png-roi" id="png-title" width="304" height="32" role="img" aria-label="曲名 ROI"></canvas></div>
+        <div class="roi"><small class="mono">artist</small><canvas class="png-roi" id="png-artist" width="184" height="26" role="img" aria-label="アーティスト ROI"></canvas></div></div>` :
+      `<div class="frame result-frame" role="img" aria-label="選択曲の RESULT サンプル"><small>RESULT</small>${art(id)}${roi("song_title",song[0])}${roi("artist",song[1])}</div>`) :
+      "<div class='notice muted'>入力を取り込むと、RESULT と抽出した領域がここに表示されます。</div>";
+    const shown = activePairs().filter(pair=>state.pairFilter==="all"||pair.ids.some(songId=>state.m7[songId]!=="complete"));
+    const activeSong = activePairs().some(pair=>pair.ids.includes(id));
+    return `${heading("STEP 04","近似 M7 収集","近似ジャケットの曲を比較し、欠落した M7 result-text feature を登録します。")}
+      <div class="split">
+        <section class="panel stack"><div class="panel-head"><div><h3>近似ジャケット棚卸し</h3><small>距離 ≤ 0.12 · 同一譜面 signature を共有</small></div>${chip(`欠落 ${nearMissing()} 曲`,nearMissing()?"warn":"good")}</div>
+          ${select("pair-filter","近似ペアの表示",[[ "all","すべてのペア" ],["missing","欠落ありのみ"]],state.pairFilter)}
+          ${shown.map(pair=>`<article class="pair">
+            <div class="row spread">${chip(`リスク ${pair.band}`,pair.band==="A"?"warn":"")}<small class="mono">距離 ${pair.distance}</small></div>
+            <div class="versus">${pairSide(pair.ids[0])}<small class="mono">VS</small>${pairSide(pair.ids[1])}</div>
+            <small>共有譜面　${pair.chart}</small>
+          </article>`).join("")||"<p class='good'>欠落のあるペアはありません。</p>"}
+        </section>
+        <section class="panel stack"><div class="panel-head"><div><h3>${song[0]}</h3><small>${song[1]} · M7 result-text feature</small></div>${m7Badge(id)}</div>
+          <div class="row seg">${[["live","RESULT 画面ライブキャプチャ"],["png","ローカル PNG スクショ読込"]].map(([mode,label])=>`<button type="button" data-action="m7-mode" data-value="${mode}" ${pressed(state.m7Mode===mode)} ${disabled(state.busy)}>${label}</button>`).join("")}</div>
+          ${state.m7Mode==="live"?`<div class="row">${select("result-window","RESULT のキャプチャ対象",[[0,"対象ウィンドウを選択"],[1,"ddr-konaste · 1280 × 720"]],state.window?1:0)}${button("RESULT 画面を取り込む","m7-frame",{block:!state.window||state.busy})}</div>`:
+            `<div class="stack"><label for="result-png"><small>1280 × 720 の RESULT 画面 PNG</small></label>
+              <input id="result-png" type="file" accept="image/png,.png" ${disabled(state.busy)}>
+              <div class="row">${button("サンプル PNG を読み込む","m7-frame",{block:state.busy})}</div></div>`}
+          ${preview}
+          ${state.m7Error?notice(state.m7Error,"bad"):""}
+          ${state.message?notice(state.message,state.tone):""}
+          <div class="row spread"><small class="mono">m7-result-title-artist-roi-v1</small>${button("この曲へ登録","m7-register",{type:"primary",block:state.busy||!state.frameReady||!activeSong})}</div>
+        </section>
+      </div>`;
+  }
+
+  function pairSide(id) {
+    return `<button class="side" type="button" data-action="m7-song" data-value="${id}" ${pressed(id===state.m7Song)} ${disabled(state.busy)}>
+      ${art(id)}<span><strong>${songs[id][0]}</strong><small class="${state.m7[id]==="complete"?"good":"warn"}">${state.m7[id]}</small></span></button>`;
+  }
+
+  function clearResultInput() {
+    pngBitmap?.close();
+    pngBitmap = null;
+    state.frameReady = false;
+    state.m7Error = "";
+  }
+
+  async function loadPng(file) {
+    clearResultInput();
+    report();
+    if (!file) { render(); return; }
+    const inputState = state;
+    const inputSong = state.m7Song;
+    const currentInput = () => view==="step4" && state===inputState && state.m7Mode==="png" && state.m7Song===inputSong && state.busy==="png";
+    state.busy = "png";
+    render();
+    try {
+      const signature = new Uint8Array(await file.slice(0,8).arrayBuffer());
+      if (signature.join(",")!=="137,80,78,71,13,10,26,10") throw new Error("PNG");
+      const bitmap = await createImageBitmap(file);
+      if (!currentInput() || bitmap.width!==1280 || bitmap.height!==720) {
+        bitmap.close();
+        throw new Error("RESULT PNG");
+      }
+      pngBitmap = bitmap;
+      state.frameReady = true;
+    } catch {
+      if (currentInput()) state.m7Error = "1280 × 720 の RESULT 画面 PNG を選択してください。";
+    } finally {
+      if (state===inputState) {
+        state.busy = "";
+        render();
+      }
+    }
+  }
+
+  function renderPngPreview() {
+    document.querySelector("#png-preview").getContext("2d").drawImage(pngBitmap,0,0);
+    for (const [field,x,y,width,height] of [["title",488,274,304,32],["artist",548,306,184,26]]) {
+      document.querySelector(`#png-${field}`).getContext("2d").drawImage(pngBitmap,x,y,width,height,0,0,width,height);
+    }
+  }
+
+  function step5() {
+    const unmet = !prerequisite();
+    const passed = state.release==="passed";
+    const failed = state.release==="failed";
+    const checks = [
+      ["未収集",state.missing.size,"曲","ジャケット収集", "step2"],
+      ["未レビュー",pending().length,"件","AI 補助レビュー", "step3"],
+      ["近似 M7 欠落",nearMissing(),"曲","近似 M7 収集","step4"]
+    ];
+    const gateText = unmet ? "リリース前の残件があります" : passed ? "リリース準備が完了しました" : failed ? "整合検証に失敗しました" : "候補カタログを検証できます";
+    return `${heading("STEP 05","リリース検証","現在の曲情報とカタログから別ファイルの候補を生成し、整合を確認します。")}
+      <div class="stack">
+        ${notice(gateText,unmet?"warn":passed?"good":failed?"bad":"")}
+        <div class="summary-grid">
+          ${checks.map(([label,count,unit,link,dest])=>metric(label,`${count} ${unit}`,`<a href="?view=${dest}">${link} ↗</a>`,count?"warn":"good")).join("")}
+          ${metric("bind-master / release-pair",passed?"整合 OK":failed?"失敗":"未検証","候補と M4 master DB",passed?"good":failed?"bad":"")}
+        </div>
+        <section class="panel stack">
+          <div class="panel-head"><div><h3>候補生成と整合検証</h3><small>完了後に、検証済み候補のパスを表示します。</small></div>${button("候補を生成して検証","verify",{type:"primary",block:unmet||state.busy})}</div>
+          <dl class="metadata">
+            <dt>元カタログ</dt><dd><code>databases/jacket-catalog.sqlite</code></dd>
+            <dt>候補${passed?"（検証済み）":""}</dt><dd><code>databases/jacket-catalog-release.next.sqlite</code></dd>
+          </dl>
+          <h4>検証結果ログ</h4>
+          <ol class="log" aria-label="検証結果ログ">${releaseCommands.map((cmd,i)=>{
+            const status = state.releaseLog[i]?.[1] ?? "待機";
+            return `<li><code>${cmd}</code>${chip(status,status==="完了"?"good":status==="失敗"?"bad":"")}</li>`;
+          }).join("")}</ol>
+          ${failed?notice("release-pair: 候補の master version が現在の M4 master DB と一致しません。次回は未作成の候補パスを使用します。","bad"):""}
+          ${passed?notice("候補の schema・identity・master version の整合を確認しました。","good"):""}
+        </section>
+      </div>`;
+  }
+
+  function catalog() {
+    const id = state.catalogSong;
+    return `${heading("LIBRARY","全曲カタログ管理","GP 対象曲の収集状況と M7 result-text feature を検索します。")}
+      <div class="stack">
+        <div class="summary-grid">
+          ${metric("GP 対象曲",availableSongs().length,"カタログの分母")}
+          ${metric("収集済み",availableSongs().length-state.missing.size,"登録ジャケットあり","good")}
+          ${metric("未収集",state.missing.size,"曲",state.missing.size?"warn":"good")}
+          ${metric("近似 M7 欠落",nearMissing(),"曲",nearMissing()?"warn":"good")}
+        </div>
+        <div class="split capture-split">
+          <section class="panel stack">
+            <div class="row spread"><h3>収集状況</h3><small>未レビュー ${pending().length} 件 · 孤立参照 0 件</small></div>
+            <div class="row">${search("catalog-search","曲名・アーティスト検索")}
+              ${select("coverage-filter","収集状況で絞り込む",[[ "all","すべての収集状況" ],["collected","収集済み"],["missing","未収集"]],state.coverageFilter)}
+              ${select("feature-filter","M7 result-text 状態で絞り込む",[[ "all","すべての M7 状態" ],["complete","complete"],["missing","M7 欠落あり"]],state.featureFilter)}
+            </div>
+            <div class="table-box" tabindex="0" aria-label="曲一覧"><table><thead><tr><th scope="col">曲名</th><th scope="col">収集状況</th><th scope="col">M7 result-text</th></tr></thead><tbody id="catalog-rows"></tbody></table></div>
+          </section>
+          <section class="panel stack"><div class="panel-head"><div><h3>${songs[id][0]}</h3><small>${songs[id][1]}</small></div>${m7Badge(id)}</div>
+            ${state.missing.has(id)?"<p class='muted'>登録ジャケットはありません。</p>":`<div class="row">${art(id)}<div><strong>登録ジャケット</strong><br><small>手動確認済み · 1 件</small></div></div>
+              <div class="row">${button("詳細プレビュー","library-preview")}${button("登録ジャケットを削除","library-delete",{type:"danger",block:state.busy})}</div>`}
+            ${state.message?notice(state.message,state.tone):""}
+          </section>
+        </div>
+      </div>`;
+  }
+
+  function updateCatalog() {
+    document.querySelector("#catalog-search").value = state.catalogQuery;
+    const query = state.catalogQuery.toLowerCase().trim();
+    const rows = availableSongs().map(([title,artist],id)=>({title,artist,id})).filter(({title,artist,id})=>{
+      const missing = state.missing.has(id);
+      return `${title} ${artist}`.toLowerCase().includes(query)
+        && (state.coverageFilter==="all" || missing===(state.coverageFilter==="missing"))
+        && (state.featureFilter==="all" || (state.m7[id]==="complete")===(state.featureFilter==="complete"));
+    });
+    document.querySelector("#catalog-rows").innerHTML = rows.map(({title,artist,id})=>
+      `<tr><td><button type="button" data-action="catalog-song" data-value="${id}" ${pressed(id===state.catalogSong)}>${title}<br><small>${artist}</small></button></td>
+      <td>${state.missing.has(id)?chip("未収集","warn"):chip("収集済み","good")}</td><td>${m7Badge(id)}</td></tr>`).join("")||"<tr><td colspan='3'>条件に一致する曲はありません。</td></tr>";
+  }
+
+  function updateReviewSearch() {
+    const field = document.querySelector("#review-search");
+    field.value = state.reviewSearch;
+    const results = document.querySelector("#review-results");
+    const query = state.reviewSearch.trim().toLowerCase();
+    results.innerHTML = !query ? "" : availableSongs().map(([title,artist],id)=>({title,artist,id}))
+      .filter(({title,artist})=>`${title} ${artist}`.toLowerCase().includes(query)).slice(0,5)
+      .map(({title,id})=>button(title,"candidate",{value:`${results.dataset.observation}:${id}`,block:state.busy}))
+      .join("") || "<small>該当する曲がありません。</small>";
+  }
+
+  function operationName() {
+    return ({master:"曲情報を更新中",official:"公式ジャケットを取得中",capture:"ジャケット収集中",reconcile:"終了時の自動照合中",
+      ai:"AI 評価中",png:"PNG 読込中",m7:"M7 登録中",release:"整合を検証中"})[state.busy] ?? "";
+  }
+
+  function stopJob() {
+    clearTimeout(job);
+    job = undefined;
+  }
+
+  function report(message="",tone="") {
+    state.message = message;
+    state.tone = tone;
+  }
+
+  function invalidateRelease() {
+    state.release = "waiting";
+    state.releaseLog = [];
+  }
+
+  function navigate(next,record=true) {
+    if (record) history.pushState(null,"",`?view=${next}`);
+    view = next;
+    report();
+    render();
+  }
+
+  function applyReview(ids) {
+    ids.forEach(id=>state.reviewed.add(id));
+    invalidateRelease();
+    report(`${ids.length} 件のレビューを反映しました。`,"good");
+  }
+
+  function openDialog(title,contents) {
+    lastDialogControl = document.activeElement;
+    dialog.innerHTML = `<div class="stack"><h3 id="dialog-title">${title}</h3>${contents}</div>`;
+    dialog.showModal();
+  }
+
+  function confirmAction(title,description,action,value,label,type="primary") {
+    openDialog(title,`<p>${description}</p><div class="row">${button("キャンセル","close-dialog")}${button(label,action,{type,value})}</div>`);
+  }
+
+  function saveJacket() {
+    if (!state.missing.has(state.focusSong)||state.sessionSaved.has(state.focusSong)) return;
+    state.sessionSaved.add(state.focusSong);
+    state.saved++;
+    report("ジャケットを採用しました。次の曲へ移動できます。","good");
+  }
+
+  function runUpdate(action) {
+    state.busy = action;
+    state.updateError = false;
+    state.progress = 18;
+    report();
+    function tick() {
+      state.progress += 29;
+      if (state.progress<100) job = setTimeout(tick,650);
+      else {
+        state.busy = "";
+        const newMasterSongs = action==="master" && !state.masterUpdated;
+        if (newMasterSongs) {
+          state.masterUpdated = true;
+          state.missing.add(10);
+          state.missing.add(11);
+        } else if (action==="official") state.officialUpdated = true;
+        invalidateRelease();
+        if (view==="step1") report(action==="master"?`曲情報を更新しました。今回の追加は ${newMasterSongs?2:0} 曲です。`:"公式ジャケット情報を更新しました。","good");
+      }
+      render();
+    }
+    job = setTimeout(tick,650);
+  }
+
+  function verifyRelease() {
+    state.busy = "release";
+    invalidateRelease();
+    let index = 0;
+    function next() {
+      state.releaseLog[index] = [releaseCommands[index],"完了"];
+      index++;
+      if (index<releaseCommands.length) {
+        state.releaseLog[index] = [releaseCommands[index],"実行中"];
+        job = setTimeout(next,520);
+      } else {
+        state.busy = "";
+        state.release = "passed";
+      }
+      render();
+    }
+    state.releaseLog[0] = [releaseCommands[0],"実行中"];
+    job = setTimeout(next,520);
+  }
+
+  document.addEventListener("click",event=>{
+    const link = event.target.closest("a[href^='?view=']");
+    if (link && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
+      event.preventDefault();
+      navigate(new URL(link.href).searchParams.get("view"));
+      return;
+    }
+    const control = event.target.closest("button[data-action]");
+    if (!control || control.disabled) return;
+    const {action,value} = control.dataset;
+    const song = Number(value);
+    switch (action) {
+      case "go": navigate(value); return;
+      case "master": case "official": runUpdate(action); break;
+      case "cancel-update":
+        stopJob(); state.busy = ""; report("取得をキャンセルしました。既存データを保持しています。"); break;
+      case "capture":
+        state.busy = "capture"; state.auto = false; state.saved = 0; state.sessionSaved.clear(); report(); break;
+      case "focus-song":
+        state.focusSong = song; report(); if (state.auto) saveJacket(); break;
+      case "save-jacket": saveJacket(); break;
+      case "stop-capture":
+        state.busy = "reconcile"; state.auto = false; report("採用した観測を既存ルールで照合しています。");
+        job = setTimeout(()=>{
+          state.busy = "";
+          state.sessionSaved.forEach(id=>state.missing.delete(id));
+          state.sessionSaved.clear();
+          invalidateRelease();
+          if (view==="step2") report(`自動照合が完了しました。今回の採用は ${state.saved} 件です。`,"good");
+          render();
+        },620);
+        break;
+      case "review-tab": state.reviewTab = value; report(); break;
+      case "review-exclude": state.selected.delete(value); break;
+      case "review-edit":
+        openDialog("候補下書きを編集",`<label for="draft-song">M4 master DB の曲</label>${select("draft-song","対象曲",availableSongs().map(([title],id)=>[id,title]),state.drafts.get(value)??reviewRows.find(row=>row.id===value).song)}
+          <div class="row">${button("キャンセル","close-dialog")}${button("下書きを保存","save-review",{type:"primary",value})}</div>`);
+        return;
+      case "save-review": state.drafts.set(value,Number(document.querySelector("#draft-song").value)); dialog.close(); break;
+      case "candidate": {
+        const [id,choice] = value.split(":");
+        state.drafts.set(id,Number(choice));
+        report(`下書きに「${songs[Number(choice)][0]}」を選択しました。`);
+        break;
+      }
+      case "apply-a":
+        confirmAction("選択した観測を一括反映",`${pending().filter(row=>state.selected.has(row.id)).length} 件の曲の紐付けを確認済みとして反映します。`,"confirm-a","","反映する");
+        return;
+      case "confirm-a":
+        applyReview(pending().filter(row=>state.selected.has(row.id)).map(row=>row.id)); dialog.close(); break;
+      case "apply-b": case "apply-reject":
+        confirmAction(action==="apply-reject"?"観測を却下":"選択した曲を反映",
+          action==="apply-reject"?"この観測を却下として反映します。":`「${songs[state.drafts.get(value)][0]}」を確認済みとして反映します。`,
+          action==="apply-reject"?"confirm-reject":"confirm-b",value,"反映する",action==="apply-reject"?"danger":"primary");
+        return;
+      case "confirm-reject": state.drafts.set(value,null);
+      case "confirm-b": applyReview([value]); dialog.close(); break;
+      case "close-dialog": dialog.close(); return;
+      case "ai":
+        state.busy = "ai"; report("検証済みの曲名・アーティスト領域とジャケット切り出しを評価しています。");
+        job = setTimeout(()=>{ state.busy = ""; if (view==="step3") report("候補の評価が完了しました。","good"); render(); },760);
+        break;
+      case "xlsx-export":
+        confirmAction("XLSX エクスポート（サンプル）",`未レビュー ${pending().length} 件を manual-review-export.xlsx に出力します。`,"confirm-export","","エクスポート");
+        return;
+      case "confirm-export": dialog.close(); report("XLSX をエクスポートしました（モック）。","good"); break;
+      case "xlsx-import":
+        confirmAction("XLSX インポート（サンプル）","編集済みのサンプルから手動下書きを取り込みます。","confirm-xlsx","","読み込む"); return;
+      case "confirm-xlsx": {
+        const row = pending()[0];
+        state.drafts.set(row.id,row.song);
+        dialog.close();
+        report("XLSX を検証し、手動下書き 1 件を読み込みました（モック）。","good"); break;
+      }
+      case "m7-mode": state.m7Mode = value; clearResultInput(); report(); break;
+      case "m7-song": state.m7Song = song; clearResultInput(); report(); break;
+      case "m7-frame": clearResultInput(); state.frameReady = true; report(); break;
+      case "m7-register":
+        state.busy = "m7"; report();
+        job = setTimeout(()=>{
+          state.m7[state.m7Song] = "complete";
+          state.busy = ""; invalidateRelease();
+          if (view==="step4") report(`登録が完了しました。近似 M7 欠落は ${nearMissing()} 曲です。`,"good");
+          render();
+        },570);
+        break;
+      case "verify": verifyRelease(); break;
+      case "catalog-song": state.catalogSong = song; report(); break;
+      case "library-preview":
+        openDialog("登録ジャケットの詳細",`<div class="result-frame frame">${art(state.catalogSong)}<strong>${songs[state.catalogSong][0]}</strong>
+          <small>${songs[state.catalogSong][1]}</small></div><div>${button("閉じる","close-dialog")}</div>`);
+        return;
+      case "library-delete":
+        confirmAction("登録ジャケットを削除",`「${songs[state.catalogSong][0]}」の登録ジャケットをカタログから削除します。元画像と収集ファイルは保持されます。`,"confirm-delete",String(state.catalogSong),"削除する","danger");
+        return;
+      case "confirm-delete":
+        state.missing.add(song);
+        if (!activePairs().some(pair=>pair.ids.includes(state.m7Song))) {
+          state.m7Song = activePairs()[0]?.ids[0] ?? 0; clearResultInput();
+        }
+        invalidateRelease(); dialog.close(); report("登録ジャケットを削除しました。","good"); break;
+    }
+    render();
   });
 
-  cancelButton.addEventListener('click',()=>{
-    clearInterval(timer); officialButton.disabled=false; masterButton.disabled=false; cancelButton.disabled=true; progressBox.classList.remove('active');
-    lastResult.innerHTML='<h4>最後の処理結果</h4><p style="color:#b45309">公式ジャケット情報の取得をキャンセルしました。</p><div>既存の公式ジャケット情報は維持されています。</div><div class="note">途中データは完成済み情報として使用しません。</div>';
+  document.addEventListener("change",event=>{
+    const input = event.target;
+    switch (input.id) {
+      case "scenario":
+        reset(input.value);
+        navigate(({ "update-error":"step1","key-missing":"step3",ready:"step5",passed:"step5","release-error":"step5" })[input.value]??"step1");
+        return;
+      case "capture-window": case "result-window": state.window = input.value==="1"; break;
+      case "auto-save": state.auto = input.checked; if (state.auto) saveJacket(); break;
+      case "focus-review": state.focusReview = input.value; state.reviewSearch = ""; break;
+      case "pair-filter": state.pairFilter = input.value; break;
+      case "result-png": loadPng(input.files[0]); return;
+      case "coverage-filter": state.coverageFilter = input.value; break;
+      case "feature-filter": state.featureFilter = input.value; break;
+      default:
+        if (!input.dataset.reviewCheck) return;
+        if (input.checked) state.selected.add(input.dataset.reviewCheck);
+        else state.selected.delete(input.dataset.reviewCheck);
+    }
+    render();
   });
+
+  document.addEventListener("input",event=>{
+    if (event.target.id==="catalog-search") { state.catalogQuery = event.target.value; updateCatalog(); }
+    if (event.target.id==="review-search") { state.reviewSearch = event.target.value; updateReviewSearch(); }
+  });
+
+  dialog.addEventListener("close",()=>{
+    if (lastDialogControl?.isConnected) lastDialogControl.focus();
+    else screen.querySelector("button:not(:disabled)")?.focus();
+  });
+  window.addEventListener("popstate",()=>{
+    const next = new URLSearchParams(location.search).get("view");
+    navigate(Object.hasOwn(views,next)?next:"step1",false);
+  });
+  reset("normal");
+  render();
 </script>
 </body>
 </html>
