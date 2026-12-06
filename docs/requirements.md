@@ -15,12 +15,12 @@ DanceDanceRevolution GRAND PRIX のプレー結果を、Windows上で自動取�
 
 ### 2.1 マスタ取得機能
 
-- GitHub Actions + Python で実装する。
+- ローカルのPython CLIまたはJacket Catalog Collectorから生成する。
 - BEMANIWiki の DanceDanceRevolution GRAND PRIX 全曲リストから楽曲・譜面情報を取得する。
 - 取得元URL:
   - https://bemaniwiki.com/?DanceDanceRevolution+GRAND+PRIX/%E5%85%A8%E6%9B%B2%E3%83%AA%E3%82%B9%E3%83%88
 - HTMLテーブルを解析し、SQLite形式のマスタDBを生成する。
-- 生成したマスタDBは GitHub Releases の成果物として配布する。
+- 検証済みのM4 master DBはreference data setとしてGitHub Releasesで配布する。
 - ローカルの個人スコアDBとは分離する。
 
 ### 2.2 スコア情報取得/保存機能
@@ -86,9 +86,9 @@ BEMANIWiki の全曲リストから、少なくとも以下を取得する。
 
 ### 4.3 更新・配布
 
-- GitHub Actions で定期実行する。
-- 手動実行も可能にする。
-- 成果物は GitHub Releases に添付する。
+- ローカルCLIの `python -X utf8 -m master` またはJacket Catalog Collectorの `曲情報を更新` で生成し、`master.inspect` で検査する。
+- 検証済みのM4 master DB、M5b jacket reference catalog、`reference-set.json` を同じGitHub Releaseに添付する。
+- 本番Webは `.github/web-master.json` で固定したGitHub ReleaseのmanifestとM4 master DBを検証して反映する。
 - スコア取得アプリは起動時または手動操作でマスタDB更新を確認する。
 - 個人スコアDBはマスタDB更新時に上書きしない。
 
@@ -287,7 +287,7 @@ OCRで取得した曲名、プレースタイル、難易度をマスタDBと照
 - 低確信度ケースは保存せず、必ずログと画像が残る。
 - マスタDBとスコアDBが分離されている。
 - 同一リザルトを複数回保存しない。
-- GitHub ActionsでマスタDBを生成できる。
+- ローカルCLIまたはJacket Catalog CollectorでM4 master DBを生成し、`master.inspect` で検査できる。
 
 ## 12. 初期対象外
 

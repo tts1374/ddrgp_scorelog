@@ -1,6 +1,6 @@
 # M4 マスタDB生成設計
 
-曲版のAC初収録歴は `song_ac_history` に保持し、表示用バージョン、既存song/chart ID、正式個人スコアDBのplayと分離する。GP対象の過去AC曲もCLASSIC／WHITE／GOLD分類へ含める。確認済みAC収録歴なし・未解決はカテゴリNULLとし、根拠URL・確認日・理由を検査結果に残す。通常マスタ更新・collector・CIは同じ確認済み入力を使う。追加のAC収録歴調査はDDR GRAND PRIXフォルダを対象とし、既存ACフォルダ曲は従来のバージョン分類を使う。入力と検査手順は[master README](../../master/README.md)、責務の判断理由は[ADR 0013](../adr/0013-song-ac-history-reference-data.md)を参照。
+曲版のAC初収録歴は `song_ac_history` に保持し、表示用バージョン、既存song/chart ID、正式個人スコアDBのplayと分離する。GP対象の過去AC曲もCLASSIC／WHITE／GOLD分類へ含める。確認済みAC収録歴なし・未解決はカテゴリNULLとし、根拠URL・確認日・理由を検査結果に残す。ローカルCLIとJacket Catalog Collectorは同じ確認済み入力を使う。追加のAC収録歴調査はDDR GRAND PRIXフォルダを対象とし、既存ACフォルダ曲は従来のバージョン分類を使う。入力と検査手順は[master README](../../master/README.md)、責務の判断理由は[ADR 0013](../adr/0013-song-ac-history-reference-data.md)を参照。
 
 M4では、BEMANIWiki 由来の楽曲・譜面情報、公式収録曲一覧由来のプレー可否、DDR WORLD公式楽曲一覧由来の譜面レベルを、M5のマスタ照合PoCが参照できるSQLite DBへ変換する。ここでは本番配布や照合ロジックへ進みすぎず、HTML入力、解析境界、DBスキーマ、生成物の扱いを固定する。
 
@@ -81,11 +81,11 @@ GP対象候補について対応候補が0件なら`unmatchable_gp_candidate`、
 data/master/ddrgp-master.sqlite
 ```
 
-生成DBはGit管理しない。配布用DBは既存reference data setのGitHub Releases成果物として扱う。
+M4 master DBはローカルの `python -X utf8 -m master` またはJacket Catalog Collectorで生成する。生成後は `python -X utf8 -m master.inspect` で、必須metadataキー、`master_metadata` と実テーブル件数の整合、`source_snapshots` の件数、source hash / source URLの整合、chart ID重複・chart identity重複・外部キー違反を検査する。`master-summary.json` にはテーブル件数、snapshot件数、Wiki/公式source URL、parser version、公式プレー可否の突合件数、DDR WORLD差分件数を出力する。生成DB、summary、DDR WORLD差分report、`master.d1_export`で出力するD1 shared master用SQLはローカルで扱い、Git管理対象にはしない。
 
-CI生成では `.github/workflows/build-master-db.yml` を使う。workflowは手動実行と週次定期実行を持ち、fixture・identity registry test、Wiki・公式収録曲一覧・DDR WORLD公式楽曲一覧の実HTMLからのSQLite生成、`python -X utf8 -m master.inspect` による必須metadataキー検査、`master_metadata` と実テーブル件数の整合検査、`source_snapshots` 件数検査、source hash / source URLの整合検査、chart ID重複・chart identity重複・外部キー違反の検査を行う。生成DB、`master-summary.json`、DDR WORLD差分report、D1 shared master用の`ddrgp-web-master.sql`は `ddrgp-master-<run_number>` artifactとして保存し、Git管理対象にはしない。`master-summary.json` にはテーブル件数、snapshot件数、Wiki/公式source URL、parser version、公式プレー可否の突合件数、DDR WORLD差分件数を出力する。
+配布時は、M4 master DBとM5b jacket reference catalogをmanifestとともに検証し、3資産を同じGitHub Releaseに揃える。[reference data setの更新契約](../adr/0004-separate-application-and-reference-data-updates.md)を参照。
 
-手動・定期生成artifactは調査・候補生成用で、本番Web入力を自動更新しない。本番Webは`.github/web-master.json`で明示Release tag、content/master version、manifest・master checksumを固定し、既存reference data setのmanifestとM4 master DBを検査して使用する。取得・検証・現在の`master.d1_export`によるSQL出力と実migrationに対する検証をremote操作前に完了し、additive migration → import → deployの順で失敗時停止する。M5b jacket reference catalogとの整合、対象曲の収集・確定、代表RESULT実機確認が完了したセットだけを更新PRで切り替える。[固定入力・更新手順](../../master/README.md#本番webの固定入力)を参照。
+本番Webは`.github/web-master.json`で明示Release tag、content/master version、manifest・master checksumを固定し、検証済みのGitHub Releaseからreference data setのmanifestとM4 master DBを取得する。取得・検証・現在の`master.d1_export`によるSQL出力と実migrationに対する検証をremote操作前に完了し、additive migration → import → deployの順で失敗時停止する。M5b jacket reference catalogとの整合、対象曲の収集・確定、代表RESULT実機確認が完了したセットだけを更新PRで切り替える。[固定入力・更新手順](../../master/README.md#本番webの固定入力)を参照。
 
 ## 初期スキーマ
 
@@ -173,21 +173,21 @@ DDR WORLD公式snapshotは、各ページHTMLを検証済みの順序で連結�
 
 ## 構造変化検出
 
-以下の場合は生成を失敗させる。
+以下の場合は生成または生成後の検査を失敗させる。
 
 - 楽曲リストの2段ヘッダを持つ表が見つからない。
 - `songs` または `charts` が0件になる。
 - 同一 `chart_id` の譜面行が食い違う。
 - 確認済みCHALLENGE補正の既存レベルが確認値と食い違う。
 - SQLite制約に反するレベルや譜面種別が出る。
-- CI生成後の `master_metadata` 件数と実テーブル件数が一致しない。
-- CI生成後の `source_snapshots` がWikiのみなら1件、公式プレー可否込みなら2件、新曲リスト込みなら3件、DDR WORLD公式譜面込みなら4件ではない。
-- CI生成後の `master_metadata.source_hash` と `source_snapshots.content_hash` が一致しない。
-- CI生成後の `master_metadata.source_url` と `source_snapshots.source_url` が一致しない。
-- CI生成後の `master_metadata.official_source_hash` と公式 `source_snapshots.content_hash` が一致しない。
-- CI生成後の `master_metadata.official_source_url` と公式 `source_snapshots.source_url` が一致しない。
-- CI生成後の `master_metadata` に必須キーがない、または必須値が空。
-- CI生成後の確認済みCHALLENGE補正manifestの件数、hash、chart値、notesの確認元・取得日が一致しない。
+- `master_metadata` 件数と実テーブル件数が一致しない。
+- `source_snapshots` がWikiのみなら1件、公式プレー可否込みなら2件、新曲リスト込みなら3件、DDR WORLD公式譜面込みなら4件ではない。
+- `master_metadata.source_hash` と `source_snapshots.content_hash` が一致しない。
+- `master_metadata.source_url` と `source_snapshots.source_url` が一致しない。
+- `master_metadata.official_source_hash` と公式 `source_snapshots.content_hash` が一致しない。
+- `master_metadata.official_source_url` と公式 `source_snapshots.source_url` が一致しない。
+- `master_metadata` に必須キーがない、または必須値が空。
+- 確認済みCHALLENGE補正manifestの件数、hash、chart値、notesの確認元・取得日が一致しない。
 - DDR WORLD snapshotが完了済みでない、全ページ終端が確認できない、source metadataまたはページhashが一致しない。
 - DDR WORLD差分reportのsource metadata、件数、chart ID、最終レベルが実DBと一致しない。
 - DDR WORLD差分reportの行がstatus contractへ一意に分類されない、status別件数が行数と一致しない、または除外理由がない。
@@ -220,4 +220,4 @@ M5c-1のdeveloper-only collectorはparser、schema、writerを再実装せず、
 
 buildはOS temporary directoryのstagingへ出力し、staging inspectionがversion、source hash、song/chart/GP件数を返した後にだけtarget親directoryを作る。stagingをtarget directory内のpublish fileへcopyし、同一directory内のatomic renameでtargetへ公開する。build、inspection、cancel、publishの失敗時は既存targetまたは0 byte targetを維持し、新規target、temporary staging/summary/publish file、新規に作った空parentを残さない。部分DBはdiagnosticとして保持しない。
 
-この入口は開発者の明示操作専用であり、通常viewer起動、Release、CI artifact生成を変更しない。実network成功は通常testのmerge条件にせず、fake process/publisherで成功・各段階失敗・取消・既存target・0 byte target・publish失敗を固定する。
+この入口は開発者の明示操作専用である。実network成功は通常testのmerge条件にせず、fake process/publisherで成功・各段階失敗・取消・既存target・0 byte target・publish失敗を固定する。

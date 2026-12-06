@@ -1,6 +1,6 @@
 # マスタDB生成
 
-BEMANIWiki の DanceDanceRevolution GRAND PRIX 全曲リスト／新曲リスト、公式収録曲一覧、DDR WORLD公式楽曲一覧を取得し、配布用SQLiteマスタDBを生成する入口です。公式ページの曲名・アーティストを正本にし、譜面レベルはDDR WORLD公式を優先し、BEMANIWikiを補完情報として扱います。
+BEMANIWiki の DanceDanceRevolution GRAND PRIX 全曲リスト／新曲リスト、公式収録曲一覧、DDR WORLD公式楽曲一覧を取得し、SQLiteのM4 master DBをローカルで生成します。公式ページの曲名・アーティストを正本にし、譜面レベルはDDR WORLD公式を優先し、BEMANIWikiを補完情報として扱います。
 
 ## Source
 
@@ -66,11 +66,13 @@ GP対象候補の対応候補が0件なら`unmatchable_gp_candidate`、複数件
 
 ## Usage
 
+生成にはローカルCLIの `python -X utf8 -m master` またはJacket Catalog Collectorの `曲情報を更新` を使います。Collectorも同じ生成・検査CLIを使用します。[Collectorの操作手順](../tools/jacket_catalog_collector/README.md#新曲追加の標準運用)を参照してください。
+
 ### AC収録歴を含む通常のマスタ更新
 
 1. 新曲・新表記を既存のSong Identity Registryへ登録した後、DDR GRAND PRIXフォルダの曲版についてAC初収録歴を追加確認する。既存ACフォルダの曲は従来のバージョン分類を使用し、GP対象全曲の再調査は行わない。現在のAC一覧だけでは過去の削除曲を判断できないため、[削除曲・CS→AC未収録曲リスト](https://bemaniwiki.com/?DanceDanceRevolution+WORLD/%E5%89%8A%E9%99%A4%E6%9B%B2%E3%83%AA%E3%82%B9%E3%83%88)等の過去作資料も確認する。曲名だけで原曲・カバー・音源変更版を対応付けない。GP収録カテゴリへの掲載だけでは専用曲と判断せず、曲別の音源・収録履歴やGP専用曲の明記を照合する。他BEMANI機種のAC収録歴はDDR AC収録歴として扱わない。
 2. ACフォルダが既存GPリストにある曲は、その初収録バージョンを使用する。GPバージョン、空欄、配信日表示の曲や例外は `master/ac_history.json` に既存song ID・canonical title/artist・根拠URL・確認日・理由を登録する。`classified` は `ac_version` 必須、`confirmed_no_ac` はその曲版のAC収録歴なし確認済み、`unresolved` は資料不足・対応不明。後二者の `ac_version` は空文字とする。未登録曲も理由付きの未解決へ出力される。更新時にはGPフォルダ内の既存の未解決・AC収録歴なし確認済みも最新資料で再確認し、AC収録が確認できた曲版は同じIDの分類を更新する。ACフォルダと以前のAC収録歴なし確認が矛盾する場合も未解決として再確認する。
-3. 未作成の候補pathで既存の生成コマンドを実行する。既定で確認済みJSONを読み込むため、collector・通常CLI・CIすべてへ同じ分類が渡る。`--ac-history <path>` で評価用の確認済みJSONを指定できる。欠損・不正JSON・不正バージョン・重複ID・取得失敗は生成失敗となる。
+3. 未作成の候補pathで既存の生成コマンドを実行する。ローカルCLIとJacket Catalog Collectorは既定で同じ確認済みJSONを読み込む。`--ac-history <path>` で評価用の確認済みJSONを指定できる。欠損・不正JSON・不正バージョン・重複ID・取得失敗は生成失敗となる。
 4. `master.inspect <候補DB> --previous-master <現行DB> --summary <新規summary>` で検査する。`ac_history` は共有用の全曲分類、`gp_folder_ac_history` は追加調査対象のGPフォルダ曲、`added_song_ac_history` は現行DBにない追加曲の分類・対象外・未解決・根拠を示す。初回は `--previous-master` を省略し、`gp_folder_ac_history` を確認する。取得元で表示バージョンが空欄・配信日となる既知のGP新曲も追加調査一覧へ含め、表示バージョン自体は維持する。未解決は正常な分類保留であり、根拠を補って再生成するまで集計に含めない。
 5. 候補DBから `master.d1_export` を実行し、評価用Web DBへ既存migration（`0009_song_flare_category.sql` を含む）と共有SQLを適用する。アプリの候補マスタ再読込・Web取得で、同じ有効な評価用FLARE実績のカテゴリ・合計とGP表示バージョンを確認する。正式個人スコアDBやcatalogを上書きしない。
 
@@ -108,7 +110,7 @@ python -X utf8 -m master --input data\master\source.html --new-song-input data\m
 python -X utf8 -m master --input data\master\source.html --new-song-input data\master\new-song-list.html --official-input data\master\official-mlist.html --ddrworld-input data\ddrworld_music_snapshot\<snapshot-id> --output data\master\ddrgp-master.sqlite
 ```
 
-生成DBを検査して、artifact用summaryを出力:
+生成DBを検査し、summaryとDDR WORLD譜面差分reportを出力します。
 
 ```powershell
 python -X utf8 -m master.inspect data\master\ddrgp-master.sqlite --summary data\master\master-summary.json --merge-report data\master\ddrworld-merge-report.json
@@ -128,17 +130,11 @@ python -X utf8 -m master.d1_export --master-db data\master\ddrgp-master.sqlite -
 
 生成DB、取得元snapshot、解析ログはGit管理しません。ローカル生成物は原則 `data/` 配下に置きます。
 
-## GitHub Actions
+### 生成DBの検査
 
-`.github/workflows/build-master-db.yml` で、手動実行と週次定期実行のマスタDB生成を行います。
+`master.inspect` は、必須metadataキー、`songs` / `charts` の実件数、確認済みCHALLENGE補正manifestとchartの対応、`source_snapshots` がWikiのみなら1件、公式込みなら2件、新曲リスト込みなら3件、DDR WORLD公式譜面込みなら4件であること、各source hashとsource URLがmetadataとsnapshotで一致すること、chart ID重複・曲+style+difficulty重複・外部キー違反がないこと、DDR WORLD差分reportの全行がstatus contractへ一意に分類されて件数と一致すること、最終レベルが一致すること、Stop対象statusが0件であることを検査します。`master-summary.json` にはテーブル件数、補正chart件数とhash、snapshot件数、各source hash、snapshot側のsource URL、parser version、公式プレー可否の突合件数、DDR WORLD差分件数を出力します。
 
-workflowでは、ネットワークに依存しないfixture・identity registry testを通した後、Wiki、公式収録曲一覧、DDR WORLD公式楽曲一覧の実HTMLから `data/master/ddrgp-master.sqlite` を生成し、`python -X utf8 -m master.inspect` で `master_metadata` とテーブル件数の整合、source snapshot件数とhashを検査します。さらに`master.d1_export`でD1 shared master用の冪等SQLを生成します。生成DB、`master-summary.json`、DDR WORLD譜面差分report、`ddrgp-web-master.sql`は `ddrgp-master-<run_number>` artifact としてアップロードし、リポジトリにはコミットしません。
-
-`master.inspect` は、必須metadataキー、`songs` / `charts` の実件数、確認済みCHALLENGE補正manifestとchartの対応、`source_snapshots` がWikiのみなら1件、公式込みなら2件、新曲リスト込みなら3件、DDR WORLD公式譜面込みなら4件であること、各source hashとsource URLがmetadataとsnapshotで一致すること、chart ID重複・曲+style+difficulty重複・外部キー違反がないこと、DDR WORLD差分reportの全行がstatus contractへ一意に分類されて件数と一致すること、最終レベルが一致すること、Stop対象statusが0件であることを検査します。`master-summary.json` にはテーブル件数、補正chart件数とhash、snapshot件数、各source hash、snapshot側のsource URL、parser version、公式プレー可否の突合件数、DDR WORLD差分件数を出力し、artifact単体でも生成元を確認できるようにします。
-
-このworkflowのartifactは調査・候補生成用です。成功だけでは本番Web入力を更新しません。reference data setは既存のRelease手順で検証・配布します。
-
-### 本番Webの固定入力
+## 本番Webの固定入力
 
 `.github/web-master.json`は明示Release tagのasset URL、manifestのSHA-256、既存`reference-set.json`のmetadata・checksumを固定します。本番Webが参照するRelease、content version、master versionはこのpinを正本とします。DB・画像はGitへ追加せず、pinだけをreviewします。
 
@@ -155,7 +151,7 @@ uv run python -X utf8 -m master.web_input --pin .github/web-master.json --output
 1. #227の新曲準備として、Song Identity Registry・曲情報、jacket収集・確定、候補M4 master DBとM5b jacket reference catalogの整合、代表RESULTの実機確認を完了する。既存DB・collector source・素材を保護し、未作成の候補pathで検証する。
 2. 既存のreference data set手順で同じversionのmaster/catalogとmanifestを検証し、別途許可されたRelease公開で3 assetを揃える。公開済みassetは差し替えず、新しい明示tagを使う。
 3. 候補pinへasset URL・manifest checksum・manifestの7 fieldを転記し、上のコマンドを`--pin <候補pin>`で実行する。実migrationとSQLを未作成のローカル評価用D1へ適用し、Webから曲・譜面ID、`master_version`、検索用別名・カテゴリを確認する。
-4. `.github/web-master.json`の更新PRに、取得元、version、checksum、master/catalog・代表RESULT・Web評価の検証記録と未実施項目を残す。review後のmain反映で本番workflowがその固定入力を使用する。最新Releaseや最新Actions artifactへ自動追従しない。
+4. `.github/web-master.json`の更新PRに、取得元、version、checksum、master/catalog・代表RESULT・Web評価の検証記録と未実施項目を残す。review後のmain反映で本番workflowがその固定入力を使用する。
 
 本番適用は固定入力検証 → SQL出力・検証 → additive migration → import → deployの順で、失敗時は後続を停止します。remote操作を含む手順は[Web README](../web/identity-api/README.md#本番worker--d1)を参照してください。
 
@@ -172,7 +168,6 @@ uv run python -X utf8 -m master.web_input --pin .github/web-master.json --output
 ## Current Boundaries
 
 - マスタDB生成と公式canonical／プレー可否付与までを扱い、ファジーマッチ、候補スコア、一意照合は別責務に残します。
-- GitHub Actions による手動・週次artifact生成入口と、検証済みReleaseの固定masterを使う本番Webデプロイ入口は別責務です。
 - BEMANIWikiとDDR WORLD公式楽曲一覧の表構造は変わり得るため、本番取得前にfixtureと実HTMLの両方で件数・ヘッダ検出を確認します。
 - 脚注リンクは曲名本文に混ぜず、本文としてのアスタリスクは残します。
 - `song_id` はSong Identity Registryで既存互換IDへ固定し、`chart_id`は固定済み`song_id + play_style + difficulty`から既存`stable_identity_id_v1` contractで生成します。canonical修正ではIDを変えません。
