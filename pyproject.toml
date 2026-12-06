@@ -19,6 +19,9 @@ vision = [
   "numpy>=2.0.0",
   "pillow>=10.4.0",
 ]
+decisions = [
+  "google-genai>=3.2",
+]
 
 [tool.ruff]
 line-length = 100
