@@ -20,6 +20,7 @@ public sealed class ProjectionJsonLoader
     private static readonly JsonSerializerOptions Options = new()
     {
         PropertyNameCaseInsensitive = false,
+        AllowDuplicateProperties = false,
         UnmappedMemberHandling = System.Text.Json.Serialization.JsonUnmappedMemberHandling.Disallow,
     };
 
@@ -45,7 +46,7 @@ public sealed class ProjectionJsonLoader
 
     private static void Validate(ReviewProjection projection)
     {
-        if (projection.ProjectionSchemaVersion != 6)
+        if (projection.ProjectionSchemaVersion != 7)
         {
             throw new InvalidOperationException(
                 $"Unsupported projection schema version: {projection.ProjectionSchemaVersion}");
@@ -288,6 +289,188 @@ public sealed class ProjectionJsonLoader
                     "Projection review row has manual state without history.");
             }
         }
+        ValidateResultText(projection);
+    }
+
+    private static void ValidateResultText(ReviewProjection projection)
+    {
+        RequireValue(projection.ResultTextFeatures, "result_text_features");
+        RequireValue(projection.ResultTextFeatures.Songs, "result_text_features.songs");
+        RequireValue(projection.NearJackets, "near_jacket_inventory");
+        RequireValue(projection.ReleaseReadiness, "release_readiness");
+        var songs = new Dictionary<string, ProjectionSong>(StringComparer.Ordinal);
+        foreach (var song in projection.Songs)
+        {
+            if (!songs.TryAdd(song.SongId, song))
+                throw new InvalidOperationException("Projection has duplicate song IDs.");
+        }
+        var statusBySong = new Dictionary<string, string>(StringComparer.Ordinal);
+        string? previousId = null;
+        foreach (var feature in projection.ResultTextFeatures.Songs)
+        {
+            RequireValue(feature, "result_text_features.songs row");
+            RequireText(feature.SongId, "result_text_features.songs.song_id");
+            if (!songs.ContainsKey(feature.SongId)
+                || (previousId is not null && CompareUnicode(previousId, feature.SongId) >= 0)
+                || feature.TitleCount < 0 || feature.ArtistCount < 0
+                || feature.Status != ResultTextCoverageSong.StatusFor(feature.TitleCount, feature.ArtistCount))
+            {
+                throw new InvalidOperationException("Projection result text song coverage is invalid.");
+            }
+            statusBySong.Add(feature.SongId, feature.Status);
+            previousId = feature.SongId;
+        }
+        if (statusBySong.Count != songs.Count)
+            throw new InvalidOperationException("Projection result text coverage must include every GP song.");
+
+        var references = new Dictionary<string, ReviewReference>(StringComparer.Ordinal);
+        foreach (var reference in projection.ReviewReferences)
+        {
+            if (!references.TryAdd(reference.ReferenceId, reference))
+                throw new InvalidOperationException("Projection has duplicate reference IDs.");
+        }
+        ValidateInventory(projection.NearJackets, songs, references, statusBySong,
+            projection.Catalog.CurrentFeatureExtractorVersion);
+
+        var readiness = projection.ReleaseReadiness;
+        var uncollected = projection.Songs.Count(song => song.CoverageStatus == "uncollected");
+        var unreviewed = projection.ReviewReferences.Count(
+            reference => reference.StoredStatus is "needs_review" or "unresolved");
+        var missing = projection.NearJackets.IncompleteSongCount;
+        if (!ReadinessMatches(readiness.Uncollected, uncollected)
+            || !ReadinessMatches(readiness.Unreviewed, unreviewed)
+            || !ReadinessMatches(readiness.NearM7Missing, missing)
+            || readiness.BindReleasePair?.Status != "not_run"
+            || readiness.Status != (uncollected == 0 && unreviewed == 0 && missing == 0
+                ? "ready_to_validate" : "blocked"))
+        {
+            throw new InvalidOperationException("Projection release readiness is inconsistent.");
+        }
+    }
+
+    private static bool ReadinessMatches(ReleaseReadinessCount? gate, int? expected) =>
+        gate is not null && gate.Count == expected
+        && gate.Status == (expected is null ? "unavailable" : expected == 0 ? "passed" : "blocked");
+
+    private static void ValidateInventory(
+        NearJacketInventory inventory,
+        Dictionary<string, ProjectionSong> songs,
+        Dictionary<string, ReviewReference> references,
+        Dictionary<string, string> statusBySong,
+        string extractorVersion)
+    {
+        RequireValue(inventory.Pairs, "near_jacket_inventory.pairs");
+        if (inventory.Threshold != 0.12m)
+            throw new InvalidOperationException("Projection near jacket threshold is invalid.");
+        if (inventory.Status == "unavailable")
+        {
+            if (inventory.Reason is not ("unsupported_confirmed_extractor" or "invalid_confirmed_feature")
+                || inventory.PairCount is not null || inventory.SongCount is not null
+                || inventory.IncompleteSongCount is not null || inventory.Pairs.Count != 0)
+            {
+                throw new InvalidOperationException("Unavailable projection near jacket inventory is invalid.");
+            }
+            return;
+        }
+        if (inventory.Status != "available" || inventory.Reason is not null
+            || inventory.PairCount != inventory.Pairs.Count)
+        {
+            throw new InvalidOperationException("Projection near jacket inventory is invalid.");
+        }
+
+        var pairIds = new HashSet<(string, string)>();
+        var songIds = new HashSet<string>(StringComparer.Ordinal);
+        var rank = 0;
+        NearJacketPair? previous = null;
+        foreach (var pair in inventory.Pairs)
+        {
+            RequireValue(pair, "near_jacket_inventory.pairs row");
+            RequireText(pair.SongIdA, "near_jacket_inventory.pairs.song_id_a");
+            RequireText(pair.SongIdB, "near_jacket_inventory.pairs.song_id_b");
+            RequireText(pair.ReferenceIdA, "near_jacket_inventory.pairs.reference_id_a");
+            RequireText(pair.ReferenceIdB, "near_jacket_inventory.pairs.reference_id_b");
+            if (!statusBySong.TryGetValue(pair.SongIdA, out var statusA)
+                || !statusBySong.TryGetValue(pair.SongIdB, out var statusB)
+                || CompareUnicode(pair.SongIdA, pair.SongIdB) >= 0
+                || !pairIds.Add((pair.SongIdA, pair.SongIdB))
+                || pair.Rank != ++rank || !ValidRiskBand(pair)
+                || !ValidNearReference(references.GetValueOrDefault(pair.ReferenceIdA), pair.SongIdA, extractorVersion)
+                || !ValidNearReference(references.GetValueOrDefault(pair.ReferenceIdB), pair.SongIdB, extractorVersion)
+                || pair.FeatureStatusA != statusA || pair.FeatureStatusB != statusB
+                || pair.CollectionRequired != (statusA != "complete" || statusB != "complete")
+                || (previous is not null && ComparePairs(previous, pair, songs) >= 0))
+            {
+                throw new InvalidOperationException("Projection near jacket pair is inconsistent.");
+            }
+            ValidateCharts(pair.Charts);
+            songIds.Add(pair.SongIdA);
+            songIds.Add(pair.SongIdB);
+            previous = pair;
+        }
+        if (inventory.SongCount != songIds.Count
+            || inventory.IncompleteSongCount != songIds.Count(id => statusBySong[id] != "complete"))
+        {
+            throw new InvalidOperationException("Projection near jacket song counts are inconsistent.");
+        }
+    }
+
+    private static bool ValidNearReference(ReviewReference? reference, string songId, string extractorVersion) =>
+        reference is not null && reference.StoredStatus is "auto_confirmed" or "manual_confirmed"
+        && reference.CurrentSongId == songId && reference.FeatureExtractorVersion == extractorVersion;
+
+    private static bool ValidRiskBand(NearJacketPair pair) =>
+        decimal.Round(pair.Distance, 6) == pair.Distance && pair.RiskBand switch
+        {
+            // A raw distance on either side of a boundary can round to the same number.
+            "A" => pair.Distance is >= 0 and <= 0.05m,
+            "B" => pair.Distance is >= 0.05m and <= 0.10m,
+            "C" => pair.Distance is >= 0.10m and <= 0.11m,
+            "D" => pair.Distance is >= 0.11m and <= 0.12m,
+            _ => false,
+        };
+
+    private static void ValidateCharts(List<NearJacketChart> charts)
+    {
+        RequireValue(charts, "common_chart_signatures");
+        if (charts.Count == 0)
+            throw new InvalidOperationException("Projection near jacket pair has no common chart.");
+        NearJacketChart? previous = null;
+        foreach (var chart in charts)
+        {
+            RequireValue(chart, "common_chart_signatures row");
+            if (chart.PlayStyle?.ToUpperInvariant() is not ("SINGLE" or "DOUBLE")
+                || chart.Difficulty?.ToUpperInvariant() is not ("BEGINNER" or "BASIC" or "DIFFICULT" or "EXPERT" or "CHALLENGE")
+                || chart.Level is < 1 or > 19 || (previous is not null && CompareCharts(previous, chart) >= 0))
+            {
+                throw new InvalidOperationException("Projection common chart signatures are invalid.");
+            }
+            previous = chart;
+        }
+    }
+
+    private static int CompareCharts(NearJacketChart left, NearJacketChart right) =>
+        (CompareUnicode(left.PlayStyle, right.PlayStyle), CompareUnicode(left.Difficulty, right.Difficulty),
+            left.Level.CompareTo(right.Level)).CompareTo((0, 0, 0));
+
+    private static int ComparePairs(
+        NearJacketPair left, NearJacketPair right, Dictionary<string, ProjectionSong> songs) =>
+        (left.Distance.CompareTo(right.Distance),
+            CompareUnicode(songs[left.SongIdA].Title, songs[right.SongIdA].Title),
+            CompareUnicode(songs[left.SongIdB].Title, songs[right.SongIdB].Title),
+            CompareUnicode(left.SongIdA, right.SongIdA),
+            CompareUnicode(left.SongIdB, right.SongIdB)).CompareTo((0, 0, 0, 0, 0));
+
+    private static int CompareUnicode(string left, string right)
+    {
+        var first = left.EnumerateRunes();
+        var second = right.EnumerateRunes();
+        while (first.MoveNext())
+        {
+            if (!second.MoveNext()) return 1;
+            var order = first.Current.Value.CompareTo(second.Current.Value);
+            if (order != 0) return order;
+        }
+        return second.MoveNext() ? -1 : 0;
     }
 
     private static void RequireText(string? value, string field)

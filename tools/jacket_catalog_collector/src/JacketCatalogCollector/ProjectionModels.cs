@@ -22,7 +22,78 @@ public sealed class ReviewProjection
 
     [JsonPropertyName("review_references")]
     public required List<ReviewReference> ReviewReferences { get; init; }
+
+    [JsonPropertyName("result_text_features")]
+    public required ResultTextCoverage ResultTextFeatures { get; init; }
+
+    [JsonPropertyName("near_jacket_inventory")]
+    public required NearJacketInventory NearJackets { get; init; }
+
+    [JsonPropertyName("release_readiness")]
+    public required ReleaseReadiness ReleaseReadiness { get; init; }
 }
+
+public sealed record ResultTextCoverage
+{
+    [JsonPropertyName("songs")]
+    public required List<ResultTextCoverageSong> Songs { get; init; }
+}
+
+public sealed record ResultTextCoverageSong(
+    [property: JsonPropertyName("song_id"), JsonRequired] string SongId,
+    [property: JsonPropertyName("title_count"), JsonRequired] int TitleCount,
+    [property: JsonPropertyName("artist_count"), JsonRequired] int ArtistCount,
+    [property: JsonPropertyName("status"), JsonRequired] string Status)
+{
+    public static string StatusFor(int title, int artist) => (title > 0, artist > 0) switch
+    {
+        (true, true) => "complete",
+        (true, false) => "missing artist",
+        (false, true) => "missing title",
+        _ => "missing title/artist",
+    };
+}
+
+public sealed record NearJacketInventory(
+    [property: JsonPropertyName("status"), JsonRequired] string Status,
+    [property: JsonPropertyName("reason"), JsonRequired] string? Reason,
+    [property: JsonPropertyName("threshold"), JsonRequired] decimal Threshold,
+    [property: JsonPropertyName("pair_count"), JsonRequired] int? PairCount,
+    [property: JsonPropertyName("song_count"), JsonRequired] int? SongCount,
+    [property: JsonPropertyName("incomplete_song_count"), JsonRequired] int? IncompleteSongCount,
+    [property: JsonPropertyName("pairs"), JsonRequired] List<NearJacketPair> Pairs);
+
+public sealed record NearJacketPair(
+    [property: JsonPropertyName("rank"), JsonRequired] int Rank,
+    [property: JsonPropertyName("song_id_a"), JsonRequired] string SongIdA,
+    [property: JsonPropertyName("song_id_b"), JsonRequired] string SongIdB,
+    [property: JsonPropertyName("reference_id_a"), JsonRequired] string ReferenceIdA,
+    [property: JsonPropertyName("reference_id_b"), JsonRequired] string ReferenceIdB,
+    [property: JsonPropertyName("distance"), JsonRequired] decimal Distance,
+    [property: JsonPropertyName("risk_band"), JsonRequired] string RiskBand,
+    [property: JsonPropertyName("common_chart_signatures"), JsonRequired] List<NearJacketChart> Charts,
+    [property: JsonPropertyName("feature_status_a"), JsonRequired] string FeatureStatusA,
+    [property: JsonPropertyName("feature_status_b"), JsonRequired] string FeatureStatusB,
+    [property: JsonPropertyName("collection_required"), JsonRequired] bool CollectionRequired);
+
+public sealed record NearJacketChart(
+    [property: JsonPropertyName("play_style"), JsonRequired] string PlayStyle,
+    [property: JsonPropertyName("difficulty"), JsonRequired] string Difficulty,
+    [property: JsonPropertyName("level"), JsonRequired] int Level);
+
+public sealed record ReleaseReadiness(
+    [property: JsonPropertyName("uncollected"), JsonRequired] ReleaseReadinessCount Uncollected,
+    [property: JsonPropertyName("unreviewed"), JsonRequired] ReleaseReadinessCount Unreviewed,
+    [property: JsonPropertyName("near_m7_missing"), JsonRequired] ReleaseReadinessCount NearM7Missing,
+    [property: JsonPropertyName("bind_release_pair"), JsonRequired] ReleaseBindStatus BindReleasePair,
+    [property: JsonPropertyName("status"), JsonRequired] string Status);
+
+public sealed record ReleaseReadinessCount(
+    [property: JsonPropertyName("count"), JsonRequired] int? Count,
+    [property: JsonPropertyName("status"), JsonRequired] string Status);
+
+public sealed record ReleaseBindStatus(
+    [property: JsonPropertyName("status"), JsonRequired] string Status);
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed class ProjectionMaster
@@ -96,6 +167,9 @@ public sealed class ProjectionSong
 
     [JsonIgnore]
     public string ReasonDisplay => CollectionDisplayLabels.Reason(Reason);
+
+    [JsonIgnore]
+    public string ResultTextStatus { get; internal set; } = "—";
 }
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]

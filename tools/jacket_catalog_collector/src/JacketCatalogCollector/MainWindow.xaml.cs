@@ -78,7 +78,15 @@ public partial class MainWindow : Window
                 runner,
                 repositoryRoot,
                 databasePaths.DdrWorldSnapshotRootPath),
-            aiReviewSuggestions: new AiReviewSuggestions(evidenceRoot, repositoryRoot, runner));
+            aiReviewSuggestions: new AiReviewSuggestions(evidenceRoot, repositoryRoot, runner),
+            resultTextService: new PythonResultTextService(runner, databasePaths));
+        resultWindowCapture = new ResultTextWindowCapture(
+            resultWindowEnumerator, new WindowsGraphicsCaptureSessionFactory(), dispatcher);
+        resultWindowTimer = new System.Windows.Threading.DispatcherTimer
+        {
+            Interval = TimeSpan.FromMilliseconds(200),
+        };
+        resultWindowTimer.Tick += CheckResultWindow;
         captureObservationController = new CaptureObservationController(
             viewModel.StartObservationSessionAsync,
             viewModel.ResumeObservationSessionAsync,
@@ -558,9 +566,13 @@ public partial class MainWindow : Window
         if (!captureShutdownComplete)
         {
             e.Cancel = true;
+            resultWindowTimer.Stop();
             operationCancellation?.Cancel();
             try
             {
+                if (resultOperation is not null)
+                    await resultOperation;
+                viewModel.ClearResultInput();
                 await captureObservationController.AbortAsync();
             }
             catch (Exception exception)

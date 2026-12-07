@@ -119,6 +119,16 @@ def test_two_populated_detail_panels_cannot_choose_a_layout(monkeypatch) -> None
     item = runner.classify(image, {"organized_file": "unknown.png", "screen_type": "unknown"})
     assert not item.result_candidate
     assert not item.result_shape_candidate
+    assert not runner.result_frame_signals(image)[2]
+
+
+@pytest.mark.parametrize("second_player", [False, True])
+def test_result_frame_pixel_gate_accepts_either_resolved_layout(monkeypatch, second_player) -> None:
+    monkeypatch.setattr(runner, "score_header", lambda _features: signal(True))
+    monkeypatch.setattr(
+        runner, "detect_result_layout", lambda _image: (second_player, signal(True))
+    )
+    assert runner.result_frame_signals(Image.new("RGB", (1280, 720)))[2]
 
 
 @pytest.mark.parametrize("second,first", [("373", "038"), ("375", "030"), ("376", "078"),

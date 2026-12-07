@@ -8,7 +8,7 @@ using System.Windows.Media.Imaging;
 
 namespace JacketCatalogCollector;
 
-public sealed class NativeWindowEnumerator : IWindowEnumerator
+public sealed class NativeWindowEnumerator(bool captureCandidatePreviews = true) : IWindowEnumerator
 {
     private const uint PrintWindowClientOnly = 0x00000001;
     private const string TargetProcessName = "ddr-konaste";
@@ -35,7 +35,7 @@ public sealed class NativeWindowEnumerator : IWindowEnumerator
             candidates.Add(new WindowCandidate(
                 snapshot,
                 string.Join(", ", reasons),
-                TryCapturePreview(snapshot)));
+                captureCandidatePreviews ? TryCapturePreview(snapshot) : null));
             return true;
         }, 0);
         return candidates.OrderBy(candidate => candidate.Identity.ProcessId).ThenBy(
@@ -92,6 +92,23 @@ public sealed class NativeWindowEnumerator : IWindowEnumerator
         snapshot.ProcessName.Equals(TargetProcessName, StringComparison.OrdinalIgnoreCase)
         && snapshot.ClientWidth == TargetClientWidth
         && snapshot.ClientHeight == TargetClientHeight;
+
+    internal static Int32Rect? GetClientFrameBounds(nint handle, int frameWidth, int frameHeight)
+    {
+        const int extendedFrameBounds = 9;
+        var origin = new NativePoint();
+        if (!GetClientRect(handle, out var client) || !ClientToScreen(handle, ref origin)
+            || DwmGetWindowAttribute(handle, extendedFrameBounds, out var frame, Marshal.SizeOf<Rect>()) != 0
+            || frame.Right - frame.Left != frameWidth || frame.Bottom - frame.Top != frameHeight
+            || client.Right - client.Left != TargetClientWidth || client.Bottom - client.Top != TargetClientHeight)
+        {
+            return null;
+        }
+        var x = origin.X - frame.Left;
+        var y = origin.Y - frame.Top;
+        return x < 0 || y < 0 || x > frameWidth - TargetClientWidth || y > frameHeight - TargetClientHeight
+            ? null : new Int32Rect(x, y, TargetClientWidth, TargetClientHeight);
+    }
 
     private static byte[]? TryCapturePreview(WindowIdentitySnapshot snapshot)
     {
@@ -221,6 +238,20 @@ public sealed class NativeWindowEnumerator : IWindowEnumerator
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool GetClientRect(nint handle, out Rect rect);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool ClientToScreen(nint handle, ref NativePoint point);
+
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmGetWindowAttribute(nint handle, int attribute, out Rect rect, int size);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct NativePoint
+    {
+        public int X;
+        public int Y;
+    }
 
     [DllImport("user32.dll")]
     private static extern nint GetDC(nint handle);

@@ -2829,9 +2829,12 @@ def store_m7_result_text_feature_rows(
     catalog_path: Path,
     master_db: Path,
     rows: Iterable[dict[str, Any]],
+    *,
+    allow_unbound_master: bool = False,
+    expected_master_identity: tuple[str, str] | None = None,
 ) -> dict[str, Any]:
     """Persist accepted M7 result title/artist image features in the M5b catalog."""
-    validate_catalog(catalog_path)
+    validate_catalog(catalog_path, allow_unbound_master=allow_unbound_master)
     master = load_master_identity(master_db)
     row_list = list(rows)
     songs_by_id = {song.song_id: song for song in master.songs}
@@ -2846,20 +2849,25 @@ def store_m7_result_text_feature_rows(
         connection.execute("PRAGMA foreign_keys = ON")
         connection.execute("BEGIN IMMEDIATE")
         try:
-            _validate_catalog(connection)
+            _validate_catalog(connection, allow_unbound_master=allow_unbound_master)
             current_master = load_master_identity(master_db)
+            identity = (current_master.version, current_master.source_hash)
             if (
-                current_master.version != master.version
-                or current_master.source_hash != master.source_hash
+                identity != (master.version, master.source_hash)
+                or (expected_master_identity is not None and identity != expected_master_identity)
             ):
                 raise ValueError("master drift detected during result text feature catalog write")
+            if expected_master_identity is not None:
+                songs_by_id = {song.song_id: song for song in current_master.songs}
             for row in row_list:
                 if row.get("feature_status") != "accepted":
                     continue
                 accepted_row_count += 1
                 song_id = str(row.get("song_id", ""))
                 song = songs_by_id.get(song_id)
-                if song is None:
+                if song is None or (
+                    expected_master_identity is not None and not song.grand_prix_play_available
+                ):
                     raise ValueError("accepted result text feature row has unknown song_id")
                 if (str(row.get("title", "")), str(row.get("artist", ""))) != (
                     song.title,
@@ -2920,6 +2928,32 @@ def store_m7_result_text_feature_rows(
                     if cursor.rowcount == 1:
                         inserted_feature_count += 1
                     else:
+                        if expected_master_identity is not None:
+                            existing = connection.execute(
+                                """
+                                SELECT song_id, field_name, feature_version, feature_hash,
+                                       roi_version, canonical_title_snapshot,
+                                       canonical_artist_snapshot, payload_json
+                                FROM result_text_features
+                                WHERE feature_id = ? OR (
+                                  song_id = ? AND field_name = ?
+                                  AND feature_version = ? AND feature_hash = ?
+                                )
+                                """,
+                                (feature_id, song_id, field_name, feature_version, feature_hash),
+                            ).fetchall()
+                            expected = (
+                                song_id, field_name, feature_version, feature_hash, roi_version,
+                                song.title, song.artist,
+                            )
+                            if not existing or any(
+                                tuple(item)[:-1] != expected
+                                or json.loads(item["payload_json"]) != record["payload"]
+                                for item in existing
+                            ):
+                                raise ValueError(
+                                    "result text feature collision: payload or identity differs"
+                                )
                         duplicate_feature_count += 1
                     if field_name == "title":
                         title_feature_count += 1
@@ -2931,6 +2965,11 @@ def store_m7_result_text_feature_rows(
                     (master.version,),
                 ).fetchone()[0]
             )
+            if (
+                expected_master_identity is not None
+                and load_master_identity(master_db) != current_master
+            ):
+                raise ValueError("master drift detected during result text feature catalog write")
             connection.commit()
         except Exception:
             connection.rollback()
@@ -2954,6 +2993,7 @@ def load_m7_result_text_feature_entries(
     master_db: Path,
     *,
     field_name: str,
+    allow_unbound_master: bool = False,
 ) -> list[master_match.TitleFeatureMasterEntry]:
     """Load current-master-compatible M7 result title or artist features.
 
@@ -2966,13 +3006,13 @@ def load_m7_result_text_feature_entries(
     """
     if field_name not in {"title", "artist"}:
         raise ValueError("result text feature field_name must be title or artist")
-    validate_catalog(catalog_path)
+    validate_catalog(catalog_path, allow_unbound_master=allow_unbound_master)
     master = load_master_identity(master_db)
     songs_by_id = {song.song_id: song for song in master.songs}
     entries: list[master_match.TitleFeatureMasterEntry] = []
     with closing(_connect_read_only(catalog_path)) as connection:
         connection.row_factory = sqlite3.Row
-        _validate_catalog(connection)
+        _validate_catalog(connection, allow_unbound_master=allow_unbound_master)
         rows = connection.execute(
             """
             SELECT feature_id, song_id, feature_version, roi_version, feature_hash,
@@ -2990,7 +3030,11 @@ def load_m7_result_text_feature_entries(
         canonical_title = str(row["canonical_title_snapshot"])
         canonical_artist = str(row["canonical_artist_snapshot"])
         row_master_version = str(row["master_version"])
-        if song is None or (song.title, song.artist) != (canonical_title, canonical_artist):
+        if (
+            song is None
+            or (allow_unbound_master and not song.grand_prix_play_available)
+            or (song.title, song.artist) != (canonical_title, canonical_artist)
+        ):
             if row_master_version != master.version:
                 continue
             raise ValueError("result text feature canonical snapshot drift detected")

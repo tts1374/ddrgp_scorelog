@@ -17,6 +17,8 @@ public enum CollectorOperationState
     FinalizingCollection,
     RetryingCatalog,
     ReloadingProjection,
+    AcquiringResult,
+    RegisteringResultText,
     NoMaster,
     Failed,
 }
@@ -141,7 +143,8 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
         IOfficialJacketSnapshotService? officialJacketSnapshotService = null,
         IManualReviewXlsxExportService? manualReviewXlsxExportService = null,
         IReferenceDeletionService? referenceDeletionService = null,
-        AiReviewSuggestions? aiReviewSuggestions = null)
+        AiReviewSuggestions? aiReviewSuggestions = null,
+        IResultTextService? resultTextService = null)
     {
         this.masterUpdateService = masterUpdateService;
         this.projectionService = projectionService;
@@ -151,6 +154,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
         this.manualReviewXlsxExportService = manualReviewXlsxExportService;
         this.referenceDeletionService = referenceDeletionService;
         this.aiReviewSuggestions = aiReviewSuggestions;
+        this.resultTextService = resultTextService;
         fixedDatabasePaths = databasePaths ?? CollectorDatabasePaths.Resolve();
         this.officialJacketSnapshotService = officialJacketSnapshotService
             ?? new PythonOfficialJacketSnapshotService(
@@ -183,7 +187,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
         ["all", "referenced", "needs_review", "uncollected", "unresolved", "orphaned"];
     public ObservableCollection<CoverageStatusOption> CoverageFilterOptions { get; } =
     [
-        new("all", "すべて"),
+        new("all", "すべての収集状況"),
         new("referenced", "収集済み"),
         new("needs_review", "レビュー待ち"),
         new("uncollected", "未収集"),
@@ -1461,10 +1465,16 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
         string masterPathValue,
         string catalogPathValue,
         CancellationToken cancellationToken,
-        MasterSummary? existingMasterSummary = null)
+        MasterSummary? existingMasterSummary = null,
+        string? registeredResultSongId = null)
     {
         var loadedProjection = await projectionService.LoadAsync(
             masterPathValue, catalogPathValue, cancellationToken);
+        if (registeredResultSongId is not null && !loadedProjection.ResultTextFeatures.Songs.Any(
+            song => song.SongId == registeredResultSongId && song.Status == "complete"))
+        {
+            throw new InvalidOperationException("選択曲の M7 result-text feature が両方そろったことを確認できません。");
+        }
         var loadedMasterSummary = existingMasterSummary
             ?? await masterUpdateService.InspectAsync(masterPathValue, cancellationToken);
         var loadedDrafts = manualReviewDraftStore is null
@@ -2027,12 +2037,20 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
             return;
         }
         var selectedCollectionSongId = selectedCollectionSong?.SongId;
+        var statusBySong = projection.ResultTextFeatures.Songs.ToDictionary(
+            item => item.SongId, item => item.Status, StringComparer.Ordinal);
         Songs.Clear();
         foreach (var song in projection.Songs.Where(
                      song => (SelectedCoverageStatus == "all" || song.CoverageStatus == SelectedCoverageStatus)
                          && (SelectedReason == "all" || song.Reason == SelectedReason)
                          && (librarySearch.Trim().Length == 0 || SongSearchRank(song, librarySearch.Trim()) is not null)))
         {
+            song.ResultTextStatus = statusBySong.GetValueOrDefault(song.SongId, "—");
+            if (LibraryResultTextFilter == "complete" && song.ResultTextStatus != "complete"
+                || LibraryResultTextFilter == "missing" && song.ResultTextStatus == "complete")
+            {
+                continue;
+            }
             Songs.Add(song);
         }
         SelectedCollectionSong = selectedCollectionSongId is null
@@ -2224,6 +2242,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
 
     private void NotifyProjectionProperties()
     {
+        RefreshNearJackets();
         OnPropertyChanged(nameof(MasterVersion));
         OnPropertyChanged(nameof(CurrentMasterPath));
         OnPropertyChanged(nameof(CurrentCatalogPath));
@@ -2441,6 +2460,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
         OnPropertyChanged(nameof(IsOfficialSnapshotUpdating));
         OnPropertyChanged(nameof(CanCancelOfficialSnapshot));
         OnPropertyChanged(nameof(OfficialSnapshotUserStatusDisplay));
+        NotifyResultControls();
     }
 
     private void NotifyCollectionControls()

@@ -1426,7 +1426,14 @@ public sealed class MainViewModelTests
 
     private static ReviewProjection Projection() => new()
     {
-        ProjectionSchemaVersion = 6,
+        ProjectionSchemaVersion = 7,
+        ResultTextFeatures = new()
+        {
+            Songs = [new("song-1", 1, 1, "complete"), new("song-2", 1, 0, "missing artist")],
+        },
+        NearJackets = new("available", null, 0.12m, 0, 0, 0, []),
+        ReleaseReadiness = new(new(1, "blocked"), new(1, "blocked"), new(0, "passed"),
+            new("not_run"), "blocked"),
         Master = new ProjectionMaster
         {
             Path = "master.sqlite",

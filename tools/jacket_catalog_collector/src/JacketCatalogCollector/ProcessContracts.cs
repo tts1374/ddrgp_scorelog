@@ -7,7 +7,8 @@ namespace JacketCatalogCollector;
 public sealed record ProcessRequest(
     string FileName,
     IReadOnlyList<string> Arguments,
-    string WorkingDirectory);
+    string WorkingDirectory,
+    byte[]? StandardInputBytes = null);
 
 public sealed record ProcessResult(int ExitCode, string StandardOutput, string StandardError);
 
@@ -51,6 +52,8 @@ public sealed class ProcessRunner : IProcessRunner, IStreamingProcessRunner
             WorkingDirectory = request.WorkingDirectory,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
+            RedirectStandardInput = request.StandardInputBytes is not null,
+            StandardInputEncoding = request.StandardInputBytes is null ? null : new UTF8Encoding(false),
             StandardOutputEncoding = Encoding.UTF8,
             StandardErrorEncoding = Encoding.UTF8,
             UseShellExecute = false,
@@ -70,6 +73,9 @@ public sealed class ProcessRunner : IProcessRunner, IStreamingProcessRunner
             ? process.StandardOutput.ReadToEndAsync()
             : ReadLinesAsync(process.StandardOutput, standardOutputLine);
         var stderrTask = process.StandardError.ReadToEndAsync();
+        var stdinTask = request.StandardInputBytes is { } input
+            ? WriteInputAsync(process.StandardInput, input, cancellationToken)
+            : Task.FromResult<IOException?>(null);
         try
         {
             await process.WaitForExitAsync(cancellationToken);
@@ -88,10 +94,29 @@ public sealed class ProcessRunner : IProcessRunner, IStreamingProcessRunner
                 // The process exited naturally between the state check and Kill.
             }
             await process.WaitForExitAsync(CancellationToken.None);
+            try { await stdinTask; }
+            catch (OperationCanceledException) { }
             await Task.WhenAll(stdoutTask, stderrTask);
             throw;
         }
+        if (await stdinTask is { } inputError && process.ExitCode == 0)
+            throw new IOException("Could not send the full binary input to the subprocess.", inputError);
         return new ProcessResult(process.ExitCode, await stdoutTask, await stderrTask);
+    }
+
+    private static async Task<IOException?> WriteInputAsync(
+        StreamWriter writer, byte[] input, CancellationToken cancellationToken)
+    {
+        try
+        {
+            using (writer)
+                await writer.BaseStream.WriteAsync(input, cancellationToken);
+            return null;
+        }
+        catch (IOException exception)
+        {
+            return exception;
+        }
     }
 
     private static async Task<string> ReadLinesAsync(

@@ -89,6 +89,32 @@
         <Setter Property="BorderBrush" Value="#7D4958" />
         <Setter Property="TextElement.Foreground" Value="{StaticResource StudioError}" />
     </Style>
+    <Style x:Key="NearMissingChip" TargetType="Border" BasedOn="{StaticResource Chip}">
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding NearInventoryAvailable}" Value="True">
+                <Setter Property="Background" Value="#15382F" />
+                <Setter Property="BorderBrush" Value="#366858" />
+                <Setter Property="TextElement.Foreground" Value="{StaticResource StudioSuccess}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding NearHasMissing}" Value="True">
+                <Setter Property="Background" Value="#3D3025" />
+                <Setter Property="BorderBrush" Value="#715B3E" />
+                <Setter Property="TextElement.Foreground" Value="{StaticResource StudioWarning}" />
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+    <Style x:Key="ResultTextStatusChip" TargetType="Border" BasedOn="{StaticResource ChipWarn}">
+        <Style.Triggers>
+            <Trigger Property="Tag" Value="complete">
+                <Setter Property="Background" Value="#15382F" />
+                <Setter Property="BorderBrush" Value="#366858" />
+                <Setter Property="TextElement.Foreground" Value="{StaticResource StudioSuccess}" />
+            </Trigger>
+            <Trigger Property="Tag" Value="—">
+                <Setter Property="Visibility" Value="Collapsed" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
     <Style x:Key="CatalogStatusChip" TargetType="Border" BasedOn="{StaticResource Chip}">
         <Style.Triggers>
             <Trigger Property="Tag" Value="uncollected">
@@ -188,6 +214,16 @@
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
+    </Style>
+    <Style x:Key="ResultSegmentButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+        <Setter Property="Padding" Value="6,5" />
+        <Setter Property="Margin" Value="0" />
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="True">
+                <Setter Property="Background" Value="{StaticResource StudioSelection}" />
+                <Setter Property="BorderBrush" Value="{StaticResource StudioPrimary}" />
+            </DataTrigger>
+        </Style.Triggers>
     </Style>
     <Style x:Key="PrimaryButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
         <Setter Property="Background" Value="{StaticResource StudioPrimary}" />

@@ -18,9 +18,13 @@ from PIL import Image
 
 from tools.ddrworld_snapshot_evaluation.xlsx_export import EmbeddedImage, write_xlsx
 from tools.vision_poc import jacket_reference_catalog as catalog
-from tools.vision_poc import title_artist_evaluation, unresolved_candidate_evaluation
+from tools.vision_poc import (
+    near_jacket_inventory,
+    title_artist_evaluation,
+    unresolved_candidate_evaluation,
+)
 
-PROJECTION_SCHEMA_VERSION = 6
+PROJECTION_SCHEMA_VERSION = 7
 MANUAL_REVIEW_XLSX_SCHEMA_VERSION = "m5c-manual-review-xlsx-v1"
 MANUAL_REVIEW_XLSX_HEADERS = [
     "observation_id",
@@ -214,6 +218,43 @@ def build_review_projection(
             )
             review_references.append(item)
 
+    feature_counts = near_jacket_inventory.load_result_feature_counts(
+        catalog_path, master_db, allow_unbound_master=True
+    )
+    feature_fields = {
+        song_id: near_jacket_inventory.feature_fields(counts)
+        for song_id, counts in feature_counts.items()
+    }
+    feature_songs = []
+    for song_id in sorted(row["song_id"] for row in coverage_rows):
+        counts = feature_counts.get(song_id, {})
+        feature_songs.append(
+            {
+                "song_id": song_id,
+                "title_count": counts.get("title", 0),
+                "artist_count": counts.get("artist", 0),
+                "status": near_jacket_inventory.feature_status(feature_fields.get(song_id, set())),
+            }
+        )
+    inventory = near_jacket_inventory.build_projection_inventory(
+        catalog_path, master_db, master, feature_fields, allow_unbound_master=True
+    )
+    readiness_counts = {
+        "uncollected": sum(row["coverage_status"] == "uncollected" for row in coverage_rows),
+        "unreviewed": sum(
+            row["stored_status"] in UNREFLECTED_REVIEW_STATUSES for row in review_references
+        ),
+        "near_m7_missing": inventory["incomplete_song_count"],
+    }
+    release_readiness = {
+        name: {"count": count, "status": "unavailable" if count is None else
+               "passed" if count == 0 else "blocked"}
+        for name, count in readiness_counts.items()
+    }
+    release_readiness["bind_release_pair"] = {"status": "not_run"}
+    release_readiness["status"] = (
+        "ready_to_validate" if all(count == 0 for count in readiness_counts.values()) else "blocked"
+    )
     result = {
         "projection_schema_version": PROJECTION_SCHEMA_VERSION,
         "master": {
@@ -242,6 +283,9 @@ def build_review_projection(
         },
         "songs": coverage_rows,
         "review_references": review_references,
+        "result_text_features": {"songs": feature_songs},
+        "near_jacket_inventory": inventory,
+        "release_readiness": release_readiness,
     }
     if _database_fingerprint(catalog_path) != initial_catalog_fingerprint:
         raise ValueError("catalog changed while the read-only projection was generated")

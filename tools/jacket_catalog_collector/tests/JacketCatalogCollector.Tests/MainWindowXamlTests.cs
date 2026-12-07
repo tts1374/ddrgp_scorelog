@@ -239,15 +239,16 @@ public sealed class MainWindowXamlTests
             .Where(element => element.Name.LocalName is "DataGridTextColumn" or "DataGridTemplateColumn")
             .Select(element => element.Attribute("Header")?.Value)
             .ToList();
-        Assert.Contains("登録ジャケット数", headers);
-        Assert.Contains("song ID", headers);
-        Assert.Contains("理由", headers);
+        Assert.Contains("M7 result-text", headers);
+        Assert.Contains("収集状況", headers);
+        foreach (var detail in new[] { "登録ジャケット数　", "song ID　", "理由　" })
+            Assert.Contains(document.Descendants(), element => element.Attribute("Text")?.Value == detail);
         Assert.Contains(
             document.Descendants().Where(element => element.Name.LocalName == "TextBlock"),
             element => element.Attribute("Text")?.Value == "{Binding CoverageStatusDisplay}");
         Assert.Contains(
-            document.Descendants().Where(element => element.Name.LocalName == "DataGridTextColumn"),
-            element => element.Attribute("Binding")?.Value == "{Binding ReasonDisplay}");
+            document.Descendants().Where(element => element.Name.LocalName == "Run"),
+            element => element.Attribute("Text")?.Value == "{Binding ReasonDisplay, Mode=OneWay}");
         Assert.DoesNotContain(
             document.Descendants().SelectMany(element => element.Attributes()),
             attribute => attribute.Value.Contains("CollectionSummaryDisplay", StringComparison.Ordinal));
@@ -576,8 +577,12 @@ public sealed class MainWindowXamlTests
             updateButtons[0].Ancestors().First(element => element.Name.LocalName == "Border"),
             updateButtons[1].Ancestors().First(element => element.Name.LocalName == "Border"));
         Assert.Contains(windowTabs[0].Descendants(), element => element.Attribute("Click")?.Value == "OpenCollection_Click");
-        Assert.All(windowTabs.Skip(3).Take(2), tab =>
-            Assert.DoesNotContain(tab.Descendants(), element => element.Name.LocalName == "Button"));
+        Assert.DoesNotContain(windowTabs[4].Descendants(), element => element.Name.LocalName == "Button");
+        var step4 = windowTabs[3].Descendants().ToArray();
+        Assert.Contains(step4, element => element.Attribute("Text")?.Value == "{Binding NearRailDisplay}");
+        Assert.Contains(step4, element => element.Attribute("Text")?.Value == "VS");
+        Assert.Contains(step4, element => element.Attribute("Source")?.Value == "{Binding ResultPreview.Title}");
+        Assert.Contains(step4, element => element.Attribute("Source")?.Value == "{Binding ResultPreview.Artist}");
     }
 
     [Fact]
