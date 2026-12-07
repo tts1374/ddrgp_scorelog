@@ -8,7 +8,7 @@ Explorerから起動する場合は[`launch-jacket_catalog.bat`](launch-jacket_c
 
 リポジトリrootで実行します。
 
-ウィンドウの候補検索は Windows の限定照会権限で実行ファイル名とプロセス開始時刻を確認します。どちらかを取得できないウィンドウは候補から外します。
+ウィンドウの候補検索は Windows の限定照会権限で実行ファイル名とプロセス開始時刻を確認します。DDR GRAND PRIX が管理者権限で起動している環境では、限定照会でもアクセスが拒否される場合があるため、collector も管理者として起動した PowerShell から実行してください。権限不足で実行ファイル名やプロセス開始時刻を取得できないウィンドウは、候補件数に含めません。
 
 ```powershell
 dotnet restore tools\jacket_catalog_collector\tests\JacketCatalogCollector.Tests\JacketCatalogCollector.Tests.csproj
