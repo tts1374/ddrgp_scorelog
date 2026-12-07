@@ -1,7 +1,26 @@
+using System.Diagnostics;
+
 namespace JacketCatalogCollector.Tests;
 
 public sealed class NativeWindowEnumeratorTests
 {
+    [Fact]
+    public void LimitedQueryReturnsExecutableNameAndUtcStartTicks()
+    {
+        using var current = Process.GetCurrentProcess();
+        var identity = NativeWindowEnumerator.TryGetProcessIdentity((uint)current.Id);
+
+        Assert.NotNull(identity);
+        Assert.Equal(current.ProcessName, identity.Value.Name, ignoreCase: true);
+        Assert.Equal(current.StartTime.ToUniversalTime().Ticks, identity.Value.StartTicks);
+    }
+
+    [Fact]
+    public void UnavailablePidDoesNotProducePartialIdentity()
+    {
+        Assert.Null(NativeWindowEnumerator.TryGetProcessIdentity(0));
+    }
+
     [Theory]
     [InlineData("ddr-konaste", 1280, 720, true)]
     [InlineData("ddr-konaste", 1279, 720, false)]

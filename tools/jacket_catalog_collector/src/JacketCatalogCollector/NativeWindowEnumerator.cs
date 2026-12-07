@@ -1,6 +1,6 @@
-using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
+using System.Runtime.InteropServices.ComTypes;
 using System.Text;
 using System.Windows;
 using System.Windows.Interop;
@@ -10,6 +10,8 @@ namespace JacketCatalogCollector;
 
 public sealed class NativeWindowEnumerator(bool captureCandidatePreviews = true) : IWindowEnumerator
 {
+    private const uint ProcessQueryLimitedInformation = 0x1000;
+    private const int ErrorInsufficientBuffer = 122;
     private const uint PrintWindowClientOnly = 0x00000001;
     private const string TargetProcessName = "ddr-konaste";
     private const int TargetClientWidth = 1280;
@@ -49,7 +51,7 @@ public sealed class NativeWindowEnumerator(bool captureCandidatePreviews = true)
             return null;
         }
         GetWindowThreadProcessId(handle, out var processIdValue);
-        if (processIdValue == 0)
+        if (processIdValue == 0 || processIdValue > int.MaxValue)
         {
             return null;
         }
@@ -59,26 +61,64 @@ public sealed class NativeWindowEnumerator(bool captureCandidatePreviews = true)
         {
             return null;
         }
-        try
-        {
-            using var process = Process.GetProcessById(checked((int)processIdValue));
-            return new WindowIdentitySnapshot(
-                handle,
-                process.Id,
-                process.StartTime.ToUniversalTime().Ticks,
-                process.ProcessName,
-                title,
-                className,
-                Math.Max(0, rect.Right - rect.Left),
-                Math.Max(0, rect.Bottom - rect.Top),
-                IsWindowVisible(handle),
-                IsIconic(handle));
-        }
-        catch (Exception exception) when (
-            exception is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception)
+        if (TryGetProcessIdentity(processIdValue) is not { } process)
         {
             return null;
         }
+
+        return new WindowIdentitySnapshot(
+            handle,
+            (int)processIdValue,
+            process.StartTicks,
+            process.Name,
+            title,
+            className,
+            Math.Max(0, rect.Right - rect.Left),
+            Math.Max(0, rect.Bottom - rect.Top),
+            IsWindowVisible(handle),
+            IsIconic(handle));
+    }
+
+    internal static (string Name, long StartTicks)? TryGetProcessIdentity(uint processId)
+    {
+        var process = OpenProcess(ProcessQueryLimitedInformation, false, processId);
+        if (process == 0)
+        {
+            return null;
+        }
+        try
+        {
+            if (!GetProcessTimes(process, out var creationTime, out _, out _, out _)
+                || ReadProcessImageName(process) is not { Length: > 0 } name)
+            {
+                return null;
+            }
+            var fileTime = ((long)creationTime.dwHighDateTime << 32) | (uint)creationTime.dwLowDateTime;
+            return (name, DateTime.FromFileTimeUtc(fileTime).Ticks);
+        }
+        finally
+        {
+            CloseHandle(process);
+        }
+    }
+
+    private static string? ReadProcessImageName(nint process)
+    {
+        var path = new StringBuilder(260);
+        var length = (uint)path.Capacity;
+        if (!QueryFullProcessImageNameW(process, 0, path, ref length))
+        {
+            if (Marshal.GetLastPInvokeError() != ErrorInsufficientBuffer)
+            {
+                return null;
+            }
+            length = (uint)path.EnsureCapacity(32768);
+            if (!QueryFullProcessImageNameW(process, 0, path, ref length))
+            {
+                return null;
+            }
+        }
+        return Path.GetFileNameWithoutExtension(path.ToString());
     }
 
     internal static List<string> CandidateReasons(WindowIdentitySnapshot snapshot)
@@ -206,6 +246,24 @@ public sealed class NativeWindowEnumerator(bool captureCandidatePreviews = true)
         public int Right;
         public int Bottom;
     }
+
+    [DllImport("kernel32.dll")]
+    private static extern nint OpenProcess(
+        uint desiredAccess, [MarshalAs(UnmanagedType.Bool)] bool inheritHandle, uint processId);
+
+    [DllImport("kernel32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetProcessTimes(
+        nint process, out FILETIME creationTime, out FILETIME exitTime,
+        out FILETIME kernelTime, out FILETIME userTime);
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, ExactSpelling = true, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool QueryFullProcessImageNameW(nint process, uint flags, StringBuilder path, ref uint length);
+
+    [DllImport("kernel32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool CloseHandle(nint handle);
 
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]

@@ -8,7 +8,7 @@ Explorerから起動する場合は[`launch-jacket_catalog.bat`](launch-jacket_c
 
 リポジトリrootで実行します。
 
-DDR GRAND PRIXが管理者権限で起動している環境では、windowのprocess start identityを検査できるよう、collectorも管理者として起動したPowerShellから実行してください。権限が不足するwindowは候補へ部分追加せず、0件として扱います。
+ウィンドウの候補検索は Windows の限定照会権限で実行ファイル名とプロセス開始時刻を確認します。どちらかを取得できないウィンドウは候補から外します。
 
 ```powershell
 dotnet restore tools\jacket_catalog_collector\tests\JacketCatalogCollector.Tests\JacketCatalogCollector.Tests.csproj
