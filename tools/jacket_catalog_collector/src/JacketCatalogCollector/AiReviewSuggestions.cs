@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.ComponentModel;
 using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -163,12 +164,40 @@ public sealed record AiReviewCandidate(ProjectionSong Song, double? Probability)
 
 public sealed class AiReviewGateRow(
     ManualReviewDraftRow draft, ProjectionSong candidate, IReadOnlyList<ProjectionSong> songs,
-    double choice, double margin, double noul, Action selectionChanged)
+    double choice, double margin, double noul, Action selectionChanged) : INotifyPropertyChanged
 {
     private bool isSelected;
+    private ProjectionSong song = candidate;
+    private bool isEditing;
+    public event PropertyChangedEventHandler? PropertyChanged;
     public ManualReviewDraftRow Draft { get; } = draft;
     public IReadOnlyList<ProjectionSong> Songs { get; } = songs;
-    public ProjectionSong Song { get; set; } = candidate;
+    public ProjectionSong Song
+    {
+        get => song;
+        set
+        {
+            if (value is null || ReferenceEquals(song, value))
+            {
+                return;
+            }
+            song = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Song)));
+            IsEditing = false;
+        }
+    }
+    public bool IsEditing
+    {
+        get => isEditing;
+        set
+        {
+            if (isEditing != value)
+            {
+                isEditing = value;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsEditing)));
+            }
+        }
+    }
     public bool IsSelected
     {
         get => isSelected;

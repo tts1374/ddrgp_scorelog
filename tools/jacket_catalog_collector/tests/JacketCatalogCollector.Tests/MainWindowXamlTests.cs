@@ -53,6 +53,7 @@ public sealed class MainWindowXamlTests
                 {
                     resource.Remove();
                 }
+                comboXml.Attribute("Visibility")?.Remove();
                 var combo = (ComboBox)XamlReader.Parse(comboXml.ToString());
                 var panel = new StackPanel { DataContext = row, BindingGroup = new BindingGroup() };
                 panel.Children.Add(combo);
@@ -193,15 +194,14 @@ public sealed class MainWindowXamlTests
             element => element.Attribute("Text")?.Value == "{Binding WindowCapture.TargetDisplay}");
         Assert.Contains(
             document.Descendants().Where(element => element.Name.LocalName == "TextBlock"),
-            element => element.Attribute("Text")?.Value == "{Binding WindowCapture.ConnectionDisplay}");
+            element => element.Attribute("Text")?.Value == "{Binding CaptureNotice, Mode=OneWay}");
         Assert.Contains(
             document.Descendants().Where(element => element.Name.LocalName == "TextBlock"),
             element => element.Attribute("Text")?.Value
                 == "{Binding CaptureStatus}");
-        Assert.Contains(
-            document.Descendants().Where(element => element.Name.LocalName == "TextBlock"),
-            element => element.Attribute("Text")?.Value
-                == "{Binding CollectionEndResultDisplay, Mode=OneWay}");
+        Assert.Contains(document.Descendants(), element =>
+            element.Name.LocalName == "ProgressBar"
+            && element.Attribute("Value")?.Value == "{Binding Observation.CollectionAcceptedCount, Mode=OneWay}");
         Assert.Contains(
             document.Descendants().Where(element => element.Name.LocalName == "CheckBox"),
             element => element.Descendants().Any(child => child.Attribute("Text")?.Value
@@ -243,8 +243,8 @@ public sealed class MainWindowXamlTests
         Assert.Contains("song ID", headers);
         Assert.Contains("理由", headers);
         Assert.Contains(
-            document.Descendants().Where(element => element.Name.LocalName == "DataGridTextColumn"),
-            element => element.Attribute("Binding")?.Value == "{Binding CoverageStatusDisplay}");
+            document.Descendants().Where(element => element.Name.LocalName == "TextBlock"),
+            element => element.Attribute("Text")?.Value == "{Binding CoverageStatusDisplay}");
         Assert.Contains(
             document.Descendants().Where(element => element.Name.LocalName == "DataGridTextColumn"),
             element => element.Attribute("Binding")?.Value == "{Binding ReasonDisplay}");
@@ -489,6 +489,11 @@ public sealed class MainWindowXamlTests
             "ConverterParameter=jacket", StringComparison.Ordinal));
         Assert.Contains(bindings, value => value.Contains(
             "CanDeleteSelectedCollectionReference", StringComparison.Ordinal));
+        var references = Assert.Single(document.Descendants(), element =>
+            element.Attribute("ItemsSource")?.Value == "{Binding CollectionReferenceDetails}");
+        Assert.Equal("ListBox", references.Name.LocalName);
+        Assert.Equal("Disabled", references.Attribute("ScrollViewer.HorizontalScrollBarVisibility")?.Value);
+        Assert.Contains(references.Descendants(), element => element.Attribute("Text")?.Value == "{Binding RegisteredAtDisplay, Mode=OneWay}");
         Assert.Contains(
             buttons,
             element => element.Attribute("Content")?.Value == "登録ジャケットを削除"
@@ -498,6 +503,56 @@ public sealed class MainWindowXamlTests
             element => element.Attribute("Click")?.Value
                     == "PreviewCollectionReferenceImage_Click"
                 && element.Attribute("ToolTip")?.Value == "クリックで拡大表示");
+    }
+
+    [Fact]
+    public void ReviewEditorsAreDisclosedOnDemandAndReviewedStatusStaysTopAligned()
+    {
+        var document = LoadMainWindow();
+        var gateEdit = Assert.Single(document.Descendants(), element =>
+            element.Name.LocalName == "ToggleButton" && element.Attribute("Content")?.Value == "編集");
+        Assert.Equal("{Binding IsEditing, Mode=TwoWay}", gateEdit.Attribute("IsChecked")?.Value);
+        var results = Assert.Single(document.Descendants(), element =>
+            element.Attribute("AutomationProperties.Name")?.Value == "検索結果から曲を選択");
+        Assert.StartsWith("{Binding HasSongSearch,", results.Attribute("Visibility")!.Value);
+        var details = Assert.Single(document.Descendants(), element =>
+            element.Name.LocalName == "Expander" && element.Attribute("Header")?.Value == "詳細・保留 / メモ");
+        Assert.Equal("{Binding AreDetailsExpanded, Mode=TwoWay}", details.Attribute("IsExpanded")?.Value);
+        var reviewedStatus = Assert.Single(document.Descendants(), element =>
+            element.Attribute("SelectedValue")?.Value == "{Binding DraftStatus, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}");
+        Assert.Equal("Top", reviewedStatus.Attribute("VerticalAlignment")?.Value);
+    }
+
+    [Fact]
+    public void EditorPresentationStateKeepsDraftAndGateSelectionIndependent()
+    {
+        var projection = new ProjectionJsonLoader().Load(File.ReadAllText(
+            Path.Combine(AppContext.BaseDirectory, "fixtures", "current.json")));
+        var choices = projection.Songs.ToDictionary(song => song.SongId);
+        var reference = projection.ReviewReferences[0];
+        var draft = new ManualReviewDraftRow(reference, null, choices);
+        var gate = new AiReviewGateRow(draft, projection.Songs[0], projection.Songs, .98, .95, .90, () => { });
+        gate.IsEditing = true;
+        Assert.False(gate.IsSelected);
+        Assert.False(draft.ShouldPersistDraft);
+        Assert.False(draft.AreDetailsExpanded);
+        draft.SongSearch = "  ";
+        Assert.False(draft.HasSongSearch);
+        draft.SongSearch = projection.Songs[0].Title;
+        Assert.True(draft.HasSongSearch);
+        Assert.False(draft.ShouldPersistDraft);
+
+        var restored = new ManualReviewDraftRow(reference, new ManualReviewDraft
+        {
+            ObservationId = reference.CandidateEvaluation.ObservationId,
+            Status = "hold",
+            Notes = "確認待ち",
+        }, choices);
+        Assert.True(restored.AreDetailsExpanded);
+        Assert.Equal("hold", restored.ToDraft().Status);
+        restored.AreDetailsExpanded = false;
+        Assert.True(restored.IsSaved);
+        Assert.Equal("確認待ち", restored.ToDraft().Notes);
     }
 
     [Fact]

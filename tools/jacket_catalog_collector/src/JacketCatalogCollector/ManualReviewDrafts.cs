@@ -205,6 +205,7 @@ public sealed class ManualReviewDraftRow : INotifyPropertyChanged
     private string songSearch = "";
     private string aiTriageStatus = "";
     private ProjectionSong? selectedSearchResult;
+    private bool areDetailsExpanded;
 
     public ManualReviewDraftRow(
         ReviewReference reference,
@@ -219,6 +220,7 @@ public sealed class ManualReviewDraftRow : INotifyPropertyChanged
         truthSongId = draft?.TruthSongId;
         notes = draft?.Notes ?? "";
         isSaved = draft is not null;
+        areDetailsExpanded = status == "hold" || !string.IsNullOrWhiteSpace(notes);
         ApplySongSearch();
     }
 
@@ -266,8 +268,17 @@ public sealed class ManualReviewDraftRow : INotifyPropertyChanged
             if (SetField(ref songSearch, value ?? ""))
             {
                 ApplySongSearch();
+                OnPropertyChanged(nameof(HasSongSearch));
             }
         }
+    }
+
+    public bool HasSongSearch => !string.IsNullOrWhiteSpace(songSearch);
+
+    public bool AreDetailsExpanded
+    {
+        get => areDetailsExpanded;
+        set => SetField(ref areDetailsExpanded, value);
     }
 
     public ProjectionSong? SelectedSearchResult
@@ -294,6 +305,10 @@ public sealed class ManualReviewDraftRow : INotifyPropertyChanged
         {
             if (SetField(ref status, value))
             {
+                if (value == "hold")
+                {
+                    AreDetailsExpanded = true;
+                }
                 if (value == "rejected" && !string.IsNullOrWhiteSpace(truthSongId))
                 {
                     truthSongId = null;
@@ -337,6 +352,10 @@ public sealed class ManualReviewDraftRow : INotifyPropertyChanged
         {
             if (SetField(ref notes, value ?? ""))
             {
+                if (!string.IsNullOrWhiteSpace(notes))
+                {
+                    AreDetailsExpanded = true;
+                }
                 MarkDirty();
             }
         }

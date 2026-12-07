@@ -78,6 +78,9 @@ public sealed partial class MainViewModel
         collectionStarting = value;
         if (value)
         {
+            collectionTargetCount = CountCoverage("uncollected");
+            collectionEndResult = "—";
+            OnPropertyChanged(nameof(CollectionEndResultDisplay));
             StatusTitle = "収集を開始中";
             StatusMessage = "選択した DDR GP ウィンドウに接続しています。";
         }

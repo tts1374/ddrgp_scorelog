@@ -110,6 +110,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
     private string lastOperationResult = "まだ処理結果がありません。";
     private string officialSnapshotLastResult = "公式ジャケット情報は未確認です。";
     private string collectionEndResult = "—";
+    private int? collectionTargetCount;
     private OfficialJacketSnapshotMetadata? officialSnapshotMetadata;
     private OfficialJacketSnapshotProgress? officialSnapshotProgress;
     private OfficialSnapshotOperationOutcome officialSnapshotOutcome =
@@ -244,6 +245,30 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
         CollectorOperationState.Collecting => "収集中",
         _ => "停止中",
     };
+
+    public bool IsLiveCollection => WindowCapture?.Lifecycle.State == CaptureLifecycleState.Capturing
+        && !collectionStopping;
+
+    public string CaptureNotice => CaptureStatus switch
+    {
+        "接続中" => "選択した DDR GP ウィンドウに接続しています。",
+        "照合中" => "採用した観測を照合しています。",
+        "収集中" => Observation?.CollectionStateMessage ?? "",
+        _ when collectionStopping => "収集を停止しています。",
+        _ when WindowCapture?.Lifecycle.EndReason is not (null or CaptureEndReason.None
+            or CaptureEndReason.ExplicitStop or CaptureEndReason.Cancelled)
+            => WindowCapture!.Lifecycle.Message,
+        _ when collectionEndResult != "—" && WindowCapture?.IsDetecting != true => collectionEndResult,
+        _ when WindowCapture?.SelectedCandidate is not null => "対象を選択済みです。収集開始を押してください。",
+        _ => WindowCapture?.CandidateStatus ?? "ウィンドウを検索し、DDR GP を選択してください。",
+    };
+
+    public int CollectionProgressMaximum => Math.Max(1,
+        Math.Max(collectionTargetCount ?? CountCoverage("uncollected"), Observation?.CollectionAcceptedCount ?? 0));
+
+    public string CollectionProgressHint => IsLiveCollection
+        ? "停止後に採用分の収集状況を再集計します。"
+        : "採用した曲数をこのセッションに表示します。";
 
     public bool HasRecentOperation => StatusTitle != "準備完了";
 
@@ -1864,6 +1889,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
                 projectionReloaded);
             lastOperationResult = collectionEndResult;
             OnPropertyChanged(nameof(CollectionEndResultDisplay));
+            OnPropertyChanged(nameof(CaptureNotice));
             OnPropertyChanged(nameof(LastOperationResultDisplay));
             if (stopFailure is not null)
             {
@@ -2299,7 +2325,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
 
     private int CountCoverage(string status) => projection?.Coverage.StatusCounts.GetValueOrDefault(status) ?? 0;
 
-    private static string FormatLocalTimestamp(string? value, string format)
+    internal static string FormatLocalTimestamp(string? value, string format)
     {
         if (string.IsNullOrWhiteSpace(value)
             || !DateTimeOffset.TryParse(
@@ -2340,6 +2366,15 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
 
     private void ChildViewModel_PropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if ((ReferenceEquals(sender, Observation) && e.PropertyName == nameof(JacketObservationViewModel.CollectionStateMessage))
+            || (ReferenceEquals(sender, WindowCapture) && e.PropertyName == nameof(WindowCaptureViewModel.CandidateStatus)))
+        {
+            OnPropertyChanged(nameof(CaptureNotice));
+        }
+        if (ReferenceEquals(sender, Observation) && e.PropertyName == nameof(JacketObservationViewModel.CollectionAcceptedCount))
+        {
+            OnPropertyChanged(nameof(CollectionProgressMaximum));
+        }
         if (ReferenceEquals(sender, Observation)
             && e.PropertyName is nameof(JacketObservationViewModel.CanAdopt)
                 or nameof(JacketObservationViewModel.CanConfigureAutoSave))
@@ -2381,6 +2416,10 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
         OnPropertyChanged(nameof(OperationStateDisplay));
         OnPropertyChanged(nameof(UpdateRailStatus));
         OnPropertyChanged(nameof(CaptureStatus));
+        OnPropertyChanged(nameof(CaptureNotice));
+        OnPropertyChanged(nameof(IsLiveCollection));
+        OnPropertyChanged(nameof(CollectionProgressMaximum));
+        OnPropertyChanged(nameof(CollectionProgressHint));
         OnPropertyChanged(nameof(MasterUserStatusDisplay));
         OnPropertyChanged(nameof(CatalogUserStatusDisplay));
         OnPropertyChanged(nameof(CanUpdateMaster));

@@ -220,7 +220,7 @@ python -m tools.vision_poc.jacket_catalog_review_projection `
 uv run --extra vision --extra decisions dotnet run --project tools/jacket_catalog_collector/src/JacketCatalogCollector/JacketCatalogCollector.csproj
 ```
 
-誤同定防止ゲートを通過した候補はレーン A に表示します。反映する行だけ選択し、確認画面の観測 ID と曲名を確認してから反映します。レーン B では ROI と上位候補を確認し、手動検索または却下で下書きを編集できます。`手動下書きを一括反映` で DB に反映します。XLSX のインポートは下書きへの取込みです。
+誤同定防止ゲートを通過した候補はレーン A に表示します。曲を変更するときは、その行の `編集` を開きます。反映する行だけ選択し、確認画面の観測 ID と曲名を確認してから反映します。レーン B では ROI と上位候補を確認し、手動検索または却下で下書きを編集できます。保留とメモは `詳細・保留 / メモ` から編集します。`手動下書きを一括反映` で DB に反映します。XLSX のインポートは下書きへの取込みです。
 
 参考候補の保存先は `data/jacket_catalog_collector/ai-review-suggestions.v1.json` です。現行 projection v6 の入力世代と観測の revision を照合し、手動・XLSX 下書きのある行はレーン B に表示します。補助 JSON としきい値の詳細は [AI 候補下書き補助の仕様](../../docs/wireframe/collector-release-workflow-spec.md#ai-候補下書き補助子-3) を参照してください。
 

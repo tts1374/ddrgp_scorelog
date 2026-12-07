@@ -150,6 +150,9 @@ public sealed class ReviewReference
     public string ReviewStatusDisplay => CollectionDisplayLabels.Status(ReviewStatus);
 
     [JsonIgnore]
+    public string RegisteredAtDisplay => MainViewModel.FormatLocalTimestamp(ProcessedAt, "yyyy/MM/dd HH:mm");
+
+    [JsonIgnore]
     public string CandidateDisplay => string.Join(
         "; ",
         Candidates.Select(candidate => $"{candidate.Title ?? candidate.SongId} ({candidate.Reason})"));
