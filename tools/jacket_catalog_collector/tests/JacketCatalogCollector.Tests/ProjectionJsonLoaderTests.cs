@@ -14,7 +14,7 @@ public sealed class ProjectionJsonLoaderTests
     {
         var projection = loader.Load(FixtureJson());
 
-        Assert.Equal(6, projection.ProjectionSchemaVersion);
+        Assert.Equal(7, projection.ProjectionSchemaVersion);
         Assert.Equal(1, projection.Catalog.SchemaVersion);
         Assert.Equal("manual_confirmed", projection.ReviewReferences[0].CurrentStatus);
         Assert.Equal("song-1", projection.ReviewReferences[0].CurrentSongId);
@@ -50,7 +50,7 @@ public sealed class ProjectionJsonLoaderTests
     [Fact]
     public void RejectsLegacyProjectionCatalogAndCapabilityFields()
     {
-        foreach (var version in new[] { 1, 2, 3, 4, 5 })
+        foreach (var version in new[] { 1, 2, 3, 4, 5, 6 })
         {
             var legacyProjection = JsonNode.Parse(FixtureJson())!.AsObject();
             legacyProjection["projection_schema_version"] = version;
@@ -78,7 +78,7 @@ public sealed class ProjectionJsonLoaderTests
     [Fact]
     public void RejectsInvalidHistoryCurrentStateAndStrictJson()
     {
-        var invalidPayloads = new List<string> { "", "{\"projection_schema_version\":6" };
+        var invalidPayloads = new List<string> { "", "{\"projection_schema_version\":7" };
 
         var missing = JsonNode.Parse(FixtureJson())!.AsObject();
         missing.Remove("master");

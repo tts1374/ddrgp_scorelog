@@ -58,4 +58,18 @@ public sealed class ProcessRunnerTests : IDisposable
                 Environment.NewLine,
                 StringSplitOptions.RemoveEmptyEntries));
     }
+
+    [Fact]
+    public async Task BinaryStandardInputPreservesBytesAndClosesAtEof()
+    {
+        byte[] bytes = [0x89, 0xff, 0, 13, 10, 0x1a, 0xc0];
+        var runner = new ProcessRunner();
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        var result = await runner.RunAsync(new ProcessRequest(
+            "python", ["-X", "utf8", "-c", "import sys; print(sys.stdin.buffer.read().hex())"],
+            root, bytes), timeout.Token);
+        Assert.Equal(0, result.ExitCode);
+        Assert.Equal(Convert.ToHexStringLower(bytes), result.StandardOutput.Trim());
+        Assert.Empty(result.StandardError);
+    }
 }

@@ -14,6 +14,35 @@
             </ResourceDictionary.MergedDictionaries>
             <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
             <local:ManualReviewRoiImageConverter x:Key="ManualReviewRoiImageConverter" />
+            <DataTemplate x:Key="NearJacketSideTemplate">
+                <Button Click="SelectResultSong_Click" Tag="{Binding IsSelected}"
+                        IsEnabled="{Binding DataContext.CanAdjustResult, RelativeSource={RelativeSource AncestorType=Window}}"
+                        AutomationProperties.Name="{Binding Song.Title}"
+                        HorizontalContentAlignment="Stretch" Style="{StaticResource ResultSegmentButton}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="37" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border Width="32" Height="32" CornerRadius="4" Background="{StaticResource StudioRail}"
+                                HorizontalAlignment="Left">
+                            <Grid>
+                                <TextBlock Text="—" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                           Foreground="{StaticResource StudioMuted}" />
+                                <Image Source="{Binding SourceImagePath, Converter={StaticResource ManualReviewRoiImageConverter}, ConverterParameter=jacket}"
+                                       Stretch="Uniform" />
+                            </Grid>
+                        </Border>
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Song.Title}" FontWeight="SemiBold" TextWrapping="Wrap" FontSize="12" />
+                            <Border Style="{StaticResource ResultTextStatusChip}" Tag="{Binding Status}"
+                                    HorizontalAlignment="Left" Margin="0,3,0,0" Padding="3,0" ToolTip="{Binding Status}">
+                                <TextBlock Text="{Binding Status}" FontSize="10" TextWrapping="WrapWithOverflow" />
+                            </Border>
+                        </StackPanel>
+                    </Grid>
+                </Button>
+            </DataTemplate>
         </ResourceDictionary>
     </Window.Resources>
     <TabControl x:Name="WorkflowTabs" SelectedIndex="0" TabStripPlacement="Left" BorderThickness="0"
@@ -827,22 +856,210 @@
                         <TextBlock Text="ペア・RESULT 登録" Style="{StaticResource Muted}" FontSize="10" />
                     </StackPanel>
 
-                    <Border Grid.Column="2" Style="{StaticResource Chip}">
-                        <TextBlock Text="子4" TextWrapping="NoWrap" />
+                    <Border Grid.Column="2" Style="{StaticResource NearMissingChip}">
+                        <TextBlock Text="{Binding NearRailDisplay}" TextWrapping="NoWrap"
+                                   ToolTip="{Binding NearInventoryReason}" />
                     </Border>
                 </Grid>
             </TabItem.Header>
             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <StackPanel Margin="22,16,22,20">
-                    <StackPanel Margin="0,0,0,13">
+                    <StackPanel Margin="0,0,0,31">
                         <TextBlock Text="STEP 04" Style="{StaticResource Kicker}" />
                         <TextBlock Text="近似 M7 収集" Style="{StaticResource ScreenTitle}" />
-                        <TextBlock Text="近似ジャケットを持つ曲の RESULT 特徴量の収集工程です。" Style="{StaticResource Muted}" />
+                        <TextBlock Text="近似ジャケットの曲を比較し、欠落した M7 result-text feature を登録します。"
+                                   Style="{StaticResource Muted}" />
                     </StackPanel>
 
-                    <Border Style="{StaticResource Notice}">
-                        <TextBlock Text="子 4 で実装予定です。" />
-                    </Border>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" /><ColumnDefinition Width="12" /><ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border Style="{StaticResource Card}" VerticalAlignment="Top">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,22">
+                                    <Border DockPanel.Dock="Right" Margin="6,0,0,0" ToolTip="{Binding NearInventoryReason}"
+                                            Style="{StaticResource NearMissingChip}">
+                                        <TextBlock Text="{Binding NearMissingChip}" TextWrapping="NoWrap" />
+                                    </Border>
+                                    <StackPanel>
+                                        <TextBlock Text="近似ジャケット棚卸し" Style="{StaticResource PanelTitle}" />
+                                        <TextBlock Text="距離 ≤ 0.12 · 同一譜面 signature を共有" Style="{StaticResource Muted}" />
+                                    </StackPanel>
+                                </DockPanel>
+                                <ComboBox ItemsSource="{Binding NearPairFilters}" DisplayMemberPath="Display"
+                                          SelectedValuePath="Value" SelectedValue="{Binding NearPairFilter}"
+                                          IsEnabled="{Binding CanAdjustResult}" AutomationProperties.Name="近似ペアの表示"
+                                          Margin="0,0,0,12" MinHeight="38" />
+                                <ItemsControl ItemsSource="{Binding VisibleNearPairs}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border BorderBrush="{StaticResource StudioBorder}" Background="{StaticResource StudioRail}"
+                                                    BorderThickness="1" CornerRadius="6" Padding="11" Margin="0,0,0,11">
+                                                <StackPanel>
+                                                    <DockPanel Margin="0,0,0,8" LastChildFill="False">
+                                                        <Border>
+                                                            <Border.Style>
+                                                                <Style TargetType="Border" BasedOn="{StaticResource Chip}">
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding Pair.RiskBand}" Value="A">
+                                                                            <Setter Property="Background" Value="#3D3025" />
+                                                                            <Setter Property="TextElement.Foreground" Value="{StaticResource StudioWarning}" />
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </Border.Style>
+                                                            <TextBlock Text="{Binding Pair.RiskBand, StringFormat=リスク {0}}" />
+                                                        </Border>
+                                                        <TextBlock DockPanel.Dock="Right" Style="{StaticResource Muted}" VerticalAlignment="Center">
+                                                            <Run Text="距離 " /><Run Text="{Binding Pair.Distance, Mode=OneWay, StringFormat=F6}" FontFamily="Consolas" />
+                                                        </TextBlock>
+                                                    </DockPanel>
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="*" /><ColumnDefinition Width="28" /><ColumnDefinition Width="*" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <ContentControl Content="{Binding Left}" ContentTemplate="{StaticResource NearJacketSideTemplate}" />
+                                                        <TextBlock Grid.Column="1" Text="VS" FontFamily="Consolas" Style="{StaticResource Muted}"
+                                                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                        <ContentControl Grid.Column="2" Content="{Binding Right}" ContentTemplate="{StaticResource NearJacketSideTemplate}" />
+                                                    </Grid>
+                                                    <TextBlock Style="{StaticResource Muted}" Margin="0,8,0,0">
+                                                        <Run Text="共有譜面　" /><Run Text="{Binding CommonCharts, Mode=OneWay}" />
+                                                    </TextBlock>
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock Text="{Binding NearPairEmptyMessage}" Style="{StaticResource Muted}" />
+                            </StackPanel>
+                        </Border>
+                        <Border Grid.Column="2" Style="{StaticResource Card}" VerticalAlignment="Top">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,22">
+                                    <Border DockPanel.Dock="Right" Style="{StaticResource ResultTextStatusChip}"
+                                            Tag="{Binding SelectedResultSong.Status, FallbackValue=—}" Margin="6,0,0,0">
+                                        <TextBlock Text="{Binding SelectedResultSong.Status}" />
+                                    </Border>
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding SelectedResultSong.Song.Title, FallbackValue=近似ペアの曲を選択}"
+                                                   Style="{StaticResource PanelTitle}" />
+                                        <TextBlock Text="{Binding SelectedResultSong.ArtistDetail}" Style="{StaticResource Muted}" />
+                                    </StackPanel>
+                                </DockPanel>
+                                <Grid Margin="0,0,0,10" IsEnabled="{Binding CanAdjustResult}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" /><ColumnDefinition Width="5" /><ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Button Tag="{Binding IsResultLiveMode}" Style="{StaticResource ResultSegmentButton}" Click="ResultLiveMode_Click" MinHeight="38">
+                                        <TextBlock Text="RESULT 画面ライブキャプチャ" TextAlignment="Center" />
+                                    </Button>
+                                    <Button Grid.Column="2" Tag="{Binding IsResultPngMode}" Style="{StaticResource ResultSegmentButton}" Click="ResultPngMode_Click" MinHeight="38">
+                                        <TextBlock Text="ローカル PNG スクショ読込" TextAlignment="Center" />
+                                    </Button>
+                                </Grid>
+                                <Grid Visibility="{Binding IsResultLiveMode, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <Grid IsEnabled="{Binding CanAdjustResult}" Margin="0,0,6,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <ComboBox x:Name="ResultWindow" SelectionChanged="ResultWindow_SelectionChanged" DisplayMemberPath="DisplayName"
+                                                  AutomationProperties.Name="RESULT のキャプチャ対象" Margin="0,4,6,4" />
+                                        <TextBlock Grid.Column="0" IsHitTestVisible="False" Margin="8,0,20,0" VerticalAlignment="Center"
+                                                   TextTrimming="CharacterEllipsis" TextWrapping="NoWrap">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock" BasedOn="{StaticResource Muted}">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                    <Setter Property="Text" Value="対象ウィンドウを選択" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding SelectedItem, ElementName=ResultWindow}" Value="{x:Null}">
+                                                            <Setter Property="Visibility" Value="Visible" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                        <Button Grid.Column="1" Content="検索" Click="ScanResultWindows_Click" Margin="0,4" />
+                                    </Grid>
+                                    <Button Grid.Column="1" Content="RESULT 画面を取り込む" Click="CaptureResult_Click" Margin="0,4">
+                                        <Button.Style>
+                                            <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                                <Setter Property="IsEnabled" Value="{Binding CanAcquireResult}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding SelectedItem, ElementName=ResultWindow}" Value="{x:Null}">
+                                                        <Setter Property="IsEnabled" Value="False" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Button.Style>
+                                    </Button>
+                                </Grid>
+                                <StackPanel Visibility="{Binding IsResultPngMode, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                    <TextBlock Text="1280 × 720 の RESULT 画面 PNG" Style="{StaticResource Muted}" />
+                                    <Button Content="PNG を選択" IsEnabled="{Binding CanAcquireResult}" Click="OpenResultPng_Click" HorizontalAlignment="Left" />
+                                </StackPanel>
+                                <Button Content="取得を停止" Click="StopResult_Click" HorizontalAlignment="Left"
+                                        Visibility="{Binding CanStopResult, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                                <Border Margin="0,8,0,0">
+                                    <Border.Style>
+                                        <Style TargetType="Border" BasedOn="{StaticResource Notice}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding HasResultPreview}" Value="True">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <TextBlock Text="入力を取り込むと、RESULT と抽出した領域がここに表示されます。" />
+                                </Border>
+                                <StackPanel Margin="0,8,0,0" Visibility="{Binding HasResultPreview, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                    <Image Source="{Binding ResultPreview.Frame}" MaxHeight="290" Stretch="Uniform" AutomationProperties.Name="RESULT プレビュー" />
+                                    <Grid Margin="0,8,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" /><ColumnDefinition Width="8" /><ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <Border Style="{StaticResource Notice}">
+                                            <StackPanel>
+                                                <TextBlock Text="song_title" FontFamily="Consolas" Style="{StaticResource Muted}" />
+                                                <Image Source="{Binding ResultPreview.Title}" Height="32" Stretch="Uniform" AutomationProperties.Name="曲名 ROI" />
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Grid.Column="2" Style="{StaticResource Notice}">
+                                            <StackPanel>
+                                                <TextBlock Text="artist" FontFamily="Consolas" Style="{StaticResource Muted}" />
+                                                <Image Source="{Binding ResultPreview.Artist}" Height="32" Stretch="Uniform" AutomationProperties.Name="アーティスト ROI" />
+                                            </StackPanel>
+                                        </Border>
+                                    </Grid>
+                                </StackPanel>
+                                <Border Margin="0,8,0,0">
+                                    <Border.Style>
+                                        <Style TargetType="Border" BasedOn="{StaticResource Notice}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding ResultNotice}" Value="">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding ResultNoticeIsError}" Value="True">
+                                                    <Setter Property="TextElement.Foreground" Value="{StaticResource StudioError}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <TextBlock Text="{Binding ResultNotice}" />
+                                </Border>
+                                <DockPanel Margin="0,8,0,0">
+                                    <Button DockPanel.Dock="Right" Content="この曲へ登録" Style="{StaticResource PrimaryButton}"
+                                            IsEnabled="{Binding CanRegisterResult}" Click="RegisterResult_Click" Margin="4,0,0,0" />
+                                    <TextBlock Text="{Binding ResultRoiVersion}" FontFamily="Consolas"
+                                               Style="{StaticResource Muted}" VerticalAlignment="Center" />
+                                </DockPanel>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
                 </StackPanel>
             </ScrollViewer>
         </TabItem>
@@ -900,17 +1117,17 @@
             </TabItem.Header>
             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <StackPanel Margin="22,16,22,20">
-                    <StackPanel Margin="0,0,0,13">
+                    <StackPanel Margin="0,0,0,31">
                         <TextBlock Text="LIBRARY" Style="{StaticResource Kicker}" />
                         <TextBlock Text="全曲カタログ管理" Style="{StaticResource ScreenTitle}" />
-                        <TextBlock Text="GP 対象曲の収集状況を検索し、登録ジャケットを確認します。" Style="{StaticResource Muted}" />
+                        <TextBlock Text="GP 対象曲の収集状況と M7 result-text feature を検索します。" Style="{StaticResource Muted}" />
                     </StackPanel>
 
                     <Grid Margin="0,0,-9,12">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" /><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /><ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <Border Grid.Column="0" Style="{StaticResource Card}" Margin="0,0,9,0">
+                        <Border Grid.Column="0" Style="{StaticResource Card}" Margin="0,0,9,0" MinHeight="120">
                             <StackPanel>
                                 <TextBlock Text="GP 対象曲" Style="{StaticResource Muted}" />
                                 <TextBlock Text="{Binding GrandPrixSongCountDisplay, Mode=OneWay}" Style="{StaticResource Metric}" Foreground="{StaticResource StudioText}" />
@@ -933,9 +1150,24 @@
                         </Border>
                         <Border Grid.Column="3" Style="{StaticResource Card}" Margin="0,0,9,0">
                             <StackPanel>
-                                <TextBlock Text="未レビュー" Style="{StaticResource Muted}" />
-                                <TextBlock Text="{Binding ManualReviewRows.Count, Mode=OneWay}" Style="{StaticResource Metric}" Foreground="{StaticResource StudioWarning}" />
-                                <TextBlock Text="観測" Style="{StaticResource Muted}" />
+                                <TextBlock Text="近似 M7 欠落" Style="{StaticResource Muted}" />
+                                <TextBlock Text="{Binding NearMissingDisplay}" TextWrapping="NoWrap">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource Metric}">
+                                            <Setter Property="Foreground" Value="{StaticResource StudioSuccess}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding NearHasMissing}" Value="True">
+                                                    <Setter Property="Foreground" Value="{StaticResource StudioWarning}" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding NearInventoryAvailable}" Value="False">
+                                                    <Setter Property="Foreground" Value="{StaticResource StudioMuted}" />
+                                                    <Setter Property="FontSize" Value="22" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <TextBlock Text="{Binding NearInventoryReason}" Style="{StaticResource Muted}" />
                             </StackPanel>
                         </Border>
 
@@ -948,7 +1180,7 @@
                         </Grid.ColumnDefinitions>
                         <Border Style="{StaticResource Card}" VerticalAlignment="Top">
                             <StackPanel>
-                                <DockPanel Margin="0,0,0,7">
+                                <DockPanel Margin="0,0,0,14">
                                     <TextBlock DockPanel.Dock="Right" Style="{StaticResource Muted}" VerticalAlignment="Center" TextWrapping="NoWrap">
                                         <Run Text="未レビュー " /><Run Text="{Binding ReviewPendingCountDisplay, Mode=OneWay}" />
                                         <Run Text=" · 孤立参照 " /><Run Text="{Binding OrphanedCountDisplay, Mode=OneWay}" /><Run Text=" 件" />
@@ -960,16 +1192,29 @@
                                              Text="{Binding LibrarySearch, UpdateSourceTrigger=PropertyChanged}"
                                              AutomationProperties.Name="曲名・別名・アーティスト・曲 ID で検索"
                                              ToolTip="曲名・別名・アーティスト・曲 ID で検索" Margin="0,0,7,4" />
-                                    <ComboBox Width="131" ItemsSource="{Binding CoverageFilterOptions}" DisplayMemberPath="Display"
+                                    <ComboBox Width="132" ItemsSource="{Binding CoverageFilterOptions}" DisplayMemberPath="Display"
                                               SelectedValuePath="Value" SelectedValue="{Binding SelectedCoverageStatus}"
-                                              AutomationProperties.Name="収集状況で絞り込む" Margin="0,0,0,4" />
+                                              AutomationProperties.Name="収集状況で絞り込む" Margin="0,0,7,4" />
+                                    <ComboBox Width="128" ItemsSource="{Binding LibraryResultTextFilters}" DisplayMemberPath="Display"
+                                              SelectedValuePath="Value" SelectedValue="{Binding LibraryResultTextFilter}"
+                                              AutomationProperties.Name="M7 result-text 状態で絞り込む" Margin="0,0,0,4" />
                                 </WrapPanel>
                                 <DataGrid ItemsSource="{Binding Songs}"
                                           SelectedItem="{Binding SelectedCollectionSong, Mode=TwoWay}"
                                           IsReadOnly="True" AutoGenerateColumns="False"
-                                          MaxHeight="390" MinHeight="94">
+                                          MaxHeight="500" MinHeight="94" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                                     <DataGrid.Columns>
-                                        <DataGridTemplateColumn Header="状態" Width="100">
+                                        <DataGridTemplateColumn Header="曲名" Width="*">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <StackPanel Margin="6,4">
+                                                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
+                                                        <TextBlock Text="{Binding Artist}" Style="{StaticResource Muted}" />
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+                                        <DataGridTemplateColumn Header="収集状況" Width="94">
                                             <DataGridTemplateColumn.CellTemplate>
                                                 <DataTemplate>
                                                     <Border Style="{StaticResource CatalogStatusChip}" Tag="{Binding CoverageStatus}"
@@ -979,11 +1224,16 @@
                                                 </DataTemplate>
                                             </DataGridTemplateColumn.CellTemplate>
                                         </DataGridTemplateColumn>
-                                        <DataGridTextColumn Header="曲名" Binding="{Binding Title}" Width="2*" ElementStyle="{StaticResource GridText}" />
-                                        <DataGridTextColumn Header="アーティスト" Binding="{Binding Artist}" Width="*" MinWidth="105" ElementStyle="{StaticResource GridText}" />
-                                        <DataGridTextColumn Header="登録ジャケット数" Binding="{Binding ReferenceCount}" Width="108" />
-                                        <DataGridTextColumn Header="理由" Binding="{Binding ReasonDisplay}" Width="2*" />
-                                        <DataGridTextColumn Header="song ID" Binding="{Binding SongId}" Width="*" />
+                                        <DataGridTemplateColumn Header="M7 result-text" Width="134">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <Border Style="{StaticResource ResultTextStatusChip}" Tag="{Binding ResultTextStatus}"
+                                                            HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4,3">
+                                                        <TextBlock Text="{Binding ResultTextStatus}" />
+                                                    </Border>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
                                     </DataGrid.Columns>
                                 </DataGrid>
                             </StackPanel>
@@ -991,11 +1241,12 @@
                         <Border Grid.Column="2" Style="{StaticResource Card}" VerticalAlignment="Top">
                             <StackPanel>
                                 <DockPanel Margin="0,0,0,8">
-                                    <Border DockPanel.Dock="Right" Style="{StaticResource Chip}">
-                                        <TextBlock Text="{Binding SelectedCollectionSong.CoverageStatusDisplay, TargetNullValue=未選択}" />
+                                    <Border DockPanel.Dock="Right" Style="{StaticResource ResultTextStatusChip}"
+                                            Tag="{Binding SelectedCollectionSong.ResultTextStatus, FallbackValue=—}" Margin="6,0,0,0">
+                                        <TextBlock Text="{Binding SelectedCollectionSong.ResultTextStatus}" />
                                     </Border>
                                     <StackPanel>
-                                        <TextBlock Text="{Binding SelectedCollectionSong.Title, TargetNullValue=曲を選択}" Style="{StaticResource PanelTitle}" />
+                                        <TextBlock Text="{Binding SelectedCollectionSong.Title, FallbackValue=曲を選択}" Style="{StaticResource PanelTitle}" />
                                         <TextBlock Text="{Binding SelectedCollectionSong.Artist}" Style="{StaticResource Muted}" />
                                     </StackPanel>
                                 </DockPanel>
@@ -1032,13 +1283,27 @@
                                         </DataTemplate>
                                     </ListBox.ItemTemplate>
                                 </ListBox>
-                                <TextBlock Text="{Binding SelectedCollectionReferenceDisplay, Mode=OneWay}" Style="{StaticResource Muted}" Margin="0,6,0,4" />
                                 <WrapPanel>
                                     <Button Content="詳細プレビュー" Click="PreviewCollectionReferenceImage_Click"
                                             DataContext="{Binding SelectedCollectionReference}" />
                                     <Button Content="登録ジャケットを削除" Style="{StaticResource DangerButton}"
                                             IsEnabled="{Binding CanDeleteSelectedCollectionReference}" Click="DeleteCollectionReference_Click" />
                                 </WrapPanel>
+                                <Expander Header="曲の詳細" Margin="0,4,0,0" Style="{StaticResource ReviewDetails}">
+                                    <StackPanel DataContext="{Binding SelectedCollectionSong}">
+                                        <TextBlock Style="{StaticResource Muted}">
+                                            <Run Text="登録ジャケット数　" /><Run Text="{Binding ReferenceCount, Mode=OneWay}" />
+                                        </TextBlock>
+                                        <TextBlock Style="{StaticResource Muted}">
+                                            <Run Text="理由　" /><Run Text="{Binding ReasonDisplay, Mode=OneWay}" />
+                                        </TextBlock>
+                                        <TextBlock Style="{StaticResource Muted}">
+                                            <Run Text="song ID　" /><Run Text="{Binding SongId, Mode=OneWay}" />
+                                        </TextBlock>
+                                        <TextBlock Text="{Binding DataContext.SelectedCollectionReferenceDisplay, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                   Style="{StaticResource Muted}" />
+                                    </StackPanel>
+                                </Expander>
                             </StackPanel>
                         </Border>
                     </Grid>

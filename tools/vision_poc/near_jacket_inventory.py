@@ -38,6 +38,12 @@ INVENTORY_DEFINITION = (
 )
 
 
+class ConfirmedFeatureError(ValueError):
+    def __init__(self, reason: str, message: str) -> None:
+        super().__init__(message)
+        self.reason = reason
+
+
 def _repository_root() -> Path:
     return Path(__file__).resolve().parents[2]
 
@@ -50,7 +56,7 @@ def _read_only_connection(path: Path) -> sqlite3.Connection:
     return connection
 
 
-def _feature_status(fields: set[str]) -> str:
+def feature_status(fields: set[str]) -> str:
     if fields == {"title", "artist"}:
         return "complete"
     if fields == {"title"}:
@@ -75,7 +81,9 @@ def _signature_label(signature: tuple[str, str, int]) -> str:
 def _load_confirmed_jacket_features(
     catalog_path: Path,
     master: jacket_reference_catalog.MasterIdentity,
-) -> tuple[dict[str, list[master_match.JacketFeature]], dict[str, int]]:
+    *,
+    allow_empty: bool = False,
+) -> tuple[dict[str, list[tuple[str, master_match.JacketFeature]]], dict[str, Any]]:
     """Load confirmed jacket features while preserving catalog history.
 
     A release catalog can retain references captured against older master
@@ -86,7 +94,7 @@ def _load_confirmed_jacket_features(
     """
 
     songs_by_id = {song.song_id: song for song in master.songs}
-    by_song: dict[str, list[master_match.JacketFeature]] = defaultdict(list)
+    by_song: dict[str, list[tuple[str, master_match.JacketFeature]]] = defaultdict(list)
     master_versions: set[str] = set()
     counts: dict[str, Any] = {
         "reference_row_count": 0,
@@ -112,22 +120,24 @@ def _load_confirmed_jacket_features(
             if str(row["feature_extractor_version"]) != (
                 jacket_reference_catalog.FEATURE_EXTRACTOR_VERSION
             ):
-                raise ValueError(
+                raise ConfirmedFeatureError(
+                    "unsupported_confirmed_extractor",
                     "confirmed reference uses an unsupported feature extractor: "
                     f"{row['reference_id']}"
                 )
             try:
                 feature = jacket_reference_catalog.decode_persisted_feature(row)
             except ValueError as exc:
-                raise ValueError(
-                    f"confirmed reference has invalid jacket feature: {row['reference_id']}"
+                raise ConfirmedFeatureError(
+                    "invalid_confirmed_feature",
+                    f"confirmed reference has invalid jacket feature: {row['reference_id']}",
                 ) from exc
-            by_song[song_id].append(feature)
+            by_song[song_id].append((str(row["reference_id"]), feature))
             master_versions.add(str(row["master_version"]))
 
     counts["reference_row_count"] = sum(len(features) for features in by_song.values())
     counts["reference_song_count"] = len(by_song)
-    if not by_song:
+    if not by_song and not allow_empty:
         raise ValueError("catalog has no confirmed GRID jacket references")
     counts["catalog_master_versions"] = len(master_versions)
     counts["_catalog_master_versions"] = sorted(master_versions)
@@ -137,6 +147,8 @@ def _load_confirmed_jacket_features(
 def _load_chart_signatures(
     master_db: Path,
     song_ids: set[str],
+    *,
+    valid_only: bool = False,
 ) -> dict[str, set[tuple[str, str, int]]]:
     charts_by_song: dict[str, set[tuple[str, str, int]]] = defaultdict(set)
     with closing(_read_only_connection(master_db)) as connection:
@@ -145,36 +157,49 @@ def _load_chart_signatures(
             "ORDER BY song_id, play_style, difficulty, level, chart_id"
         ):
             song_id = str(row["song_id"])
-            if song_id in song_ids:
-                charts_by_song[song_id].add(
-                    (str(row["play_style"]), str(row["difficulty"]), int(row["level"]))
-                )
+            if song_id not in song_ids:
+                continue
+            style, difficulty, level = row["play_style"], row["difficulty"], row["level"]
+            if valid_only and (
+                not isinstance(style, str) or style.upper() not in {"SINGLE", "DOUBLE"}
+                or not isinstance(difficulty, str)
+                or difficulty.upper() not in {
+                    "BEGINNER", "BASIC", "DIFFICULT", "EXPERT", "CHALLENGE"
+                }
+                or not isinstance(level, int) or not 1 <= level <= 19
+            ):
+                continue
+            charts_by_song[song_id].add((str(style), str(difficulty), int(level)))
     return charts_by_song
 
 
-def _load_result_feature_fields(
+def load_result_feature_counts(
     catalog_path: Path,
     master_db: Path,
-) -> dict[str, set[str]]:
-    fields_by_song: dict[str, set[str]] = defaultdict(set)
+    *,
+    allow_unbound_master: bool = False,
+) -> dict[str, dict[str, int]]:
+    counts_by_song: dict[str, dict[str, int]] = defaultdict(lambda: {"title": 0, "artist": 0})
     for field_name in ("title", "artist"):
         entries = jacket_reference_catalog.load_m7_result_text_feature_entries(
             catalog_path,
             master_db,
             field_name=field_name,
+            allow_unbound_master=allow_unbound_master,
         )
         for entry in entries:
-            fields_by_song[entry.song_id].add(field_name)
-    return fields_by_song
+            counts_by_song[entry.song_id][field_name] += 1
+    return counts_by_song
 
 
 def _pair_rows(
     *,
     songs: dict[str, master_match.MasterSong],
-    references_by_song: dict[str, list[master_match.JacketFeature]],
+    references_by_song: dict[str, list[tuple[str, master_match.JacketFeature]]],
     charts_by_song: dict[str, set[tuple[str, str, int]]],
     feature_fields_by_song: dict[str, set[str]],
     threshold: float,
+    projection: bool = False,
 ) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     candidate_ids = sorted(set(references_by_song) & set(charts_by_song))
@@ -182,17 +207,37 @@ def _pair_rows(
         common_signatures = charts_by_song[song_id_a] & charts_by_song[song_id_b]
         if not common_signatures:
             continue
-        distance = min(
-            master_match.jacket_feature_distance(feature_a, feature_b)
-            for feature_a in references_by_song[song_id_a]
-            for feature_b in references_by_song[song_id_b]
+        distance, reference_id_a, reference_id_b = min(
+            (master_match.jacket_feature_distance(feature_a, feature_b), reference_a, reference_b)
+            for reference_a, feature_a in references_by_song[song_id_a]
+            for reference_b, feature_b in references_by_song[song_id_b]
         )
         if distance > threshold:
             continue
         song_a = songs[song_id_a]
         song_b = songs[song_id_b]
-        status_a = _feature_status(feature_fields_by_song.get(song_id_a, set()))
-        status_b = _feature_status(feature_fields_by_song.get(song_id_b, set()))
+        status_a = feature_status(feature_fields_by_song.get(song_id_a, set()))
+        status_b = feature_status(feature_fields_by_song.get(song_id_b, set()))
+        collection_required = status_a != "complete" or status_b != "complete"
+        if projection:
+            rows.append(
+                {
+                    "distance": round(distance, 6),
+                    "risk_band": _risk_band(distance)[0],
+                    "song_id_a": song_id_a,
+                    "song_id_b": song_id_b,
+                    "reference_id_a": reference_id_a,
+                    "reference_id_b": reference_id_b,
+                    "feature_status_a": status_a,
+                    "feature_status_b": status_b,
+                    "collection_required": collection_required,
+                    "common_chart_signatures": [
+                        {"play_style": style, "difficulty": difficulty, "level": level}
+                        for style, difficulty, level in sorted(common_signatures)
+                    ],
+                }
+            )
+            continue
         rows.append(
             {
                 "distance": round(distance, 6),
@@ -209,17 +254,15 @@ def _pair_rows(
                 "common_chart_signatures": " | ".join(
                     _signature_label(signature) for signature in sorted(common_signatures)
                 ),
-                "collection_required": (
-                    "yes" if status_a != "complete" or status_b != "complete" else "no"
-                ),
+                "collection_required": "yes" if collection_required else "no",
             }
         )
 
     rows.sort(
         key=lambda row: (
             row["distance"],
-            row["title_a"],
-            row["title_b"],
+            songs[row["song_id_a"]].title,
+            songs[row["song_id_b"]].title,
             row["song_id_a"],
             row["song_id_b"],
         )
@@ -227,6 +270,57 @@ def _pair_rows(
     for rank, row in enumerate(rows, start=1):
         row["rank"] = rank
     return rows
+
+
+def build_projection_inventory(
+    catalog_path: Path,
+    master_db: Path,
+    master: jacket_reference_catalog.MasterIdentity,
+    feature_fields_by_song: dict[str, set[str]],
+    *,
+    allow_unbound_master: bool,
+) -> dict[str, Any]:
+    jacket_reference_catalog.validate_catalog(
+        catalog_path, allow_unbound_master=allow_unbound_master
+    )
+    threshold = DEFAULT_DISTANCE_THRESHOLD
+    try:
+        references, _ = _load_confirmed_jacket_features(
+            catalog_path, master, allow_empty=allow_unbound_master
+        )
+    except ConfirmedFeatureError as exc:
+        return {
+            "status": "unavailable",
+            "reason": exc.reason,
+            "threshold": threshold,
+            "pair_count": None,
+            "song_count": None,
+            "incomplete_song_count": None,
+            "pairs": [],
+        }
+    pairs = _pair_rows(
+        songs={song.song_id: song for song in master.songs if song.grand_prix_play_available},
+        references_by_song=references,
+        charts_by_song=_load_chart_signatures(master_db, set(references), valid_only=True),
+        feature_fields_by_song=feature_fields_by_song,
+        threshold=threshold,
+        projection=True,
+    )
+    statuses = {pair[f"song_id_{side}"]: pair[f"feature_status_{side}"]
+                for pair in pairs for side in ("a", "b")}
+    return {
+        "status": "available",
+        "reason": None,
+        "threshold": threshold,
+        "pair_count": len(pairs),
+        "song_count": len(statuses),
+        "incomplete_song_count": sum(status != "complete" for status in statuses.values()),
+        "pairs": pairs,
+    }
+
+
+def feature_fields(counts: dict[str, int]) -> set[str]:
+    return {field for field, count in counts.items() if count > 0}
 
 
 def _song_rows(
@@ -280,7 +374,10 @@ def build_inventory(
         master,
     )
     charts_by_song = _load_chart_signatures(master_db, set(references_by_song))
-    result_feature_fields = _load_result_feature_fields(catalog_path, master_db)
+    result_feature_fields = {
+        song_id: feature_fields(counts)
+        for song_id, counts in load_result_feature_counts(catalog_path, master_db).items()
+    }
     pairs = _pair_rows(
         songs=songs,
         references_by_song=references_by_song,

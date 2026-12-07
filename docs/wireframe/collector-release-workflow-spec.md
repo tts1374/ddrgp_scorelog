@@ -45,7 +45,7 @@ Library の削除は対象の曲と登録を確認ダイアログに示し、確
 
 ## Projection v7
 
-[現行 Python producer](../../tools/vision_poc/jacket_catalog_review_projection.py) の `PROJECTION_SCHEMA_VERSION=6` は `master`、`catalog`、`coverage`、`songs`、`review_references` を UTF-8 の単一 JSON で返す。[現行モデル](../../tools/jacket_catalog_collector/src/JacketCatalogCollector/ProjectionModels.cs) と [loader](../../tools/jacket_catalog_collector/src/JacketCatalogCollector/ProjectionService.cs) はバージョン 6 と型、必須フィールド、既存状態と整合を厳密に検証する。
+Projection v6 は `master`、`catalog`、`coverage`、`songs`、`review_references` を UTF-8 の単一 JSON で返す契約だった。[Python producer](../../tools/vision_poc/jacket_catalog_review_projection.py) と [C# モデル](../../tools/jacket_catalog_collector/src/JacketCatalogCollector/ProjectionModels.cs)・[loader](../../tools/jacket_catalog_collector/src/JacketCatalogCollector/ProjectionService.cs) は子 4 で v7 へ切り替えた。
 
 v7 はこの 5 フィールドの順序以外の構造・型・null 許容・意味をすべて維持し、`projection_schema_version` の整数値を `7` に変え、下記の 3 フィールドを必須で追加する。例は追加部分とバージョンのみを示す。v7 producer と C# loader は同時に切り替え、旧バージョンと混在させない。既存 fingerprint の master/catalog 生成前後検査は追加処理まで含める。M5b jacket reference catalog の schema version は 1 のままとする。
 

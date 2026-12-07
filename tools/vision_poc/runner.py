@@ -752,17 +752,20 @@ def score_rank(features: RegionFeatures) -> SignalResult:
     )
 
 
-def classify(image: Image.Image, row: dict[str, str]) -> Classification:
+def result_frame_signals(image: Image.Image) -> tuple[SignalResult, SignalResult, bool]:
     header = score_header(extract_features(crop_roi(image, ROI_DEFINITIONS["results_header"])))
     second_player, detail = detect_result_layout(image)
+    return header, detail, header.value and detail.value and second_player is not None
+
+
+def classify(image: Image.Image, row: dict[str, str]) -> Classification:
+    header, detail, result_shape_candidate = result_frame_signals(image)
     score_area = score_score_area(extract_features(crop_roi(image, ROI_DEFINITIONS["score_area"])))
     rank = score_rank(extract_features(crop_roi(image, ROI_DEFINITIONS["rank"])))
 
     is_countup = Path(row["organized_file"]).name.startswith("transition_countup_")
     transition_kind = "countup" if is_countup else ""
-    layout_resolved = second_player is not None
-    finished_result_frame = header.value and detail.value and layout_resolved and not is_countup
-    result_shape_candidate = header.value and detail.value and layout_resolved
+    finished_result_frame = result_shape_candidate and not is_countup
     result_candidate = finished_result_frame
     expected = row["screen_type"] == "result"
 

@@ -8,7 +8,7 @@ Explorerから起動する場合は[`launch-jacket_catalog.bat`](launch-jacket_c
 
 リポジトリrootで実行します。
 
-DDR GRAND PRIXが管理者権限で起動している環境では、windowのprocess start identityを検査できるよう、collectorも管理者として起動したPowerShellから実行してください。権限が不足するwindowは候補へ部分追加せず、0件として扱います。
+ウィンドウの候補検索は Windows の限定照会権限で実行ファイル名とプロセス開始時刻を確認します。DDR GRAND PRIX が管理者権限で起動している環境では、限定照会でもアクセスが拒否される場合があるため、collector も管理者として起動した PowerShell から実行してください。権限不足で実行ファイル名やプロセス開始時刻を取得できないウィンドウは、候補件数に含めません。
 
 ```powershell
 dotnet restore tools\jacket_catalog_collector\tests\JacketCatalogCollector.Tests\JacketCatalogCollector.Tests.csproj
@@ -17,7 +17,7 @@ dotnet test tools\jacket_catalog_collector\tests\JacketCatalogCollector.Tests\Ja
 dotnet run --project tools\jacket_catalog_collector\src\JacketCatalogCollector\JacketCatalogCollector.csproj --no-build
 ```
 
-appは実行ファイルの配置場所からrepository rootを解決し、processのcurrent directoryに依存せず `python -X utf8 -m master`、`python -X utf8 -m master.inspect`、`python -X utf8 -m tools.vision_poc.jacket_catalog_review_projection`、`python -X utf8 -m tools.vision_poc.jacket_reference_catalog` を実行します。子processのstdout/stderrはWindows localeに依存させずUTF-8として扱います。Python環境には既存M4/M5bと同じ依存が必要です。
+appは実行ファイルの配置場所からrepository rootを解決し、processのcurrent directoryに依存せず `python -X utf8 -m master`、`python -X utf8 -m master.inspect`、`python -X utf8 -m tools.vision_poc.jacket_catalog_review_projection`、`python -X utf8 -m tools.vision_poc.jacket_reference_catalog`、`python -X utf8 -m tools.vision_poc.collector_result_text` を実行します。子processのstdout/stderrはWindows localeに依存させずUTF-8として扱います。Python環境には既存M4/M5bと同じ依存が必要です。
 
 ## 基本的な使い方
 
@@ -93,7 +93,7 @@ python -X utf8 -m tools.vision_poc.near_jacket_inventory `
 - ヘッダーは `曲情報: <更新日時> 更新` と `ジャケット情報: v<version>` を表示する。更新日時はmaster metadataの`generated_at`であり、DBファイルのmtimeではない。
 - Step 1 は公式snapshotの更新日時、取得曲数、保存画像数、固定配置先を表示する。未作成時は未作成として表示し、snapshot ID、source URL、hash、内部診断は通常画面へ出さない。
 - Library は `収集済み`、`レビュー待ち`、`未収集`、`曲未特定`、`曲情報外` を表示する。収集状態で絞り込み、曲名・別名・アーティスト・曲 ID で検索できる。曲を選ぶと登録済みreferenceの画像、状態、登録経路、登録日時を確認できる。
-- 一覧は `状態 / 曲名 / アーティスト / 登録ジャケット数 / 理由 / song ID` とし、`reference_count`を登録ジャケット数として表示する。
+- 一覧では曲名とアーティスト、収集状況、`M7 result-text` を表示する。選択曲の `曲の詳細` で登録ジャケット数、理由、曲 ID を確認できる。
 - 状態・理由に未定義値があれば処理を止めず `不明: <内部値>` と表示する。詳細な診断はlocal logで確認する。
 - 曲名・アーティストのOCR文字列は現行collectorの取得契約にないため、通常収集画面では未取得として表示する。OCR表示は別Issueの対象とする。
 
@@ -222,7 +222,15 @@ uv run --extra vision --extra decisions dotnet run --project tools/jacket_catalo
 
 誤同定防止ゲートを通過した候補はレーン A に表示します。曲を変更するときは、その行の `編集` を開きます。反映する行だけ選択し、確認画面の観測 ID と曲名を確認してから反映します。レーン B では ROI と上位候補を確認し、手動検索または却下で下書きを編集できます。保留とメモは `詳細・保留 / メモ` から編集します。`手動下書きを一括反映` で DB に反映します。XLSX のインポートは下書きへの取込みです。
 
-参考候補の保存先は `data/jacket_catalog_collector/ai-review-suggestions.v1.json` です。現行 projection v6 の入力世代と観測の revision を照合し、手動・XLSX 下書きのある行はレーン B に表示します。補助 JSON としきい値の詳細は [AI 候補下書き補助の仕様](../../docs/wireframe/collector-release-workflow-spec.md#ai-候補下書き補助子-3) を参照してください。
+参考候補の保存先は `data/jacket_catalog_collector/ai-review-suggestions.v1.json` です。現行 projection v7 の入力世代と観測の revision を照合し、手動・XLSX 下書きのある行はレーン B に表示します。補助 JSON としきい値の詳細は [AI 候補下書き補助の仕様](../../docs/wireframe/collector-release-workflow-spec.md#ai-候補下書き補助子-3) を参照してください。
+
+### Step 4 近似 M7 収集
+
+1. `すべてのペア` または `欠落ありのみ` を選び、比較カードから登録する曲を選択します。ペアは共通譜面を持つ近似ジャケットです。欠落曲数は同じ曲を一度だけ数えます。
+2. ライブの場合は `検索` でクライアント領域が 1280×720 の `ddr-konaste` を検索し、対象を選びます。RESULT が表示されたら `RESULT 画面を取り込む` を押します。ローカルの場合は `PNG を選択` で 1280×720 の単一フレーム PNG を開きます。
+3. RESULT と `song_title`・`artist` のプレビューを選択した曲と照合し、`この曲へ登録` を押します。曲・入力方式を切り替えたときや、ライブの接続・サイズが変わったときは入力を取り込み直します。
+
+入力はメモリに保持し、Python へ PNG バイト列を渡します。登録は M5b jacket reference catalog の既存 writer で両 field を一括反映します。新規・重複件数の受領後に Projection v7 を再読込し、Step 4 と Library の欠落曲数を更新します。Library は `すべての M7 状態`、`complete`、`M7 欠落あり` で絞り込めます。棚卸しが利用不能な場合は両画面で理由を確認できます。
 
 ### Library の登録ジャケット詳細と削除
 
