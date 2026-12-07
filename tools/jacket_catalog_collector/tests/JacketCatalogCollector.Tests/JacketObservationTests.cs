@@ -348,7 +348,10 @@ public sealed class JacketObservationTests : IDisposable
         await initialChange.Task;
         source.Write(CompositeFrame(20, 1, 2, 100));
         await initialStable.Task;
+        Assert.Equal(0, viewModel.CollectionAcceptedCount);
         await viewModel.AdoptAsync();
+        Assert.Equal(1, viewModel.CollectionAcceptedCount);
+        Assert.Equal("今回の採用 1 件", viewModel.CollectionProgressDisplay);
 
         dispatcher.BlockNext();
         source.Write(CompositeFrame(20, 1, 3, 200));
@@ -774,8 +777,8 @@ public sealed class JacketObservationTests : IDisposable
         var saved = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         viewModel.PropertyChanged += (_, args) =>
         {
-            if (args.PropertyName == nameof(viewModel.StatusTitle)
-                && viewModel.StatusTitle == "自動保存・catalog投入完了")
+            if (args.PropertyName == nameof(viewModel.CollectionAcceptedCount)
+                && viewModel.CollectionAcceptedCount == 1)
             {
                 saved.TrySetResult();
             }
@@ -793,6 +796,7 @@ public sealed class JacketObservationTests : IDisposable
         var checkpoint = await checkpointStore.LoadAsync(viewModel.SessionId);
         Assert.Single(checkpoint.Observations);
         Assert.Equal("ingested", checkpoint.Observations[0].CatalogStatus);
+        Assert.Equal("今回の採用 1 件", viewModel.CollectionProgressDisplay);
         Assert.False(viewModel.CanAdopt);
 
         await coordinator.StopAsync();
