@@ -10,7 +10,8 @@ public sealed record MasterSummary(
     int ChartCount,
     int GrandPrixSongCount,
     string GeneratedAt = "",
-    string AcHistoryReport = "");
+    string AcHistoryReport = "",
+    int? AddedGpSongCount = null);
 
 public sealed record MasterUpdateResult(MasterSummary? Before, MasterSummary After);
 
@@ -148,7 +149,8 @@ public sealed class MasterUpdateService(
                         .Select(row => $"{row.GetProperty("title").GetString()} / {row.GetProperty("artist").GetString()}: " +
                             $"{row.GetProperty("status").GetString()} {row.GetProperty("flare_category").GetString()} " +
                             $"({row.GetProperty("reason").GetString()})"))
-                    : "");
+                    : "",
+                previousMaster is null ? null : ParseRequiredCount(root, "added_gp_song_count"));
         }
         catch (Exception exception) when (exception is JsonException or InvalidOperationException or FormatException)
         {

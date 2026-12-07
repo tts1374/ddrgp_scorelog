@@ -32,6 +32,9 @@ public static class CollectionDisplayLabels
         "needs_review" => "レビュー待ち",
         "uncollected" => "未収集",
         "unresolved" => "曲未特定",
+        "auto_confirmed" => "自動確定",
+        "manual_confirmed" => "手動確定",
+        "rejected" => "却下",
         "orphan" or "orphaned" => "曲情報に存在しないデータ",
         _ => $"不明: {value}",
     };
@@ -82,7 +85,7 @@ public static class CollectionDisplayLabels
     }
 }
 
-public sealed class MainViewModel : INotifyPropertyChanged
+public sealed partial class MainViewModel : INotifyPropertyChanged
 {
     private readonly IMasterUpdateService masterUpdateService;
     private readonly IProjectionService projectionService;
@@ -107,6 +110,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private string lastOperationResult = "まだ処理結果がありません。";
     private string officialSnapshotLastResult = "公式ジャケット情報は未確認です。";
     private string collectionEndResult = "—";
+    private int? collectionTargetCount;
     private OfficialJacketSnapshotMetadata? officialSnapshotMetadata;
     private OfficialJacketSnapshotProgress? officialSnapshotProgress;
     private OfficialSnapshotOperationOutcome officialSnapshotOutcome =
@@ -116,6 +120,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private ProjectionSong? selectedCollectionSong;
     private ReviewReference? selectedCollectionReference;
     private string songSearch = "";
+    private string librarySearch = "";
+    private int? addedGpSongs;
     private string reviewReason = "";
     private string reviewNote = "";
     private string selectedCandidateClassification = "all";
@@ -134,7 +140,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
         IManualReviewXlsxImportService? manualReviewXlsxImportService = null,
         IOfficialJacketSnapshotService? officialJacketSnapshotService = null,
         IManualReviewXlsxExportService? manualReviewXlsxExportService = null,
-        IReferenceDeletionService? referenceDeletionService = null)
+        IReferenceDeletionService? referenceDeletionService = null,
+        AiReviewSuggestions? aiReviewSuggestions = null)
     {
         this.masterUpdateService = masterUpdateService;
         this.projectionService = projectionService;
@@ -143,6 +150,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         this.manualReviewXlsxImportService = manualReviewXlsxImportService;
         this.manualReviewXlsxExportService = manualReviewXlsxExportService;
         this.referenceDeletionService = referenceDeletionService;
+        this.aiReviewSuggestions = aiReviewSuggestions;
         fixedDatabasePaths = databasePaths ?? CollectorDatabasePaths.Resolve();
         this.officialJacketSnapshotService = officialJacketSnapshotService
             ?? new PythonOfficialJacketSnapshotService(
@@ -191,13 +199,13 @@ public sealed class MainViewModel : INotifyPropertyChanged
     public int ManualReviewConfirmedCount => CountManualReviewRows("confirmed");
     public int ManualReviewRejectedCount => CountManualReviewRows("rejected");
     public int ManualReviewHoldCount => CountManualReviewRows("hold");
-    public bool CanUseManualReviewActions => !IsBusy
+    public bool CanUseManualReviewActions => CanChangeCollectorData
         && projection is not null
         && manualReviewDraftStore is not null
         && manualReviewXlsxImportService is not null
         && manualReviewXlsxExportService is not null
         && reviewWorkflowService is not null;
-    public bool CanDeleteSelectedCollectionReference => !IsBusy
+    public bool CanDeleteSelectedCollectionReference => CanChangeCollectorData
         && projection is not null
         && selectedCollectionReference is not null
         && referenceDeletionService is not null;
@@ -223,6 +231,46 @@ public sealed class MainViewModel : INotifyPropertyChanged
         CollectorOperationState.Ready => projection is null ? "処理中" : "利用可能",
         _ => "処理中",
     };
+
+    public string UpdateRailStatus => OperationState == CollectorOperationState.Failed
+        || officialSnapshotOutcome == OfficialSnapshotOperationOutcome.Failed ? "失敗"
+        : masterSummary is not null && officialSnapshotMetadata is not null ? "更新済" : "確認";
+
+    public string CaptureStatus => OperationState switch
+    {
+        CollectorOperationState.FinalizingCollection => "照合中",
+        CollectorOperationState.RetryingCatalog => "照合中",
+        _ when collectionStopping => "停止中",
+        _ when collectionStarting => "接続中",
+        CollectorOperationState.Collecting => "収集中",
+        _ => "停止中",
+    };
+
+    public bool IsLiveCollection => WindowCapture?.Lifecycle.State == CaptureLifecycleState.Capturing
+        && !collectionStopping;
+
+    public string CaptureNotice => CaptureStatus switch
+    {
+        "接続中" => "選択した DDR GP ウィンドウに接続しています。",
+        "照合中" => "採用した観測を照合しています。",
+        "収集中" => Observation?.CollectionStateMessage ?? "",
+        _ when collectionStopping => "収集を停止しています。",
+        _ when WindowCapture?.Lifecycle.EndReason is not (null or CaptureEndReason.None
+            or CaptureEndReason.ExplicitStop or CaptureEndReason.Cancelled)
+            => WindowCapture!.Lifecycle.Message,
+        _ when collectionEndResult != "—" && WindowCapture?.IsDetecting != true => collectionEndResult,
+        _ when WindowCapture?.SelectedCandidate is not null => "対象を選択済みです。収集開始を押してください。",
+        _ => WindowCapture?.CandidateStatus ?? "ウィンドウを検索し、DDR GP を選択してください。",
+    };
+
+    public int CollectionProgressMaximum => Math.Max(1,
+        Math.Max(collectionTargetCount ?? CountCoverage("uncollected"), Observation?.CollectionAcceptedCount ?? 0));
+
+    public string CollectionProgressHint => IsLiveCollection
+        ? "停止後に採用分の収集状況を再集計します。"
+        : "採用した曲数をこのセッションに表示します。";
+
+    public bool HasRecentOperation => StatusTitle != "準備完了";
 
     public string MasterVersion => projection?.Master.MasterVersion ?? "未選択";
     public string MasterSourceHash => projection?.Master.SourceHash ?? "—";
@@ -334,7 +382,23 @@ public sealed class MainViewModel : INotifyPropertyChanged
         _ => projection is null ? "読み込み中…" : "利用可能",
     };
     public string MasterSongCountDisplay => projection is null ? "—" : $"{projection.Master.SongCount:N0} 曲";
+    public string GrandPrixSongCountDisplay => projection is null
+        ? "—" : $"{projection.Coverage.GrandPrixSongCount:N0}";
     public string MasterChartCountDisplay => projection is null ? "—" : $"{projection.Master.ChartCount:N0} 譜面";
+    public string AddedGpSongsDisplay => addedGpSongs is { } count
+        ? $"今回追加した GP 対象曲 {count:N0} 曲" : "今回追加した GP 対象曲 —";
+    public string AddedGpSongCountDisplay => addedGpSongs is { } count ? $"+{count:N0} 曲" : "—";
+    public string LibrarySearch
+    {
+        get => librarySearch;
+        set
+        {
+            if (SetField(ref librarySearch, value ?? ""))
+            {
+                ApplyFilters();
+            }
+        }
+    }
     public string CollectedCountDisplay => $"{CountCoverage("referenced"):N0}";
     public string ReviewPendingSongCountDisplay => $"{CountCoverage("needs_review"):N0}";
     public string UncollectedCountDisplay => $"{CountCoverage("uncollected"):N0}";
@@ -354,55 +418,16 @@ public sealed class MainViewModel : INotifyPropertyChanged
             + $" / 未割当: {projection.Coverage.UnassignedUnresolvedObservationCount:N0}";
     public string LastOperationResultDisplay => lastOperationResult;
     public string CollectionEndResultDisplay => collectionEndResult;
-    public bool CanUpdateMaster => !IsBusy
-        && OperationState is not (CollectorOperationState.LoadingDatabases
-            or CollectorOperationState.InitializingCatalog
-            or CollectorOperationState.UpdatingMaster
-            or CollectorOperationState.UpdatingOfficialSnapshot
-            or CollectorOperationState.Collecting
-            or CollectorOperationState.FinalizingCollection
-            or CollectorOperationState.RetryingCatalog
-            or CollectorOperationState.ReloadingProjection)
-        && WindowCapture?.IsDetecting != true
-        && WindowCapture?.Lifecycle.State is not (CaptureLifecycleState.Starting
-            or CaptureLifecycleState.Capturing
-            or CaptureLifecycleState.Stopping)
-        && Observation?.IsActive != true;
-    public bool CanUpdateOfficialSnapshot => !IsBusy
-        && OperationState is not (CollectorOperationState.LoadingDatabases
-            or CollectorOperationState.InitializingCatalog
-            or CollectorOperationState.UpdatingMaster
-            or CollectorOperationState.UpdatingOfficialSnapshot
-            or CollectorOperationState.Collecting
-            or CollectorOperationState.FinalizingCollection
-            or CollectorOperationState.RetryingCatalog
-            or CollectorOperationState.ReloadingProjection)
-        && WindowCapture?.IsDetecting != true
-        && WindowCapture?.Lifecycle.State is not (CaptureLifecycleState.Starting
-            or CaptureLifecycleState.Capturing
-            or CaptureLifecycleState.Stopping)
-        && Observation?.IsActive != true;
-    public bool CanStartCollection => !IsBusy
-        && OperationState is not (CollectorOperationState.LoadingDatabases
-            or CollectorOperationState.InitializingCatalog
-            or CollectorOperationState.UpdatingMaster
-            or CollectorOperationState.UpdatingOfficialSnapshot
-            or CollectorOperationState.Collecting
-            or CollectorOperationState.FinalizingCollection
-            or CollectorOperationState.RetryingCatalog
-            or CollectorOperationState.ReloadingProjection)
-        && projection is not null
-        && WindowCapture?.IsDetecting != true
-        && WindowCapture?.Lifecycle.State is not (CaptureLifecycleState.Starting
-            or CaptureLifecycleState.Capturing
-            or CaptureLifecycleState.Stopping)
-        && Observation?.IsActive != true;
-    public bool CanStopCollection => WindowCapture?.IsDetecting == true
+    public bool CanUpdateMaster => CanChangeCollectorData;
+    public bool CanUpdateOfficialSnapshot => CanChangeCollectorData;
+    public bool CanStartCollection => CanChangeCollectorData && projection is not null;
+    public bool CanStopCollection => !collectionStopping && OperationState != CollectorOperationState.FinalizingCollection
+        && (collectionStarting
         || Observation?.IsActive == true
         || OperationState == CollectorOperationState.Collecting
         || WindowCapture?.Lifecycle.State is CaptureLifecycleState.Starting
             or CaptureLifecycleState.Capturing
-            or CaptureLifecycleState.Stopping;
+            or CaptureLifecycleState.Stopping);
     public string CoverageSummary => projection is null
         ? "—"
         : string.Join(
@@ -550,7 +575,13 @@ public sealed class MainViewModel : INotifyPropertyChanged
     public string StatusTitle
     {
         get => statusTitle;
-        private set => SetField(ref statusTitle, value);
+        private set
+        {
+            if (SetField(ref statusTitle, value))
+            {
+                OnPropertyChanged(nameof(HasRecentOperation));
+            }
+        }
     }
     public string StatusMessage
     {
@@ -595,7 +626,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
     public async Task InitializeDatabasesAsync(
         CancellationToken cancellationToken = default)
     {
-        if (IsBusy)
+        if (!CanStartExclusiveOperation)
         {
             throw new InvalidOperationException("別の処理を実行中です。");
         }
@@ -643,7 +674,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
     public async Task LoadProjectionAsync(
         CancellationToken cancellationToken = default)
     {
-        if (IsBusy)
+        if (!CanStartExclusiveOperation)
         {
             throw new InvalidOperationException("別の処理を実行中です。");
         }
@@ -664,7 +695,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         }
         catch (OperationCanceledException)
         {
-            ClearProjection();
+            if (!projectionIsStale) ClearProjection();
             OperationState = CollectorOperationState.Failed;
             StatusTitle = "読込取消";
             StatusMessage = "読込を取り消しました。DBは変更していません。";
@@ -672,7 +703,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         }
         catch (Exception exception)
         {
-            ClearProjection();
+            if (!projectionIsStale) ClearProjection();
             OperationState = CollectorOperationState.Failed;
             StatusTitle = "読込失敗";
             StatusMessage = exception.Message;
@@ -688,6 +719,10 @@ public sealed class MainViewModel : INotifyPropertyChanged
         string action,
         CancellationToken cancellationToken = default)
     {
+        if (!CanChangeCollectorData)
+        {
+            throw new InvalidOperationException("現在の状態ではレビューを反映できません。");
+        }
         if (reviewWorkflowService is null || projection is null)
         {
             throw new InvalidOperationException("current catalogを先に読み込んでください。");
@@ -713,6 +748,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         IsBusy = true;
         StatusTitle = "review更新中";
         StatusMessage = $"{action} をrevision precondition付きで実行しています。";
+        var committed = false;
         try
         {
             var receipt = await reviewWorkflowService.ApplyAsync(
@@ -720,6 +756,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
                 fixedDatabasePaths.CatalogPath,
                 mutation,
                 cancellationToken);
+            committed = true;
             await LoadProjectionCoreAsync(cancellationToken);
             SelectedReference = projection.ReviewReferences.FirstOrDefault(
                 item => item.ReferenceId == receipt.ReferenceId);
@@ -728,7 +765,12 @@ public sealed class MainViewModel : INotifyPropertyChanged
         }
         catch (Exception exception)
         {
-            StatusTitle = exception is OperationCanceledException ? "review更新取消" : "review更新失敗/競合";
+            if (committed)
+            {
+                MarkProjectionStale();
+            }
+            StatusTitle = committed ? "レビュー反映済み・状態の再取得に失敗"
+                : exception is OperationCanceledException ? "review更新取消" : "review更新失敗/競合";
             StatusMessage = exception.Message;
             throw;
         }
@@ -741,6 +783,10 @@ public sealed class MainViewModel : INotifyPropertyChanged
     public async Task<bool> SaveDraftsAsync(
         CancellationToken cancellationToken = default)
     {
+        if (!CanChangeCollectorData)
+        {
+            return false;
+        }
         if (manualReviewDraftStore is null)
         {
             throw new InvalidOperationException("manual review draft store is not configured.");
@@ -846,7 +892,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
             StatusMessage = "current catalogを先に読み込んでください。";
             return false;
         }
-        if (IsBusy)
+        if (!CanChangeCollectorData)
         {
             throw new InvalidOperationException("別の処理を実行中です。");
         }
@@ -949,7 +995,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
             StatusMessage = "current catalogを先に読み込んでください。";
             return false;
         }
-        if (IsBusy)
+        if (!CanChangeCollectorData)
         {
             throw new InvalidOperationException("別の処理を実行中です。");
         }
@@ -986,9 +1032,16 @@ public sealed class MainViewModel : INotifyPropertyChanged
         }
     }
 
-    public async Task<bool> ApplyDraftsAsync(
-        CancellationToken cancellationToken = default)
+    public Task<bool> ApplyDraftsAsync(CancellationToken cancellationToken = default) =>
+        ApplyDraftsAsync(cancellationToken, null);
+
+    private async Task<bool> ApplyDraftsAsync(
+        CancellationToken cancellationToken, IReadOnlySet<string>? selectedIds)
     {
+        if (!CanChangeCollectorData)
+        {
+            return false;
+        }
         if (manualReviewDraftStore is null)
         {
             throw new InvalidOperationException("manual review draft store is not configured.");
@@ -1003,16 +1056,18 @@ public sealed class MainViewModel : INotifyPropertyChanged
         var validSongIds = projection.Songs
             .Select(song => song.SongId)
             .ToHashSet(StringComparer.Ordinal);
-        var dirtyUnreviewedRows = ManualReviewRows
+        var unreviewed = ManualReviewRows.Where(row => selectedIds?.Contains(row.ObservationId) != false);
+        var reviewed = selectedIds is null ? ReviewedManualReviewRows : Enumerable.Empty<ReviewedManualReviewRow>();
+        var dirtyUnreviewedRows = unreviewed
             .Where(row => !row.IsSaved)
             .ToList();
-        var dirtyReviewedRows = ReviewedManualReviewRows
+        var dirtyReviewedRows = reviewed
             .Where(row => !row.IsSaved)
             .ToList();
-        var plannedUnreviewedRows = ManualReviewRows
+        var plannedUnreviewedRows = unreviewed
             .Where(row => row.ShouldPersistDraft)
             .ToList();
-        var plannedReviewedRows = ReviewedManualReviewRows
+        var plannedReviewedRows = reviewed
             .Where(row => row.ShouldPersistDraft)
             .ToList();
 
@@ -1141,18 +1196,15 @@ public sealed class MainViewModel : INotifyPropertyChanged
                     mutations,
                     cancellationToken);
                 catalogCommitted = true;
-                await LoadProjectionCoreAsync(cancellationToken);
             }
 
             if (cleanupObservationIds.Count > 0)
             {
-                foreach (var observationId in cleanupObservationIds)
-                {
-                    manualReviewDrafts.Remove(observationId);
-                }
+                var remaining = manualReviewDrafts.Where(item => !cleanupObservationIds.Contains(item.Key))
+                    .ToDictionary(item => item.Key, item => item.Value, StringComparer.Ordinal);
                 await manualReviewDraftStore.SaveAsync(
-                    manualReviewDrafts.Values.ToList(),
-                    cancellationToken);
+                    remaining.Values, catalogCommitted ? CancellationToken.None : cancellationToken);
+                ReplaceManualReviewDrafts(remaining);
             }
             if (mutations.Count > 0 || cleanupObservationIds.Count > 0)
             {
@@ -1179,10 +1231,11 @@ public sealed class MainViewModel : INotifyPropertyChanged
         {
             if (catalogCommitted)
             {
+                MarkProjectionStale();
                 StatusTitle = "review一括反映済み・後処理未完了";
                 StatusMessage =
                     "catalog/historyは反映済みです。取消はDB反映を戻していません。"
-                    + " projection再読込後、残っている下書きのcleanupを再試行してください。";
+                    + " 状態を再取得してください。";
             }
             else
             {
@@ -1218,10 +1271,10 @@ public sealed class MainViewModel : INotifyPropertyChanged
             }
             if (catalogCommitted)
             {
+                MarkProjectionStale();
                 StatusTitle = "review一括反映済み・後処理未完了";
                 StatusMessage =
-                    "catalog/historyは反映済みです。projection再読込後、残っている下書きのcleanupを"
-                    + $"再試行してください。詳細: {exception.Message}";
+                    $"catalog/historyは反映済みです。状態を再取得してください。詳細: {exception.Message}";
             }
             else
             {
@@ -1314,7 +1367,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
             StatusMessage = "収集状況から登録ジャケットを選択してください。";
             return;
         }
-        if (IsBusy)
+        if (!CanChangeCollectorData)
         {
             throw new InvalidOperationException("別の処理を実行中です。");
         }
@@ -1355,7 +1408,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         {
             if (deletionCommitted)
             {
-                ClearProjection();
+                MarkProjectionStale();
                 OperationState = CollectorOperationState.Failed;
                 StatusTitle = "登録ジャケット削除済み・表示更新取消";
                 StatusMessage =
@@ -1375,7 +1428,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         {
             if (deletionCommitted)
             {
-                ClearProjection();
+                MarkProjectionStale();
                 OperationState = CollectorOperationState.Failed;
                 StatusTitle = "登録ジャケット削除済み・表示更新失敗";
                 StatusMessage =
@@ -1418,7 +1471,17 @@ public sealed class MainViewModel : INotifyPropertyChanged
             ? new Dictionary<string, ManualReviewDraft>(StringComparer.Ordinal)
             : (await manualReviewDraftStore.LoadAsync(cancellationToken))
                 .ToDictionary(item => item.Key, item => item.Value, StringComparer.Ordinal);
+        var sameInputs = projection is { } previous
+            && previous.Master.SourceHash == loadedProjection.Master.SourceHash
+            && previous.Master.MasterVersion == loadedProjection.Master.MasterVersion
+            && previous.Catalog.CatalogIdentity == loadedProjection.Catalog.CatalogIdentity
+            && previous.Catalog.CreatedAt == loadedProjection.Catalog.CreatedAt;
+        var pending = sameInputs ? ManualReviewRows.Where(row => !row.IsSaved && row.ShouldPersistDraft)
+            .ToDictionary(row => row.ReferenceId, StringComparer.Ordinal) : null;
+        var pendingReviewed = sameInputs ? ReviewedManualReviewRows.Where(row => !row.IsSaved && row.ShouldPersistDraft)
+            .ToDictionary(row => row.ReferenceId, StringComparer.Ordinal) : null;
         projection = loadedProjection;
+        projectionIsStale = false;
         masterSummary = loadedMasterSummary;
         manualReviewDrafts.Clear();
         foreach (var draft in loadedDrafts)
@@ -1427,7 +1490,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
         }
         RebuildFilterOptions();
         ApplyFilters();
-        ApplyManualReviewRows();
+        ApplyManualReviewRows(pending, pendingReviewed);
+        LoadAiSuggestions();
         ApplySongSearch();
         NotifyProjectionProperties();
     }
@@ -1509,17 +1573,16 @@ public sealed class MainViewModel : INotifyPropertyChanged
             var result = await masterUpdateService.UpdateAsync(
                 fixedDatabasePaths.MasterPath,
                 cancellationToken);
-            masterSummary = result.After;
-            NotifyProjectionProperties();
+            addedGpSongs = result.Before is null ? result.After.GrandPrixSongCount : result.After.AddedGpSongCount;
+            OnPropertyChanged(nameof(AddedGpSongsDisplay));
+            OnPropertyChanged(nameof(AddedGpSongCountDisplay));
             try
             {
                 await InitializeDatabasesCoreAsync(cancellationToken);
             }
             catch (OperationCanceledException)
             {
-                ClearProjection();
-                masterSummary = result.After;
-                NotifyProjectionProperties();
+                MarkProjectionStale();
                 OperationState = CollectorOperationState.Failed;
                 projectionReloadFailed = true;
                 StatusTitle = "master更新後の再読込取消";
@@ -1530,9 +1593,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
             }
             catch (Exception exception)
             {
-                ClearProjection();
-                masterSummary = result.After;
-                NotifyProjectionProperties();
+                MarkProjectionStale();
                 OperationState = CollectorOperationState.Failed;
                 projectionReloadFailed = true;
                 StatusTitle = "master更新後の再読込失敗";
@@ -1714,7 +1775,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         string statusTitle,
         string statusMessage)
     {
-        ClearProjection();
+        MarkProjectionStale();
         OperationState = CollectorOperationState.Failed;
         StatusTitle = statusTitle;
         StatusMessage = statusMessage;
@@ -1729,7 +1790,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         WindowCandidate candidate,
         CancellationToken cancellationToken = default)
     {
-        if (!CanStartCollection || Observation is null || projection is null)
+        if ((!CanStartCollection && !collectionStarting) || Observation is null || projection is null)
         {
             throw new InvalidOperationException(
                 "master/catalogを先に読み込み、DDR GPを検出してください。");
@@ -1792,9 +1853,11 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
         var projectionReloadMessage = "未実施";
         var projectionReloaded = false;
+        var saved = summary?.SavedObservationCount > 0 || summary?.CatalogCreatedCount > 0
+            || summary?.AutoConfirmedCount > 0;
         if (stopFailure is OperationCanceledException stopCancellation)
         {
-            ClearProjection();
+            MarkProjectionStale(saved);
             projectionReloadMessage = $"未実施（停止取消: {stopCancellation.Message}）";
         }
         else
@@ -1808,12 +1871,12 @@ public sealed class MainViewModel : INotifyPropertyChanged
             }
             catch (OperationCanceledException exception)
             {
-                ClearProjection();
+                MarkProjectionStale(saved);
                 projectionReloadMessage = $"取消: {exception.Message}";
             }
             catch (Exception exception)
             {
-                ClearProjection();
+                MarkProjectionStale(saved);
                 projectionReloadMessage = $"失敗: {exception.Message}";
             }
         }
@@ -1826,6 +1889,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
                 projectionReloaded);
             lastOperationResult = collectionEndResult;
             OnPropertyChanged(nameof(CollectionEndResultDisplay));
+            OnPropertyChanged(nameof(CaptureNotice));
             OnPropertyChanged(nameof(LastOperationResultDisplay));
             if (stopFailure is not null)
             {
@@ -1873,7 +1937,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
             throw new InvalidOperationException(
                 "master/catalogとprojectionを先に読み込んでください。");
         }
-        if (IsBusy)
+        if (!CanChangeCollectorData)
         {
             throw new InvalidOperationException("別の処理を実行中です。");
         }
@@ -1900,7 +1964,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
             }
             catch (OperationCanceledException exception)
             {
-                ClearProjection();
+                MarkProjectionStale(summary.SavedObservationCount > 0 || summary.CatalogCreatedCount > 0);
                 OperationState = CollectorOperationState.Failed;
                 StatusTitle = "catalog retry・projection再読込取消";
                 StatusMessage =
@@ -1909,7 +1973,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
             }
             catch (Exception exception)
             {
-                ClearProjection();
+                MarkProjectionStale(summary.SavedObservationCount > 0 || summary.CatalogCreatedCount > 0);
                 OperationState = CollectorOperationState.Failed;
                 StatusTitle = "catalog retry・projection再読込失敗";
                 StatusMessage =
@@ -1966,7 +2030,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
         Songs.Clear();
         foreach (var song in projection.Songs.Where(
                      song => (SelectedCoverageStatus == "all" || song.CoverageStatus == SelectedCoverageStatus)
-                         && (SelectedReason == "all" || song.Reason == SelectedReason)))
+                         && (SelectedReason == "all" || song.Reason == SelectedReason)
+                         && (librarySearch.Trim().Length == 0 || SongSearchRank(song, librarySearch.Trim()) is not null)))
         {
             Songs.Add(song);
         }
@@ -2009,7 +2074,9 @@ public sealed class MainViewModel : INotifyPropertyChanged
         NotifyOperationDisplayProperties();
     }
 
-    private void ApplyManualReviewRows()
+    private void ApplyManualReviewRows(
+        IReadOnlyDictionary<string, ManualReviewDraftRow>? pending = null,
+        IReadOnlyDictionary<string, ReviewedManualReviewRow>? pendingReviewed = null)
     {
         UnsubscribeManualReviewRows();
         ManualReviewRows.Clear();
@@ -2030,7 +2097,10 @@ public sealed class MainViewModel : INotifyPropertyChanged
         {
             var observationId = reference.CandidateEvaluation.ObservationId;
             manualReviewDrafts.TryGetValue(observationId, out var draft);
-            var row = new ManualReviewDraftRow(reference, draft, songsById);
+            var cached = pending?.GetValueOrDefault(reference.ReferenceId);
+            var row = cached is not null && SameReviewState(cached.Reference, reference)
+                ? cached : new ManualReviewDraftRow(reference, draft, songsById);
+            row.Reference = reference;
             row.PropertyChanged += ManualReviewRow_PropertyChanged;
             ManualReviewRows.Add(row);
         }
@@ -2042,14 +2112,23 @@ public sealed class MainViewModel : INotifyPropertyChanged
         {
             var observationId = reference.CandidateEvaluation.ObservationId;
             manualReviewDrafts.TryGetValue(observationId, out var draft);
-            var row = new ReviewedManualReviewRow(reference, draft, songsById);
+            var cached = pendingReviewed?.GetValueOrDefault(reference.ReferenceId);
+            var row = cached is not null && SameReviewState(cached.Reference, reference)
+                ? cached : new ReviewedManualReviewRow(reference, draft, songsById);
+            row.Reference = reference;
             ReviewedManualReviewRows.Add(row);
         }
         NotifyManualReviewCounts();
+        RebuildAiLanes();
     }
 
     private static bool IsUnreflectedReviewTarget(ReviewReference reference) =>
         reference.StoredStatus is not ("auto_confirmed" or "manual_confirmed" or "rejected");
+
+    private static bool SameReviewState(ReviewReference before, ReviewReference after) =>
+        before.CandidateEvaluation.ObservationId == after.CandidateEvaluation.ObservationId
+        && before.Revision == after.Revision && before.StoredStatus == after.StoredStatus
+        && before.CurrentSongId == after.CurrentSongId && before.Notes == after.Notes;
 
     private static bool IsReviewedManualReviewTarget(ReviewReference reference) =>
         reference.CurrentStatus is "auto_confirmed" or "manual_confirmed" or "rejected";
@@ -2060,6 +2139,10 @@ public sealed class MainViewModel : INotifyPropertyChanged
             or nameof(ManualReviewDraftRow.Status))
         {
             NotifyManualReviewCounts();
+            if (AiGateRows.Any(row => row.Draft.ShouldPersistDraft))
+            {
+                RebuildAiLanes();
+            }
         }
     }
 
@@ -2075,6 +2158,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         OnPropertyChanged(nameof(ReviewPendingCountDisplay));
         OnPropertyChanged(nameof(ReviewPendingSongCountDisplay));
         OnPropertyChanged(nameof(CollectionSummaryDisplay));
+        OnPropertyChanged(nameof(CanEvaluateAiReview));
     }
 
     private void UnsubscribeManualReviewRows()
@@ -2154,6 +2238,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
         OnPropertyChanged(nameof(MasterHeaderDisplay));
         OnPropertyChanged(nameof(CatalogHeaderDisplay));
         OnPropertyChanged(nameof(MasterSongCountDisplay));
+        OnPropertyChanged(nameof(GrandPrixSongCountDisplay));
+        OnPropertyChanged(nameof(UpdateRailStatus));
         OnPropertyChanged(nameof(MasterChartCountDisplay));
         OnPropertyChanged(nameof(CollectedCountDisplay));
         OnPropertyChanged(nameof(ReviewPendingSongCountDisplay));
@@ -2171,6 +2257,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private void NotifyOfficialSnapshotProperties()
     {
         OnPropertyChanged(nameof(OfficialSnapshotHeaderDisplay));
+        OnPropertyChanged(nameof(UpdateRailStatus));
         OnPropertyChanged(nameof(OfficialSnapshotUpdatedAtDisplay));
         OnPropertyChanged(nameof(OfficialSnapshotSongCountDisplay));
         OnPropertyChanged(nameof(OfficialSnapshotStoredImageCountDisplay));
@@ -2187,6 +2274,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private void ClearProjection()
     {
         projection = null;
+        SetAiSuggestions(null);
         masterSummary = null;
         Songs.Clear();
         ReviewReferences.Clear();
@@ -2237,7 +2325,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
     private int CountCoverage(string status) => projection?.Coverage.StatusCounts.GetValueOrDefault(status) ?? 0;
 
-    private static string FormatLocalTimestamp(string? value, string format)
+    internal static string FormatLocalTimestamp(string? value, string format)
     {
         if (string.IsNullOrWhiteSpace(value)
             || !DateTimeOffset.TryParse(
@@ -2278,10 +2366,26 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
     private void ChildViewModel_PropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if ((ReferenceEquals(sender, Observation) && e.PropertyName == nameof(JacketObservationViewModel.CollectionStateMessage))
+            || (ReferenceEquals(sender, WindowCapture) && e.PropertyName == nameof(WindowCaptureViewModel.CandidateStatus)))
+        {
+            OnPropertyChanged(nameof(CaptureNotice));
+        }
+        if (ReferenceEquals(sender, Observation) && e.PropertyName == nameof(JacketObservationViewModel.CollectionAcceptedCount))
+        {
+            OnPropertyChanged(nameof(CollectionProgressMaximum));
+        }
+        if (ReferenceEquals(sender, Observation)
+            && e.PropertyName is nameof(JacketObservationViewModel.CanAdopt)
+                or nameof(JacketObservationViewModel.CanConfigureAutoSave))
+        {
+            NotifyCollectionControls();
+        }
         var collectionStateChanged =
             (ReferenceEquals(sender, WindowCapture)
                 && (e.PropertyName is nameof(WindowCaptureViewModel.IsDetecting)
-                    or nameof(WindowCaptureViewModel.Lifecycle)))
+                    or nameof(WindowCaptureViewModel.Lifecycle)
+                    or nameof(WindowCaptureViewModel.SelectedCandidate)))
             || (ReferenceEquals(sender, Observation)
                 && e.PropertyName is nameof(JacketObservationViewModel.IsActive));
         if (!collectionStateChanged)
@@ -2310,17 +2414,39 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private void NotifyOperationDisplayProperties()
     {
         OnPropertyChanged(nameof(OperationStateDisplay));
+        OnPropertyChanged(nameof(UpdateRailStatus));
+        OnPropertyChanged(nameof(CaptureStatus));
+        OnPropertyChanged(nameof(CaptureNotice));
+        OnPropertyChanged(nameof(IsLiveCollection));
+        OnPropertyChanged(nameof(CollectionProgressMaximum));
+        OnPropertyChanged(nameof(CollectionProgressHint));
         OnPropertyChanged(nameof(MasterUserStatusDisplay));
         OnPropertyChanged(nameof(CatalogUserStatusDisplay));
         OnPropertyChanged(nameof(CanUpdateMaster));
         OnPropertyChanged(nameof(CanUpdateOfficialSnapshot));
         OnPropertyChanged(nameof(CanStartCollection));
+        OnPropertyChanged(nameof(CanStartSelectedCollection));
+        OnPropertyChanged(nameof(UncollectedSongs));
         OnPropertyChanged(nameof(CanStopCollection));
+        NotifyCollectionControls();
         OnPropertyChanged(nameof(CanUseManualReviewActions));
+        OnPropertyChanged(nameof(CanApplyAiGateRows));
         OnPropertyChanged(nameof(CanDeleteSelectedCollectionReference));
+        OnPropertyChanged(nameof(CanChangeCollectorData));
+        OnPropertyChanged(nameof(CanStartExclusiveOperation));
+        OnPropertyChanged(nameof(CanReloadAfterWrite));
+        OnPropertyChanged(nameof(ProjectionFreshnessDisplay));
+        OnPropertyChanged(nameof(CanEvaluateAiReview));
+        OnPropertyChanged(nameof(CanCancelMaster));
         OnPropertyChanged(nameof(IsOfficialSnapshotUpdating));
         OnPropertyChanged(nameof(CanCancelOfficialSnapshot));
         OnPropertyChanged(nameof(OfficialSnapshotUserStatusDisplay));
+    }
+
+    private void NotifyCollectionControls()
+    {
+        OnPropertyChanged(nameof(CanSaveCapturedObservation));
+        OnPropertyChanged(nameof(CanConfigureCollectionAutoSave));
     }
 
     private bool SetField<T>(ref T field, T value, [CallerMemberName] string? name = null)

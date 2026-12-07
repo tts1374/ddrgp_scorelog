@@ -43,16 +43,16 @@ public sealed class WindowCaptureTests
             windows, factory, new RecordingDispatcher());
         var viewModel = new WindowCaptureViewModel(windows, coordinator);
 
-        var detected = await viewModel.DetectDdrGpAsync();
+        await viewModel.ScanDdrGpAsync(CancellationToken.None);
 
-        Assert.Null(detected);
+        Assert.Null(viewModel.SelectedCandidate);
         Assert.Equal("DDR GP 未検出", viewModel.TargetDisplay);
         Assert.Contains("ウィンドウが見つかりません", viewModel.CandidateStatus);
         Assert.Equal(0, factory.StartCount);
     }
 
     [Fact]
-    public async Task Single_detected_window_is_selected_without_starting_capture()
+    public async Task Single_detected_window_requires_explicit_selection()
     {
         var candidate = Candidate();
         var windows = new FakeWindowEnumerator([candidate]);
@@ -61,11 +61,14 @@ public sealed class WindowCaptureTests
             windows, factory, new RecordingDispatcher());
         var viewModel = new WindowCaptureViewModel(windows, coordinator);
 
-        var detected = await viewModel.DetectDdrGpAsync();
+        await viewModel.ScanDdrGpAsync(CancellationToken.None);
 
-        Assert.Equal(candidate, detected);
+        Assert.Equal(candidate, Assert.Single(viewModel.Candidates));
+        Assert.Null(viewModel.SelectedCandidate);
+        Assert.Equal("DDR GP 未検出", viewModel.TargetDisplay);
+        viewModel.SelectedCandidate = candidate;
         Assert.Contains("ddr-konaste / 1280×720", viewModel.TargetDisplay);
-        Assert.Contains("検出しました", viewModel.CandidateStatus);
+        Assert.Contains("候補 1 件", viewModel.CandidateStatus);
         Assert.Equal(0, factory.StartCount);
     }
 
@@ -82,15 +85,15 @@ public sealed class WindowCaptureTests
             windows, factory, new RecordingDispatcher());
         var viewModel = new WindowCaptureViewModel(windows, coordinator);
 
-        var detected = await viewModel.DetectDdrGpAsync();
+        await viewModel.ScanDdrGpAsync(CancellationToken.None);
 
-        Assert.Null(detected);
+        Assert.Null(viewModel.SelectedCandidate);
         Assert.Contains("ウィンドウが見つかりません", viewModel.CandidateStatus);
         Assert.Equal(0, factory.StartCount);
     }
 
     [Fact]
-    public async Task Multiple_detected_windows_are_rejected_without_starting_capture()
+    public async Task Multiple_detected_windows_are_listed_without_starting_capture()
     {
         var first = Candidate();
         var second = Candidate() with
@@ -103,11 +106,11 @@ public sealed class WindowCaptureTests
             windows, factory, new RecordingDispatcher());
         var viewModel = new WindowCaptureViewModel(windows, coordinator);
 
-        var detected = await viewModel.DetectDdrGpAsync();
+        await viewModel.ScanDdrGpAsync(CancellationToken.None);
 
-        Assert.Null(detected);
+        Assert.Null(viewModel.SelectedCandidate);
         Assert.Equal("DDR GP 未検出", viewModel.TargetDisplay);
-        Assert.Contains("複数", viewModel.CandidateStatus);
+        Assert.Equal([first, second], viewModel.Candidates);
         Assert.Equal(0, factory.StartCount);
     }
 
@@ -122,10 +125,10 @@ public sealed class WindowCaptureTests
             windows, factory, new RecordingDispatcher());
         var viewModel = new WindowCaptureViewModel(windows, coordinator);
 
-        var detected = await viewModel.DetectDdrGpAsync();
+        await viewModel.ScanDdrGpAsync(CancellationToken.None);
 
-        Assert.NotNull(detected);
-        Assert.True(await viewModel.StartAsync(detected!));
+        viewModel.SelectedCandidate = Assert.Single(viewModel.Candidates);
+        Assert.True(await viewModel.StartAsync(viewModel.SelectedCandidate));
         await coordinator.StopAsync();
         Assert.Equal(1, factory.StartCount);
     }
@@ -413,12 +416,13 @@ public sealed class WindowCaptureTests
             windows, new FakeSessionFactory(), new RecordingDispatcher());
         var viewModel = new WindowCaptureViewModel(windows, coordinator);
 
-        var detection = viewModel.DetectDdrGpAsync();
+        var detection = viewModel.ScanDdrGpAsync(CancellationToken.None);
         await windows.Started.Task;
         Assert.True(viewModel.IsDetecting);
 
         windows.Release.TrySetResult();
-        Assert.Null(await detection);
+        await detection;
+        Assert.Empty(viewModel.Candidates);
         Assert.False(viewModel.IsDetecting);
     }
 

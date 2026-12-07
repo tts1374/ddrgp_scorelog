@@ -36,6 +36,8 @@ public sealed class JacketObservationViewModel : INotifyPropertyChanged, IAsyncD
     private readonly Dictionary<string, CatalogIngestDisposition> catalogOutcomeByObservation =
         new(StringComparer.Ordinal);
     private readonly HashSet<string> catalogSavedIdentityKeys = new(StringComparer.Ordinal);
+    public int CollectionAcceptedCount => session.Checkpoint?.Observations.Count ?? 0;
+    public string CollectionProgressDisplay => $"今回の採用 {CollectionAcceptedCount:N0} 件";
     private readonly HashSet<string> autoSaveAttemptedIdentityKeys = new(StringComparer.Ordinal);
     private readonly Dictionary<string, ObservationSavePreflightDisposition> savePreflightByIdentity =
         new(StringComparer.Ordinal);
@@ -924,6 +926,7 @@ public sealed class JacketObservationViewModel : INotifyPropertyChanged, IAsyncD
         };
         StatusMessage = result.Catalog.Message;
         OnPropertyChanged(nameof(LastCatalogReceipt));
+        NotifyCollectionProgress();
         NotifySaveStateChanged();
     }
 
@@ -951,6 +954,7 @@ public sealed class JacketObservationViewModel : INotifyPropertyChanged, IAsyncD
             lastCatalogReceipt = result.Catalog.Message;
         }
         OnPropertyChanged(nameof(LastCatalogReceipt));
+        NotifyCollectionProgress();
     }
 
     private CatalogRetrySummary BuildCatalogRetrySummary(string? rejectionMessage = null) =>
@@ -1031,6 +1035,12 @@ public sealed class JacketObservationViewModel : INotifyPropertyChanged, IAsyncD
         OnPropertyChanged(nameof(CollectionJudgmentDisplay));
     }
 
+    private void NotifyCollectionProgress()
+    {
+        OnPropertyChanged(nameof(CollectionProgressDisplay));
+        OnPropertyChanged(nameof(CollectionAcceptedCount));
+    }
+
     private void ResetSavePreflightState()
     {
         autoSaveCancellation.Cancel();
@@ -1038,6 +1048,7 @@ public sealed class JacketObservationViewModel : INotifyPropertyChanged, IAsyncD
         autoSaveCancellation = new CancellationTokenSource();
         AutoSaveEnabled = false;
         catalogSavedIdentityKeys.Clear();
+        NotifyCollectionProgress();
         autoSaveAttemptedIdentityKeys.Clear();
         savePreflightByIdentity.Clear();
     }

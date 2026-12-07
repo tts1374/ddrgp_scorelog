@@ -3,6 +3,217 @@ namespace JacketCatalogCollector.Tests;
 public sealed class MainViewModelTests
 {
     [Fact]
+    public async Task AiEvaluationLeavesImportedAndInMemoryDraftsAndBlocksConflictingActions()
+    {
+        using var database = new TestDatabase();
+        var projection = AiProjection();
+        var store = new StubManualReviewDraftStore();
+        var import = new StubManualReviewXlsxImportService(new ManualReviewXlsxImportResult
+        {
+            Metadata = [],
+            Drafts =
+            [
+                new ManualReviewDraft
+                {
+                    ObservationId = "observation-confirmed",
+                    Status = "confirmed",
+                    TruthSongId = "song-2",
+                    Notes = "XLSX",
+                },
+            ],
+        });
+        var runner = new AiProcessRunner();
+        var vm = AiViewModel(database, projection, store, new StubReviewWorkflowService(), runner, "mock-key", import);
+        await vm.LoadProjectionAsync();
+        Assert.True(await vm.ImportManualReviewXlsxAsync("fixture.xlsx"));
+        var edited = vm.ManualReviewRows.Single(row => row.ObservationId == "observation-hold");
+        edited.Notes = "unsaved note";
+        var saveCalls = store.SaveCalls;
+
+        var evaluation = vm.EvaluateAiReviewAsync();
+        Assert.True(vm.IsBusy);
+        Assert.False(vm.CanUseManualReviewActions);
+        Assert.False(vm.CanUpdateMaster);
+        Assert.False(vm.CanStartCollection);
+        Assert.False(await vm.ApplyDraftsAsync());
+        Assert.False(await vm.SaveDraftsAsync());
+        runner.Result.SetResult(new ProcessResult(0, AiDocument(projection, AiGateResults()), ""));
+        await evaluation;
+
+        var gate = Assert.Single(vm.AiGateRows);
+        Assert.Equal("observation-unreviewed", gate.Draft.ObservationId);
+        Assert.False(gate.IsSelected);
+        Assert.Null(gate.Draft.TruthSongId);
+        Assert.False(vm.CanApplyAiGateRows);
+        Assert.Contains(edited, vm.AiTriageRows);
+        Assert.Same(edited, vm.ManualReviewRows.Single(row => row.ObservationId == edited.ObservationId));
+        Assert.Equal("unsaved note", edited.Notes);
+        Assert.Equal("song-2", store.Drafts["observation-confirmed"].TruthSongId);
+        Assert.Equal("XLSX", store.Drafts["observation-confirmed"].Notes);
+        Assert.Equal(saveCalls, store.SaveCalls);
+        var request = Assert.Single(runner.Requests);
+        Assert.Contains("tools.jacket_catalog_collector.ai_review_suggestions", request.Arguments);
+        Assert.DoesNotContain(request.Arguments, item => item.Contains("mock-key", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task SelectedAiRowsUseSingleBatchAndKeepOtherDrafts(bool conflict)
+    {
+        using var database = new TestDatabase();
+        var projection = AiProjection();
+        var store = new StubManualReviewDraftStore(
+        [
+            new ManualReviewDraft
+            {
+                ObservationId = "observation-confirmed",
+                Status = "hold",
+                Notes = "saved",
+            },
+        ]);
+        var workflow = new StubReviewWorkflowService(
+            conflict ? new InvalidOperationException("revision conflict for visible-hold") : null);
+        var runner = new AiProcessRunner();
+        File.WriteAllText(Path.Combine(database.Root, "ai-review-suggestions.v1.json"),
+            AiDocument(projection, AiGateResults()));
+        var vm = AiViewModel(database, projection, store, workflow, runner, " ");
+        await vm.LoadProjectionAsync();
+        Assert.False(vm.CanEvaluateAiReview);
+        Assert.Contains("GEMINI_API_KEY", vm.AiKeyNotice);
+        Assert.True(vm.CanUseManualReviewActions);
+        await vm.EvaluateAiReviewAsync();
+        Assert.Empty(runner.Requests);
+
+        var gates = vm.AiGateRows.ToArray();
+        Assert.Equal(2, gates.Length);
+        Assert.All(gates, row => Assert.False(row.IsSelected));
+        Assert.False(await vm.ApplyAiGateRowsAsync(gates, CancellationToken.None));
+        foreach (var gate in gates)
+        {
+            gate.IsSelected = true;
+        }
+        gates[0].Song = projection.Songs.Single(song => song.SongId == "song-2");
+        var unrelated = vm.ManualReviewRows.Single(row => row.ObservationId == "observation-rejected");
+        unrelated.Notes = "pending manual edit";
+        if (conflict)
+        {
+            await Assert.ThrowsAsync<InvalidOperationException>(
+                () => vm.ApplyAiGateRowsAsync(gates, CancellationToken.None));
+            Assert.Contains("ロールバック", vm.StatusTitle);
+            Assert.Equal(3, store.Drafts.Count);
+            Assert.Contains(gates[0].Draft.ObservationId, store.Drafts.Keys);
+            Assert.Contains(gates[1].Draft.ObservationId, store.Drafts.Keys);
+        }
+        else
+        {
+            Assert.True(await vm.ApplyAiGateRowsAsync(gates, CancellationToken.None));
+            Assert.Single(store.Drafts);
+            Assert.Same(unrelated, vm.ManualReviewRows.Single(row => row.ObservationId == unrelated.ObservationId));
+            Assert.Equal("pending manual edit", unrelated.Notes);
+        }
+        Assert.Equal("saved", store.Drafts["observation-confirmed"].Notes);
+        Assert.Equal(1, workflow.BatchCalls);
+        Assert.Equal(2, workflow.Mutations.Count);
+        Assert.All(workflow.Mutations, mutation => Assert.Equal("manual_confirm", mutation.Action));
+        Assert.Equal("song-2", workflow.Mutations[0].SongId);
+    }
+
+    [Fact]
+    public async Task AiFileRejectsMalformedDocumentAndExcludesStaleRevisionAndOutsidePool()
+    {
+        using var database = new TestDatabase();
+        var projection = AiProjection();
+        var file = Path.Combine(database.Root, "ai-review-suggestions.v1.json");
+        var store = new StubManualReviewDraftStore();
+        var vm = AiViewModel(database, projection, store, new StubReviewWorkflowService(), new AiProcessRunner(), null);
+        var rows = AiGateResults();
+        rows[0] = rows[0] with { Revision = 2 };
+        rows[1] = rows[1] with { Choice = [new("song-2", 0.98), new(AiReviewSuggestion.None, 0.02)] };
+        rows[2] = rows[2] with { ReferenceId = "other-reference" };
+        File.WriteAllText(file, AiDocument(projection, rows));
+        await vm.LoadProjectionAsync();
+        Assert.Empty(vm.AiGateRows);
+        Assert.Equal(4, vm.AiTriageRows.Count);
+        Assert.All(vm.AiTriageRows.SelectMany(row => row.AiCandidates),
+            candidate => Assert.Null(candidate.Probability));
+
+        File.WriteAllText(file, "{ malformed json");
+        await vm.LoadProjectionAsync();
+        Assert.Contains("AI 補助 JSON", vm.AiReviewNotice);
+        Assert.True(vm.CanUseManualReviewActions);
+        Assert.Empty(vm.AiGateRows);
+
+        File.WriteAllText(file, AiDocument(projection, AiGateResults()).Replace("master-v1", "other-master"));
+        await vm.LoadProjectionAsync();
+        Assert.Contains("入力世代", vm.AiReviewNotice);
+        Assert.Empty(vm.AiGateRows);
+    }
+
+    private static MainViewModel AiViewModel(
+        TestDatabase database, ReviewProjection projection, StubManualReviewDraftStore store,
+        StubReviewWorkflowService workflow, AiProcessRunner runner, string? key,
+        StubManualReviewXlsxImportService? import = null)
+    {
+        var original = Environment.GetEnvironmentVariable("GEMINI_API_KEY");
+        Environment.SetEnvironmentVariable("GEMINI_API_KEY", key);
+        try
+        {
+            var xlsx = new ProjectionService(runner, new ProjectionJsonLoader(), database.Root);
+            return new MainViewModel(
+                new StubMasterUpdateService(), new StubProjectionService(projection), workflow,
+                databasePaths: database.Paths, manualReviewDraftStore: store,
+                manualReviewXlsxImportService: import is null ? xlsx : import, manualReviewXlsxExportService: xlsx,
+                aiReviewSuggestions: new AiReviewSuggestions(database.Root, database.Root, runner));
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("GEMINI_API_KEY", original);
+        }
+    }
+
+    private static ReviewProjection AiProjection()
+    {
+        var projection = ProjectionWithVisibilityStates();
+        foreach (var reference in projection.ReviewReferences.Where(row => row.StoredStatus is "needs_review" or "unresolved"))
+        {
+            reference.CandidateEvaluation.Candidates.Add(new CandidateEvaluationSong
+            {
+                SongId = "song-1",
+                Title = "Alpha",
+                Artist = "Artist A",
+            });
+        }
+        return projection;
+    }
+
+    private static AiReviewSuggestion[] AiGateResults() =>
+        new[] { "unreviewed", "hold", "confirmed" }.Select(id => new AiReviewSuggestion(
+            $"observation-{id}", $"visible-{id}", 0, "gate_passed", null,
+            [new("song-1", 0.98), new(AiReviewSuggestion.None, 0.02)], 0.96, 0.82)).ToArray();
+
+    private static string AiDocument(ReviewProjection projection, AiReviewSuggestion[] rows) =>
+        System.Text.Json.JsonSerializer.Serialize(new AiReviewDocument(
+            1, "gemini-decision-1", projection.Master.MasterVersion, projection.Master.SourceHash,
+            projection.Catalog.CatalogIdentity, projection.Catalog.CreatedAt, [.. rows]),
+            new System.Text.Json.JsonSerializerOptions
+            {
+                PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.SnakeCaseLower,
+            });
+
+    private sealed class AiProcessRunner : IProcessRunner
+    {
+        public List<ProcessRequest> Requests { get; } = [];
+        public TaskCompletionSource<ProcessResult> Result { get; } = new();
+
+        public Task<ProcessResult> RunAsync(ProcessRequest request, CancellationToken cancellationToken)
+        {
+            Requests.Add(request);
+            return Result.Task;
+        }
+    }
+
+    [Fact]
     public async Task UserFacingProjectionDisplaysTimestampCoverageAndJapaneseLabels()
     {
         const string generatedAt = "2026-07-19T01:00:00+00:00";
@@ -425,7 +636,7 @@ public sealed class MainViewModelTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task ClearsProjectionWhenMasterUpdateReloadFailsOrIsCanceled(bool cancel)
+    public async Task MarksProjectionStaleWhenMasterUpdateReloadFailsOrIsCanceled(bool cancel)
     {
         using var database = new TestDatabase(master: true, catalog: true);
         var projectionService = new SequenceProjectionService(
@@ -447,14 +658,14 @@ public sealed class MainViewModelTests
         Assert.Equal(
             cancel ? "master更新後の再読込取消" : "master更新後の再読込失敗",
             viewModel.StatusTitle);
-        Assert.Equal("未選択", viewModel.MasterVersion);
-        Assert.Null(viewModel.CurrentMasterPath);
-        Assert.Null(viewModel.CurrentCatalogPath);
-        Assert.Empty(viewModel.Songs);
-        Assert.Empty(viewModel.ReviewReferences);
-        Assert.Equal(["all"], viewModel.ReasonOptions);
-        Assert.Equal("all", viewModel.SelectedCoverageStatus);
-        Assert.Equal("all", viewModel.SelectedReason);
+        Assert.Equal("master-v1", viewModel.MasterVersion);
+        Assert.Equal(database.Paths.MasterPath, viewModel.CurrentMasterPath);
+        Assert.Equal(database.Paths.CatalogPath, viewModel.CurrentCatalogPath);
+        Assert.Equal("needs_review", viewModel.SelectedCoverageStatus);
+        Assert.Equal("opaque reason", viewModel.SelectedReason);
+        Assert.False(viewModel.CanUpdateMaster);
+        Assert.True(viewModel.CanReloadAfterWrite);
+        Assert.Contains("保存済み・状態の再取得に失敗", viewModel.ProjectionFreshnessDisplay);
     }
 
     [Theory]
@@ -488,7 +699,7 @@ public sealed class MainViewModelTests
     }
 
     [Fact]
-    public async Task Final_collection_separates_retry_result_and_clears_projection_on_reload_failure()
+    public async Task FinalCollectionSeparatesRetryResultAndKeepsStaleProjectionOnReloadFailure()
     {
         var observationSession = new JacketObservationSession(
             new JacketObservationDetector(),
@@ -525,10 +736,10 @@ public sealed class MainViewModelTests
             StringComparison.Ordinal);
         Assert.DoesNotContain("session=", viewModel.CollectionEndResultDisplay, StringComparison.Ordinal);
         Assert.DoesNotContain("auto-confirm", viewModel.CollectionEndResultDisplay, StringComparison.Ordinal);
-        Assert.Null(viewModel.CurrentMasterPath);
-        Assert.Null(viewModel.CurrentCatalogPath);
-        Assert.Empty(viewModel.Songs);
-        Assert.Empty(viewModel.ReviewReferences);
+        Assert.NotNull(viewModel.CurrentMasterPath);
+        Assert.NotNull(viewModel.CurrentCatalogPath);
+        Assert.True(viewModel.CanReloadAfterWrite);
+        Assert.False(viewModel.CanChangeCollectorData);
     }
 
     [Fact]
@@ -685,16 +896,17 @@ public sealed class MainViewModelTests
         Assert.Equal("review一括反映済み・後処理未完了", viewModel.StatusTitle);
         Assert.Contains("catalog/historyは反映済み", viewModel.StatusMessage,
             StringComparison.Ordinal);
-        Assert.Contains("projection再読込", viewModel.StatusMessage,
-            StringComparison.Ordinal);
-        Assert.DoesNotContain("変更していません", viewModel.StatusMessage,
-            StringComparison.Ordinal);
-        Assert.Contains("observation-confirmed", store.Drafts.Keys);
+        Assert.Contains("状態を再取得してください", viewModel.StatusMessage, StringComparison.Ordinal);
+        Assert.DoesNotContain("observation-confirmed", store.Drafts.Keys);
+        Assert.True(viewModel.CanReloadAfterWrite);
+        Assert.False(await viewModel.ApplyDraftsAsync());
+        Assert.Single(workflow.Mutations);
 
         await viewModel.LoadProjectionAsync();
         Assert.Equal("読込完了", viewModel.StatusTitle);
-        Assert.True(await viewModel.ApplyDraftsAsync(), viewModel.StatusMessage);
-        Assert.DoesNotContain("observation-confirmed", store.Drafts.Keys);
+        Assert.False(viewModel.CanReloadAfterWrite);
+        Assert.True(viewModel.CanChangeCollectorData);
+        Assert.Single(workflow.Mutations);
     }
 
     [Fact]
@@ -1643,6 +1855,7 @@ public sealed class MainViewModelTests
         Exception? batchException = null) : IReviewWorkflowService
     {
         public List<ReviewMutation> Mutations { get; } = [];
+        public int BatchCalls { get; private set; }
 
         public Task<ReviewMutationReceipt> ApplyAsync(
             string masterPath,
@@ -1667,6 +1880,7 @@ public sealed class MainViewModelTests
             IReadOnlyCollection<ReviewMutation> mutations,
             CancellationToken cancellationToken)
         {
+            BatchCalls++;
             Mutations.AddRange(mutations);
             if (batchException is not null)
             {

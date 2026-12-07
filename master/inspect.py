@@ -542,12 +542,22 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     summary = inspect_master_database(args.database)
     if args.previous_master is not None:
-        uri = f"file:{args.previous_master.resolve().as_posix()}?mode=ro"
+        uri = f"{args.previous_master.resolve().as_uri()}?mode=ro"
         with closing(sqlite3.connect(uri, uri=True)) as previous:
-            previous_ids = {r[0] for r in previous.execute("SELECT song_id FROM songs")}
+            previous_rows = dict(
+                previous.execute("SELECT song_id, grand_prix_play_available FROM songs")
+            )
         summary["added_song_ac_history"] = [
-            row for row in summary["ac_history"] or [] if row["song_id"] not in previous_ids
+            row for row in summary["ac_history"] or [] if row["song_id"] not in previous_rows
         ]
+        current_uri = f"{args.database.resolve().as_uri()}?mode=ro"
+        with closing(sqlite3.connect(current_uri, uri=True)) as current:
+            summary["added_gp_song_count"] = sum(
+                not previous_rows.get(song_id, False)
+                for (song_id,) in current.execute(
+                    "SELECT song_id FROM songs WHERE grand_prix_play_available = 1"
+                )
+            )
     if args.summary is not None:
         write_summary(args.summary, summary)
     if args.merge_report is not None:

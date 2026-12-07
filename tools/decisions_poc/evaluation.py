@@ -160,6 +160,7 @@ def predict(
     *,
     request_delay: float = 0.0,
     first_request: bool = True,
+    rank_ties_by_id: bool = False,
 ) -> Prediction:
     row = Prediction(
         observation.session_id, observation.observation_id, observation.expected_song_id, negative
@@ -200,6 +201,8 @@ def predict(
         top2 = max(remaining, key=probabilities.__getitem__)
         if probabilities[winner] < probabilities[top2]:
             raise ValueError("winner does not have highest probability")
+        if rank_ties_by_id:
+            winner, top2 = sorted(criteria, key=lambda key: (-probabilities[key], key))[:2]
         row.choice_confidence = _probability(choice.confidence)
         row.top1_choice, row.top2_choice = winner, top2
         row.top1_probability, row.top2_probability = probabilities[winner], probabilities[top2]

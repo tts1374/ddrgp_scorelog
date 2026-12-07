@@ -15,6 +15,7 @@ public sealed class ManualReviewRoiImageConverter : IValueConverter
         {
             ["title"] = (309, 60, 467, 32),
             ["artist"] = (309, 97, 467, 23),
+            ["jacket"] = (809, 27, 149, 149),
         };
 
     public object? Convert(

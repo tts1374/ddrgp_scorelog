@@ -7,7 +7,7 @@ namespace JacketCatalogCollector.Tests;
 public sealed class ManualReviewRoiImageConverterTests
 {
     [Fact]
-    public void UsesTrimmedTitleAndArtistRois()
+    public void UsesTitleArtistAndJacketRois()
     {
         var path = Path.Combine(
             Path.GetTempPath(), $"ddrgp-review-roi-{Guid.NewGuid():N}.png");
@@ -20,9 +20,12 @@ public sealed class ManualReviewRoiImageConverterTests
                 converter.Convert(path, typeof(BitmapSource), "title", null!));
             var artist = Assert.IsType<CroppedBitmap>(
                 converter.Convert(path, typeof(BitmapSource), "artist", null!));
+            var jacket = Assert.IsType<CroppedBitmap>(
+                converter.Convert(path, typeof(BitmapSource), "jacket", null!));
 
             Assert.Equal(new Int32Rect(309, 60, 467, 32), title.SourceRect);
             Assert.Equal(new Int32Rect(309, 97, 467, 23), artist.SourceRect);
+            Assert.Equal(new Int32Rect(809, 27, 149, 149), jacket.SourceRect);
         }
         finally
         {

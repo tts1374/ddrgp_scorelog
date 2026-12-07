@@ -203,7 +203,9 @@ public sealed class ManualReviewDraftRow : INotifyPropertyChanged
     private bool isSaved;
     private string validationError = "";
     private string songSearch = "";
+    private string aiTriageStatus = "";
     private ProjectionSong? selectedSearchResult;
+    private bool areDetailsExpanded;
 
     public ManualReviewDraftRow(
         ReviewReference reference,
@@ -218,22 +220,32 @@ public sealed class ManualReviewDraftRow : INotifyPropertyChanged
         truthSongId = draft?.TruthSongId;
         notes = draft?.Notes ?? "";
         isSaved = draft is not null;
-        SourceImagePath = reference.SourceImagePath;
+        areDetailsExpanded = status == "hold" || !string.IsNullOrWhiteSpace(notes);
         ApplySongSearch();
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
-    public ReviewReference Reference { get; }
+    public ReviewReference Reference { get; internal set; }
     public string ObservationId { get; }
     public string ObservationIdShort => ObservationId.Length <= 12
         ? ObservationId
         : $"{ObservationId[..12]}…";
     public string ReferenceId => Reference.ReferenceId;
     public string StoredStatus => Reference.StoredStatus;
-    public string? SourceImagePath { get; }
+    public string? SourceImagePath => Reference.SourceImagePath;
     public string? TitleRoiImagePath => SourceImagePath;
     public string? ArtistRoiImagePath => SourceImagePath;
+    public IReadOnlyList<AiReviewCandidate> AiCandidates { get; private set; } = [];
+    public string AiTriageStatus => ShouldPersistDraft ? "手動下書きあり" : aiTriageStatus;
+
+    internal void SetAiReviewDetails(IReadOnlyList<AiReviewCandidate> candidates, string state)
+    {
+        AiCandidates = candidates;
+        aiTriageStatus = state;
+        OnPropertyChanged(nameof(AiCandidates));
+        OnPropertyChanged(nameof(AiTriageStatus));
+    }
     public bool IsSaved => isSaved;
     public bool ShouldPersistDraft => isSaved
         || Status != "unreviewed"
@@ -256,8 +268,17 @@ public sealed class ManualReviewDraftRow : INotifyPropertyChanged
             if (SetField(ref songSearch, value ?? ""))
             {
                 ApplySongSearch();
+                OnPropertyChanged(nameof(HasSongSearch));
             }
         }
+    }
+
+    public bool HasSongSearch => !string.IsNullOrWhiteSpace(songSearch);
+
+    public bool AreDetailsExpanded
+    {
+        get => areDetailsExpanded;
+        set => SetField(ref areDetailsExpanded, value);
     }
 
     public ProjectionSong? SelectedSearchResult
@@ -284,6 +305,10 @@ public sealed class ManualReviewDraftRow : INotifyPropertyChanged
         {
             if (SetField(ref status, value))
             {
+                if (value == "hold")
+                {
+                    AreDetailsExpanded = true;
+                }
                 if (value == "rejected" && !string.IsNullOrWhiteSpace(truthSongId))
                 {
                     truthSongId = null;
@@ -327,6 +352,10 @@ public sealed class ManualReviewDraftRow : INotifyPropertyChanged
         {
             if (SetField(ref notes, value ?? ""))
             {
+                if (!string.IsNullOrWhiteSpace(notes))
+                {
+                    AreDetailsExpanded = true;
+                }
                 MarkDirty();
             }
         }
@@ -402,6 +431,7 @@ public sealed class ManualReviewDraftRow : INotifyPropertyChanged
         OnPropertyChanged(nameof(IsSaved));
         ValidationError = "";
         OnPropertyChanged(nameof(DraftStateDisplay));
+        OnPropertyChanged(nameof(AiTriageStatus));
     }
 
     public void MarkDraftRemoved()
@@ -410,6 +440,7 @@ public sealed class ManualReviewDraftRow : INotifyPropertyChanged
         OnPropertyChanged(nameof(IsSaved));
         ValidationError = "";
         OnPropertyChanged(nameof(DraftStateDisplay));
+        OnPropertyChanged(nameof(AiTriageStatus));
     }
 
     public void SetValidationError(string message) => ValidationError = message;
@@ -470,6 +501,7 @@ public sealed class ManualReviewDraftRow : INotifyPropertyChanged
         OnPropertyChanged(nameof(IsSaved));
         ValidationError = "";
         OnPropertyChanged(nameof(DraftStateDisplay));
+        OnPropertyChanged(nameof(AiTriageStatus));
     }
 
     private bool SetField<T>(
@@ -518,13 +550,12 @@ public sealed class ReviewedManualReviewRow : INotifyPropertyChanged
                 : null);
         notes = draft?.Notes ?? reference.Notes;
         isSaved = draft is not null;
-        SourceImagePath = reference.SourceImagePath;
         ApplySongSearch();
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
-    public ReviewReference Reference { get; }
+    public ReviewReference Reference { get; internal set; }
     public string ObservationId { get; }
     public string ObservationIdShort => ObservationId.Length <= 12
         ? ObservationId
@@ -540,7 +571,7 @@ public sealed class ReviewedManualReviewRow : INotifyPropertyChanged
     };
     public string? CurrentSongId => Reference.CurrentSongId;
     public string CurrentSongDisplay => FormatSong(CurrentSongId);
-    public string? SourceImagePath { get; }
+    public string? SourceImagePath => Reference.SourceImagePath;
     public string? TitleRoiImagePath => SourceImagePath;
     public string? ArtistRoiImagePath => SourceImagePath;
     public string RegisteredRoute => Reference.RegisteredRoute;
