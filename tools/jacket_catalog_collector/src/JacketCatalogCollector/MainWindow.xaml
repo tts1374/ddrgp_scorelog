@@ -78,8 +78,21 @@
                                 BorderThickness="0,0,0,1" Padding="22,8">
                             <DockPanel LastChildFill="True">
                                 <Button DockPanel.Dock="Right" Content="状態を再取得" Click="ReloadProjection_Click" MinHeight="24"
-                                        Margin="8,0,0,0" Padding="7,2"
-                                        Visibility="{Binding CanReloadAfterWrite, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                                        Margin="8,0,0,0" Padding="7,2" IsEnabled="{Binding CanStartExclusiveOperation}">
+                                    <Button.Style>
+                                        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding CanReloadAfterWrite}" Value="True">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding SelectedItem.Tag, RelativeSource={RelativeSource TemplatedParent}}" Value="ReleaseVerification">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                </Button>
                                 <Border DockPanel.Dock="Right" Style="{StaticResource Chip}" ToolTip="{Binding StatusMessage}" Margin="8,0,0,0">
                                     <TextBlock Text="{Binding StatusTitle, Mode=OneWay}" TextTrimming="CharacterEllipsis"
                                                TextWrapping="NoWrap" MaxWidth="120" AutomationProperties.HelpText="{Binding StatusMessage}" />
@@ -1063,7 +1076,60 @@
                 </StackPanel>
             </ScrollViewer>
         </TabItem>
-        <TabItem AutomationProperties.Name="Step 5  リリース検証">
+        <TabItem x:Name="ReleaseVerificationTab" Tag="ReleaseVerification" AutomationProperties.Name="Step 5  リリース検証">
+            <TabItem.Resources>
+                <Style x:Key="ReleaseStatusChip" TargetType="Border" BasedOn="{StaticResource Chip}">
+                    <Style.Triggers>
+                        <Trigger Property="Tag" Value="{x:Static local:ReleaseVerificationState.Passed}">
+                            <Setter Property="Background" Value="#15382F" />
+                            <Setter Property="BorderBrush" Value="#366858" />
+                            <Setter Property="TextElement.Foreground" Value="{StaticResource StudioSuccess}" />
+                        </Trigger>
+                        <Trigger Property="Tag" Value="{x:Static local:ReleaseVerificationState.Failed}">
+                            <Setter Property="Background" Value="#442B38" />
+                            <Setter Property="BorderBrush" Value="#7D4958" />
+                            <Setter Property="TextElement.Foreground" Value="{StaticResource StudioError}" />
+                        </Trigger>
+                        <Trigger Property="Tag" Value="{x:Static local:ReleaseVerificationState.Running}">
+                            <Setter Property="TextElement.Foreground" Value="{StaticResource StudioAccent}" />
+                        </Trigger>
+                    </Style.Triggers>
+                </Style>
+                <Style x:Key="ReleaseNotice" TargetType="Border" BasedOn="{StaticResource Notice}">
+                    <Style.Triggers>
+                        <Trigger Property="Tag" Value="warn">
+                            <Setter Property="Background" Value="#392F26" />
+                            <Setter Property="BorderBrush" Value="#A78252" />
+                            <Setter Property="TextElement.Foreground" Value="{StaticResource StudioWarning}" />
+                        </Trigger>
+                        <Trigger Property="Tag" Value="good">
+                            <Setter Property="Background" Value="#18372F" />
+                            <Setter Property="BorderBrush" Value="#427F68" />
+                            <Setter Property="TextElement.Foreground" Value="{StaticResource StudioSuccess}" />
+                        </Trigger>
+                        <Trigger Property="Tag" Value="bad">
+                            <Setter Property="Background" Value="#412A36" />
+                            <Setter Property="BorderBrush" Value="#A25C6C" />
+                            <Setter Property="TextElement.Foreground" Value="{StaticResource StudioError}" />
+                        </Trigger>
+                    </Style.Triggers>
+                </Style>
+                <Style x:Key="ReleaseMetricValue" TargetType="TextBlock" BasedOn="{StaticResource Metric}">
+                    <Setter Property="TextWrapping" Value="Wrap" />
+                    <Setter Property="Margin" Value="0,6,0,0" />
+                    <Style.Triggers>
+                        <Trigger Property="Tag" Value="good">
+                            <Setter Property="Foreground" Value="{StaticResource StudioSuccess}" />
+                        </Trigger>
+                        <Trigger Property="Tag" Value="warn">
+                            <Setter Property="Foreground" Value="{StaticResource StudioWarning}" />
+                        </Trigger>
+                        <Trigger Property="Tag" Value="bad">
+                            <Setter Property="Foreground" Value="{StaticResource StudioError}" />
+                        </Trigger>
+                    </Style.Triggers>
+                </Style>
+            </TabItem.Resources>
             <TabItem.Header>
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -1079,21 +1145,126 @@
                         <TextBlock Text="候補・整合確認" Style="{StaticResource Muted}" FontSize="10" />
                     </StackPanel>
 
-                    <Border Grid.Column="2" Style="{StaticResource Chip}">
-                        <TextBlock Text="子5" TextWrapping="NoWrap" />
+                    <Border Grid.Column="2" Style="{StaticResource ReleaseStatusChip}" Tag="{Binding ReleaseState}"
+                            Padding="3,2" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding ReleaseRailStatus}" TextWrapping="NoWrap" />
                     </Border>
                 </Grid>
             </TabItem.Header>
             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                <StackPanel Margin="22,16,22,20">
-                    <StackPanel Margin="0,0,0,13">
+                <StackPanel Margin="26,22,26,20">
+                    <StackPanel Margin="0,0,0,20">
                         <TextBlock Text="STEP 05" Style="{StaticResource Kicker}" />
                         <TextBlock Text="リリース検証" Style="{StaticResource ScreenTitle}" />
-                        <TextBlock Text="収集状況の確認からリリース候補の整合検証へ進む工程です。" Style="{StaticResource Muted}" />
+                        <TextBlock Text="現在の曲情報とカタログから別ファイルの候補を生成し、整合を確認します。" Style="{StaticResource Muted}" />
                     </StackPanel>
 
-                    <Border Style="{StaticResource Notice}">
-                        <TextBlock Text="子 5 で実装予定です。" />
+                    <Border Style="{StaticResource ReleaseNotice}" Tag="{Binding ReleaseBannerTone}"
+                            MinHeight="44" Margin="0,0,0,12">
+                        <TextBlock Text="{Binding ReleaseBanner}" TextWrapping="Wrap" VerticalAlignment="Center"
+                                   AutomationProperties.LiveSetting="Polite" />
+                    </Border>
+
+                    <ItemsControl ItemsSource="{Binding ReleaseMetrics}" Margin="-5,0,-5,12">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><UniformGrid Columns="4" /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type local:ReleaseMetric}">
+                                <Border Style="{StaticResource Card}" Margin="5,0" Padding="16,19" MinHeight="120">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Title}" Style="{StaticResource Muted}" />
+                                        <TextBlock Text="{Binding Value}" Tag="{Binding Tone}" Style="{StaticResource ReleaseMetricValue}" />
+                                        <TextBlock Text="{Binding Note}" Margin="0,4,0,0">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock" BasedOn="{StaticResource Muted}">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding Note}" Value="">
+                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                        <TextBlock Margin="0,4,0,0" TextWrapping="Wrap" FontSize="12">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding Link}" Value="">
+                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                            <Hyperlink Click="ReleasePrerequisite_Click" Foreground="{StaticResource StudioAccent}">
+                                                <Run Text="{Binding Link, Mode=OneWay}" />
+                                            </Hyperlink>
+                                        </TextBlock>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <Border Style="{StaticResource Card}" Padding="16">
+                        <StackPanel>
+                            <DockPanel Margin="0,0,0,30">
+                                <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}"
+                                        Content="候補を生成して検証" Click="VerifyRelease_Click"
+                                        IsEnabled="{Binding CanVerifyRelease}" MinHeight="40" Margin="12,0,0,0"
+                                        VerticalAlignment="Top" />
+                                <StackPanel>
+                                    <TextBlock Text="候補生成と整合検証" Style="{StaticResource PanelTitle}" />
+                                    <TextBlock Text="完了後に、検証済み候補のパスを表示します。"
+                                               Style="{StaticResource Muted}" Margin="0,5,0,0" />
+                                </StackPanel>
+                            </DockPanel>
+                            <Grid Margin="0,0,0,15">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <TextBlock Text="元カタログ" Style="{StaticResource Muted}" Margin="0,0,12,10" />
+                                <TextBlock Grid.Column="1" Text="{Binding ReleaseSourcePath}" FontFamily="Consolas" TextWrapping="Wrap" />
+                                <TextBlock Grid.Row="1" Text="{Binding ReleaseCandidateLabel}" Style="{StaticResource Muted}" Margin="0,0,12,0" />
+                                <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding ReleaseCandidatePath}" FontFamily="Consolas" TextWrapping="Wrap" />
+                                <TextBlock Grid.Row="2" Text="M4 master DB 版" Style="{StaticResource Muted}" Margin="0,6,12,0"
+                                           Visibility="{Binding HasReleaseMasterVersion, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                                <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding ReleaseMasterVersion}" FontFamily="Consolas"
+                                           Margin="0,6,0,0" TextWrapping="Wrap"
+                                           Visibility="{Binding HasReleaseMasterVersion, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                            </Grid>
+                            <TextBlock Text="検証結果ログ" FontWeight="SemiBold" Margin="0,0,0,11" />
+                            <ItemsControl ItemsSource="{Binding ReleaseStages}" AutomationProperties.Name="検証結果ログ">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type local:ReleaseStageResult}">
+                                        <Border Style="{StaticResource Card}" Background="{StaticResource StudioBackground}"
+                                                CornerRadius="6" Margin="0,0,0,5" Padding="10,7" MinHeight="43">
+                                            <DockPanel>
+                                                <Border DockPanel.Dock="Right" Style="{StaticResource ReleaseStatusChip}"
+                                                        Tag="{Binding State}" Margin="12,0,0,0" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding Status}" TextWrapping="NoWrap" />
+                                                </Border>
+                                                <StackPanel VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding Command}" FontFamily="Consolas" />
+                                                    <TextBlock Text="{Binding DisplayDetail}" Style="{StaticResource Muted}" Margin="0,3,0,0"
+                                                               Visibility="{Binding HasDetail, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                                                </StackPanel>
+                                            </DockPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <Border Style="{StaticResource ReleaseNotice}" Tag="{Binding ReleaseBannerTone}"
+                                    Margin="0,7,0,0" Visibility="{Binding HasReleaseNotice, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                <TextBlock Text="{Binding ReleaseNotice}" TextWrapping="Wrap" />
+                            </Border>
+                        </StackPanel>
                     </Border>
                 </StackPanel>
             </ScrollViewer>

@@ -12,6 +12,7 @@ public sealed partial class MainViewModel
     private Dictionary<string, AiReviewSuggestion> suggestions = new(StringComparer.Ordinal);
     private bool projectionIsStale;
     private bool projectionWriteConfirmed;
+    private string? projectionStaleReason;
     private bool collectionStarting;
     private bool collectionStopping;
 
@@ -45,8 +46,8 @@ public sealed partial class MainViewModel
     public IEnumerable<ProjectionSong> UncollectedSongs => projection?.Songs
         .Where(song => song.CoverageStatus == "uncollected") ?? [];
     public string ProjectionFreshnessDisplay => !projectionIsStale ? ""
-        : projectionWriteConfirmed ? "保存済み・状態の再取得に失敗。表示は更新前の状態です。"
-        : "状態の再取得に失敗。表示は更新前の状態です。";
+        : projectionStaleReason ?? (projectionWriteConfirmed ? "保存済み・状態の再取得に失敗。表示は更新前の状態です。"
+            : "状態の再取得に失敗。表示は更新前の状態です。");
 
     internal void BeginDiagnostics(string title)
     {
@@ -66,10 +67,11 @@ public sealed partial class MainViewModel
         IsBusy = false;
     }
 
-    private void MarkProjectionStale(bool writeConfirmed = true)
+    private void MarkProjectionStale(bool writeConfirmed = true, string? reason = null)
     {
         projectionIsStale = true;
         projectionWriteConfirmed = writeConfirmed;
+        projectionStaleReason = reason;
         NotifyOperationDisplayProperties();
     }
 

@@ -192,6 +192,7 @@ public sealed partial class MainViewModel
             return;
         IsBusy = true;
         OperationState = CollectorOperationState.RegisteringResultText;
+        InvalidateReleaseVerification();
         StatusTitle = "M7 result-text feature を登録中";
         string? receiptDisplay = null;
         try

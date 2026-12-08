@@ -3,7 +3,9 @@ using System.Runtime.ExceptionServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
+using System.Windows.Documents;
 using System.Windows.Markup;
+using System.Windows.Media;
 using System.Xml.Linq;
 
 namespace JacketCatalogCollector.Tests;
@@ -577,12 +579,66 @@ public sealed class MainWindowXamlTests
             updateButtons[0].Ancestors().First(element => element.Name.LocalName == "Border"),
             updateButtons[1].Ancestors().First(element => element.Name.LocalName == "Border"));
         Assert.Contains(windowTabs[0].Descendants(), element => element.Attribute("Click")?.Value == "OpenCollection_Click");
-        Assert.DoesNotContain(windowTabs[4].Descendants(), element => element.Name.LocalName == "Button");
+        var verify = Assert.Single(windowTabs[4].Descendants(), element => element.Name.LocalName == "Button");
+        Assert.Equal("VerifyRelease_Click", verify.Attribute("Click")?.Value);
+        Assert.Equal("{StaticResource PrimaryButton}", verify.Attribute("Style")?.Value);
+        Assert.Equal("{Binding CanVerifyRelease}", verify.Attribute("IsEnabled")?.Value);
         var step4 = windowTabs[3].Descendants().ToArray();
         Assert.Contains(step4, element => element.Attribute("Text")?.Value == "{Binding NearRailDisplay}");
         Assert.Contains(step4, element => element.Attribute("Text")?.Value == "VS");
         Assert.Contains(step4, element => element.Attribute("Source")?.Value == "{Binding ResultPreview.Title}");
         Assert.Contains(step4, element => element.Attribute("Source")?.Value == "{Binding ResultPreview.Artist}");
+    }
+
+    [Fact]
+    public void ReleasePrerequisiteLinksOpenTheirWorkflowTabs()
+    {
+        Exception? failure = null;
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                var window = new MainWindow();
+                var tabs = (TabControl)window.FindName("WorkflowTabs");
+                for (var destination = 1; destination <= 3; destination++)
+                {
+                    tabs.SelectedIndex = 4;
+                    tabs.Measure(new Size(1024, 860));
+                    tabs.Arrange(new Rect(0, 0, 1024, 860));
+                    tabs.UpdateLayout();
+                    var link = Assert.Single(TextBlocks(tabs).SelectMany(block => block.Inlines.OfType<Hyperlink>()),
+                        item => item.DataContext is ReleaseMetric metric && metric.TabIndex == destination);
+                    link.RaiseEvent(new RoutedEventArgs(Hyperlink.ClickEvent, link));
+                    Assert.Equal(destination, tabs.SelectedIndex);
+                }
+            }
+            catch (Exception exception)
+            {
+                failure = exception;
+            }
+        });
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        Assert.True(thread.Join(TimeSpan.FromSeconds(10)), "Release navigation test did not finish.");
+        if (failure is not null)
+        {
+            ExceptionDispatchInfo.Capture(failure).Throw();
+        }
+    }
+
+    private static IEnumerable<TextBlock> TextBlocks(DependencyObject node)
+    {
+        if (node is TextBlock block)
+        {
+            yield return block;
+        }
+        for (var index = 0; index < VisualTreeHelper.GetChildrenCount(node); index++)
+        {
+            foreach (var child in TextBlocks(VisualTreeHelper.GetChild(node, index)))
+            {
+                yield return child;
+            }
+        }
     }
 
     [Fact]

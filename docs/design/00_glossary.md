@@ -65,6 +65,7 @@ DDR GP scorelog の設計、PoC、テストで使う主要用語を定義する�
 | `app-owned formal evidence bridge` | confirmed RESULT observationに明示された要件別source/confidenceを検査し、既存M8 formal save inputへ接続する境界 | `RESULT同定根拠`、`RESULT数値認識根拠`、`RESULT状態認識根拠`、`capture event根拠`、`unresolved`理由 | `identity_signal_*`、`recognized_digits`、candidate、expected、preview、known-resultの正式値昇格 |
 | `M7 result-text feature` | resultのtitle/artist ROIからOCRなしの画像featureを作る補助工程 | `jacket-catalog.sqlite` の `result_text_features`、`m7_result_text_feature_master.*` 診断出力 | OCR文字列、曲ID確定、正式保存値 |
 | `Step 4 近似 M7 収集` | M5c developer-only collectorで近似ジャケットのペアを確認し、明示選択した曲へM7 result-text featureを登録する工程 | Projection v7の `result_text_features`・`near_jacket_inventory`、同カタログの `result_text_features` | 曲IDの自動確定、個人スコア保存 |
+| `Step 5 リリース検証` | M5c developer-only collectorで収集の3前提を確認し、別ファイルの候補カタログを生成してM4 master DBとの整合を検証する工程 | Projection v7の `release_readiness`、`validate-bind-inputs`・`bind-master`・`release-pair` の当該セッションの結果 | 公開、配布、使用中のカタログの切替 |
 | `M8 formal personal score DB` | version 3正式DB、duplicate、transaction、明示単発保存を扱う工程 | `ddrgp-scores.sqlite`、formal save input | 候補材料の自動昇格、M8 preview DBの受入れ |
 | `M9 application/runtime` | app package-owned runtimeでviewer、Windows capture、capture-save、監視UI、task trayを接続する工程 | WPF app、app-owned runtime、capture-save workflow | 新しい数字認識方式やDB schema |
 | `screenshot import` | 利用者が選んだ1280x720 PNGを通常のRESULT検出から既存formal save pipelineへ1枚ずつ接続するM9入口 | 元PNG path・最終更新UTC、PNG SHA-256由来duplicate key、`source_kind=manual` | known RESULT扱い、画像のapp data copy、手動補正 |

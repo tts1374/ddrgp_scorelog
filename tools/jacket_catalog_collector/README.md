@@ -232,6 +232,12 @@ uv run --extra vision --extra decisions dotnet run --project tools/jacket_catalo
 
 入力はメモリに保持し、Python へ PNG バイト列を渡します。登録は M5b jacket reference catalog の既存 writer で両 field を一括反映します。新規・重複件数の受領後に Projection v7 を再読込し、Step 4 と Library の欠落曲数を更新します。Library は `すべての M7 状態`、`complete`、`M7 欠落あり` で絞り込めます。棚卸しが利用不能な場合は両画面で理由を確認できます。
 
+### Step 5 リリース検証
+
+`未収集`・`未レビュー`・`近似 M7 欠落` がすべて 0 のとき、`候補を生成して検証` を実行できます。残件がある場合は各カードから Step 2・3・4 に移動できます。入力を外部で変更した場合は、共通ヘッダーの `状態を再取得` を押してください。
+
+`validate-bind-inputs`、`bind-master`、`release-pair` の結果を順に表示します。候補は `databases/jacket-catalog-release.next.sqlite` に生成します。同名ファイルがあるときは、`next-2.sqlite` から順に空いている名前を使います。3 段階と入力の再確認が成功すると、検証済み候補のパスと M4 master DB 版が表示されます。候補生成後に後続の検証が失敗した場合は、候補を未検証として保持します。入力更新後やアプリ再起動後は再検証が必要です。
+
 ### Library の登録ジャケット詳細と削除
 
 Library で曲を選ぶと、その曲へ現在割り当てられている登録referenceの画像、状態、登録経路、登録日時を確認できます。登録内容画像のサムネイルをクリックすると、元画像を拡大表示して確認できます。対象曲と登録を確認して `登録ジャケットを削除` を確定すると、revision、保存状態、song IDをpreconditionとしてcurrent catalogのreference・候補・review historyを1 transactionで削除します。競合や古い表示からの削除は拒否します。

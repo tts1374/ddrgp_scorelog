@@ -144,6 +144,34 @@ public sealed class ResultTextTests
             Assert.Empty(model.VisibleNearPairs);
     }
 
+    [Fact]
+    public async Task M7RegistrationInvalidatesPassedReleaseEvenWhenCoverageCountsStayTheSame()
+    {
+        var paths = CollectorDatabasePaths.FromRepositoryRoot(Path.Combine(
+            CollectorDatabasePaths.Resolve().RepositoryRoot, "tmp", $"issue-323-m7-{Guid.NewGuid():N}"));
+        var json = ProjectionJson(complete: true);
+        json["master"]!["path"] = paths.MasterPath;
+        json["catalog"]!["path"] = paths.CatalogPath;
+        var projection = new ProjectionSource { Next = new ProjectionJsonLoader().Load(json.ToJsonString()) };
+        var result = new ResultService { Pending = Task.FromResult(new ResultTextReceipt(0, 2)) };
+        var runner = new StubProcessRunner((request, _) =>
+            Task.FromResult(ReleaseVerificationTests.Receipt(request, paths)));
+        var model = new MainViewModel(new MasterService(), projection,
+            databasePaths: paths, resultTextService: result,
+            releaseVerificationService: new ReleaseVerificationService(runner, paths));
+        await model.LoadProjectionAsync();
+        await model.VerifyReleaseAsync();
+        Assert.Equal(ReleaseVerificationState.Passed, model.ReleaseState);
+        model.SelectResultSong(Assert.Single(model.VisibleNearPairs).Right);
+        model.SetResultMode(png: true);
+        await model.AcquireResultAsync(_ => Task.FromResult<byte[]>([9, 8, 7]), false, CancellationToken.None);
+
+        await model.RegisterResultAsync();
+
+        Assert.Equal("song-2", result.WrittenSong);
+        Assert.Equal(ReleaseVerificationState.NotRun, model.ReleaseState);
+    }
+
     private static async Task<(MainViewModel, ProjectionSource, ResultService)> CreateModelAsync()
     {
         var projections = new ProjectionSource
