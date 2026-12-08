@@ -5,6 +5,7 @@ using Microsoft.Win32;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using System.Windows.Documents;
 
 namespace JacketCatalogCollector;
 
@@ -79,7 +80,8 @@ public partial class MainWindow : Window
                 repositoryRoot,
                 databasePaths.DdrWorldSnapshotRootPath),
             aiReviewSuggestions: new AiReviewSuggestions(evidenceRoot, repositoryRoot, runner),
-            resultTextService: new PythonResultTextService(runner, databasePaths));
+            resultTextService: new PythonResultTextService(runner, databasePaths),
+            releaseVerificationService: new ReleaseVerificationService(runner, databasePaths));
         resultWindowCapture = new ResultTextWindowCapture(
             resultWindowEnumerator, new WindowsGraphicsCaptureSessionFactory(), dispatcher);
         resultWindowTimer = new System.Windows.Threading.DispatcherTimer
@@ -758,16 +760,34 @@ public partial class MainWindow : Window
 
     private async void ReloadProjection_Click(object sender, RoutedEventArgs e)
     {
-        if (!viewModel.CanReloadAfterWrite || operationCancellation is not null)
+        if (!viewModel.CanReloadAfterWrite && WorkflowTabs.SelectedItem != ReleaseVerificationTab)
         {
             return;
         }
         await RunOperationAsync(viewModel.LoadProjectionAsync, allowStale: true);
     }
 
+    private async void VerifyRelease_Click(object sender, RoutedEventArgs e)
+    {
+        if (viewModel.CanVerifyRelease)
+        {
+            await RunOperationAsync(viewModel.VerifyReleaseAsync);
+        }
+    }
+
+    private void ReleasePrerequisite_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Hyperlink { DataContext: ReleaseMetric { TabIndex: >= 1 and <= 3 } metric })
+        {
+            WorkflowTabs.SelectedIndex = metric.TabIndex;
+        }
+    }
+
     private async Task RunOperationAsync(Func<CancellationToken, Task> operation, bool allowStale = false)
     {
-        if (allowStale ? !viewModel.CanReloadAfterWrite : !CanStartOperation())
+        if (allowStale
+            ? !viewModel.CanStartExclusiveOperation || operationCancellation is not null
+            : !CanStartOperation())
         {
             return;
         }

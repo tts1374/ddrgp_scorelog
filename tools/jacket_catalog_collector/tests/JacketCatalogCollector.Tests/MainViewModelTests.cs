@@ -2,6 +2,56 @@ namespace JacketCatalogCollector.Tests;
 
 public sealed class MainViewModelTests
 {
+    [Theory]
+    [InlineData("master")]
+    [InlineData("official")]
+    [InlineData("collection")]
+    [InlineData("review")]
+    [InlineData("deletion")]
+    public async Task InputOperationsInvalidateReleaseEvenWhenTheReloadedProjectionMatches(string operation)
+    {
+        using var database = new TestDatabase(master: true, catalog: true);
+        var projection = ReleaseVerificationTests.Projection(database.Paths);
+        var official = new OfficialJacketSnapshotMetadata(
+            "snapshot", "2026-07-18T03:04:05+00:00", 1, 1, database.Paths.DdrWorldSnapshotRootPath);
+        var runner = new StubProcessRunner((request, _) =>
+            Task.FromResult(ReleaseVerificationTests.Receipt(request, database.Paths)));
+        var capture = new WindowCaptureViewModel(new EmptyWindowEnumerator(), new WindowCaptureCoordinator(
+            new EmptyWindowEnumerator(), new UnsupportedCaptureFactory(), new ImmediateCaptureDispatcher()));
+        await using var observation = new JacketObservationViewModel(capture, new JacketObservationSession(
+            new JacketObservationDetector(), new NoopCheckpointStore(), new NoopArtifactPublisher(),
+            new NoopCatalogAdapter()), new ImmediateCaptureDispatcher());
+        var model = new MainViewModel(new StubMasterUpdateService(), new StubProjectionService(projection),
+            new StubReviewWorkflowService(), observation: observation, databasePaths: database.Paths,
+            officialJacketSnapshotService: new StubOfficialJacketSnapshotService(official),
+            referenceDeletionService: new StubReferenceDeletionService(),
+            releaseVerificationService: new ReleaseVerificationService(runner, database.Paths));
+        await model.LoadProjectionAsync();
+        await model.VerifyReleaseAsync();
+        Assert.Equal(ReleaseVerificationState.Passed, model.ReleaseState);
+
+        switch (operation)
+        {
+            case "master": await model.UpdateMasterAsync(); break;
+            case "official": await model.UpdateOfficialSnapshotAsync(); break;
+            case "collection": await model.FinalizeObservationSessionAsync(); break;
+            case "review":
+                model.SelectedReference = Assert.Single(projection.ReviewReferences);
+                await model.ApplyReviewAsync("reject");
+                break;
+            case "deletion":
+                model.SelectedCollectionSong = Assert.Single(projection.Songs);
+                model.SelectedCollectionReference = Assert.Single(model.CollectionReferenceDetails);
+                await model.DeleteSelectedCollectionReferenceAsync();
+                break;
+        }
+
+        Assert.Equal(ReleaseVerificationState.NotRun, model.ReleaseState);
+        Assert.Equal("待機", model.ReleaseRailStatus);
+        Assert.Contains("再検証", model.ReleaseNotice);
+        Assert.All(model.ReleaseStages, stage => Assert.Equal(ReleaseVerificationState.NotRun, stage.State));
+    }
+
     [Fact]
     public async Task AiEvaluationLeavesImportedAndInMemoryDraftsAndBlocksConflictingActions()
     {

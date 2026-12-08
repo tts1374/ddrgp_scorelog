@@ -144,7 +144,8 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
         IManualReviewXlsxExportService? manualReviewXlsxExportService = null,
         IReferenceDeletionService? referenceDeletionService = null,
         AiReviewSuggestions? aiReviewSuggestions = null,
-        IResultTextService? resultTextService = null)
+        IResultTextService? resultTextService = null,
+        ReleaseVerificationService? releaseVerificationService = null)
     {
         this.masterUpdateService = masterUpdateService;
         this.projectionService = projectionService;
@@ -156,6 +157,9 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
         this.aiReviewSuggestions = aiReviewSuggestions;
         this.resultTextService = resultTextService;
         fixedDatabasePaths = databasePaths ?? CollectorDatabasePaths.Resolve();
+        this.releaseVerificationService = releaseVerificationService
+            ?? new ReleaseVerificationService(new ProcessRunner(), fixedDatabasePaths);
+        ReleaseStages = new(releaseStages);
         this.officialJacketSnapshotService = officialJacketSnapshotService
             ?? new PythonOfficialJacketSnapshotService(
                 new ProcessRunner(),
@@ -750,6 +754,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
             ReviewReason,
             ReviewNote);
         IsBusy = true;
+        InvalidateReleaseVerification();
         StatusTitle = "review更新中";
         StatusMessage = $"{action} をrevision precondition付きで実行しています。";
         var committed = false;
@@ -1156,6 +1161,10 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
         }
 
         IsBusy = true;
+        if (mutations.Count > 0)
+        {
+            InvalidateReleaseVerification();
+        }
         StatusTitle = "review一括反映中";
         StatusMessage = mutations.Count == 0
             ? "下書きを保存し、catalog変更が必要な行を確認しています。"
@@ -1380,6 +1389,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
         var selectedSongId = selectedCollectionSong?.SongId;
         var deletionCommitted = false;
         IsBusy = true;
+        InvalidateReleaseVerification();
         OperationState = CollectorOperationState.ReloadingProjection;
         StatusTitle = "登録ジャケット削除中";
         StatusMessage = "登録状態を確認してcatalogからジャケット情報を削除しています。";
@@ -1490,8 +1500,19 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
             .ToDictionary(row => row.ReferenceId, StringComparer.Ordinal) : null;
         var pendingReviewed = sameInputs ? ReviewedManualReviewRows.Where(row => !row.IsSaved && row.ShouldPersistDraft)
             .ToDictionary(row => row.ReferenceId, StringComparer.Ordinal) : null;
+        var releaseInputsChanged = projection is { } previousReleaseInputs
+            && !SameReleaseInputs(previousReleaseInputs, loadedProjection);
+        var releaseAwaitingReload = projectionIsStale && ReleaseState == ReleaseVerificationState.NotRun;
         projection = loadedProjection;
         projectionIsStale = false;
+        if (releaseInputsChanged && ReleaseState != ReleaseVerificationState.NotRun)
+        {
+            InvalidateReleaseVerification("入力または前提条件が変わりました。候補を生成して再検証してください。");
+        }
+        else if (releaseAwaitingReload && HasReleaseNotice)
+        {
+            releaseNotice = "状態を再取得しました。候補を生成して再検証してください。";
+        }
         masterSummary = loadedMasterSummary;
         manualReviewDrafts.Clear();
         foreach (var draft in loadedDrafts)
@@ -1574,6 +1595,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
         }
 
         IsBusy = true;
+        InvalidateReleaseVerification();
         OperationState = CollectorOperationState.UpdatingMaster;
         StatusTitle = "master更新中";
         StatusMessage = "staging生成とinspectionを実行しています。";
@@ -1666,6 +1688,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
         }
 
         IsBusy = true;
+        InvalidateReleaseVerification();
         OperationState = CollectorOperationState.UpdatingOfficialSnapshot;
         officialSnapshotOutcome = OfficialSnapshotOperationOutcome.NotRun;
         officialSnapshotProgress = null;
@@ -1805,6 +1828,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
             throw new InvalidOperationException(
                 "master/catalogを先に読み込み、DDR GPを検出してください。");
         }
+        InvalidateReleaseVerification();
         return Observation.StartSessionAsync(
             projection.Master,
             projection.Catalog,
@@ -1818,11 +1842,12 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
         WindowCandidate candidate,
         CancellationToken cancellationToken = default)
     {
-        if (Observation is null || projection is null)
+        if ((!CanStartCollection && !collectionStarting) || Observation is null || projection is null)
         {
             throw new InvalidOperationException(
                 "master/catalogを先に読み込み、DDR GPを検出してください。");
         }
+        InvalidateReleaseVerification();
         return Observation.ResumeSessionAsync(
             projection.Master,
             projection.Catalog,
@@ -1847,6 +1872,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
             throw new InvalidOperationException("別の処理を実行中です。");
         }
         IsBusy = true;
+        InvalidateReleaseVerification();
         OperationState = CollectorOperationState.FinalizingCollection;
         StatusTitle = "収集終了・catalog retry中";
         StatusMessage = "開始済みframe/保存処理をdrainしてpending observationをretryしています。";
@@ -1952,6 +1978,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
             throw new InvalidOperationException("別の処理を実行中です。");
         }
         IsBusy = true;
+        InvalidateReleaseVerification();
         OperationState = CollectorOperationState.RetryingCatalog;
         StatusTitle = "catalog retry中";
         StatusMessage = "指定sessionのcheckpoint/artifactを検証してcatalogへretryしています。";
@@ -2242,6 +2269,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
 
     private void NotifyProjectionProperties()
     {
+        NotifyReleaseVerification();
         RefreshNearJackets();
         OnPropertyChanged(nameof(MasterVersion));
         OnPropertyChanged(nameof(CurrentMasterPath));
@@ -2292,6 +2320,10 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
 
     private void ClearProjection()
     {
+        if (ReleaseState != ReleaseVerificationState.NotRun)
+        {
+            InvalidateReleaseVerification("入力を確認できませんでした。状態を再取得してから検証してください。");
+        }
         projection = null;
         SetAiSuggestions(null);
         masterSummary = null;
@@ -2432,6 +2464,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
 
     private void NotifyOperationDisplayProperties()
     {
+        NotifyReleaseGate();
         OnPropertyChanged(nameof(OperationStateDisplay));
         OnPropertyChanged(nameof(UpdateRailStatus));
         OnPropertyChanged(nameof(CaptureStatus));
