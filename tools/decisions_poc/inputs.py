@@ -16,6 +16,7 @@ from PIL import Image
 from tools.vision_poc import jacket_reference_catalog, master_match, title_artist_evaluation
 
 MANIFEST_VERSIONS = {"m5c-observation-manifest-v1", "m5c-observation-manifest-v2"}
+MAX_ZIP_MEMBER_BYTES = 32 * 1024 * 1024
 
 
 @dataclass(frozen=True)
@@ -117,9 +118,17 @@ def _manifest_paths(
         names = Counter(archive.namelist())
 
         def read_member(path: PurePosixPath) -> bytes:
-            if names[path.as_posix()] != 1:
+            member_name = path.as_posix()
+            if names[member_name] != 1:
                 raise ValueError("collector ZIP member is missing or duplicated")
-            return archive.read(path.as_posix())
+            info = archive.getinfo(member_name)
+            if info.file_size > MAX_ZIP_MEMBER_BYTES:
+                raise ValueError("collector ZIP member exceeds maximum uncompressed size")
+            with archive.open(info) as stream:
+                payload = stream.read(MAX_ZIP_MEMBER_BYTES + 1)
+            if len(payload) > MAX_ZIP_MEMBER_BYTES:
+                raise ValueError("collector ZIP member exceeds maximum uncompressed size")
+            return payload
 
         for prefix in ((), (session.stem,)):
             for name in sorted(names):

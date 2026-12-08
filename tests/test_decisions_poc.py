@@ -427,3 +427,17 @@ def test_database_connections_reject_writes_and_output_path_is_confined(
         assert "--output" in capsys.readouterr().err
     client.assert_not_called()
     assert _snapshot(collector) == before
+
+
+def test_zip_member_exceeding_uncompressed_limit_is_rejected(collector, monkeypatch):
+    _, catalog, directory = collector
+    archive = directory.with_suffix(".zip")
+    with ZipFile(archive, "w") as writer:
+        for path in directory.rglob("*"):
+            if path.is_file():
+                writer.write(path, path.relative_to(directory).as_posix())
+    truth = inputs.load_truth(catalog)
+    monkeypatch.setattr(inputs, "MAX_ZIP_MEMBER_BYTES", 16)
+    observations, skipped = inputs.load_observations([archive], truth, set(truth.values()), 10)
+    assert observations == []
+    assert skipped["invalid_artifact"] >= 1
