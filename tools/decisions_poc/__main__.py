@@ -8,6 +8,7 @@ import os
 import random
 import sqlite3
 import sys
+from collections import Counter
 from contextlib import closing
 from dataclasses import asdict, fields
 from pathlib import Path
@@ -215,8 +216,12 @@ def main(argv: list[str] | None = None) -> int:
     except ValueError as exc:
         print(str(exc), file=sys.stderr)
         return 1
-    except (OSError, BadZipFile, sqlite3.Error, RuntimeError):
-        print("Could not open a database, collector session or output path.", file=sys.stderr)
+    except (OSError, BadZipFile, sqlite3.Error, RuntimeError) as exc:
+        detail = f"{type(exc).__name__}: {exc}" if str(exc) else type(exc).__name__
+        print(
+            f"Could not open a database, collector session or output path ({detail}).",
+            file=sys.stderr,
+        )
         return 1
 
     rng = random.Random(args.seed)
@@ -249,7 +254,7 @@ def main(argv: list[str] | None = None) -> int:
             requested_limit=args.limit,
             requested_negative_count=args.negative_count,
             skipped_artifacts=dict(skipped),
-            api_errors={row.api_error: 1 for row in predictions if row.api_error},
+            api_errors=dict(Counter(row.api_error for row in predictions if row.api_error)),
         )
         _write_reports(output, predictions, summary)
     except OSError:
