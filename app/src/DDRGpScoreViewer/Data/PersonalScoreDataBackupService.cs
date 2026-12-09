@@ -34,6 +34,7 @@ public sealed class PersonalScoreDataBackupService : IPersonalScoreDataBackupSer
         AllowTrailingCommas = false,
         DefaultIgnoreCondition = JsonIgnoreCondition.Never,
         Encoder = System.Text.Encodings.Web.JavaScriptEncoder.Default,
+        NewLine = "\n",
         NumberHandling = JsonNumberHandling.Strict,
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         ReadCommentHandling = JsonCommentHandling.Disallow,
@@ -56,22 +57,7 @@ public sealed class PersonalScoreDataBackupService : IPersonalScoreDataBackupSer
                 plays = ReadPlays(connection);
             }
 
-            var document = new PersonalScoreBackupDocument(
-                BackupFormat,
-                BackupFormatVersion,
-                DateTimeOffset.UtcNow.ToString("O"),
-                plays);
-            var json = JsonSerializer.Serialize(document, JsonOptions) + "\n";
-            var pendingPath = paths.BackupPath + $".{Guid.NewGuid():N}.pending";
-            try
-            {
-                File.WriteAllText(pendingPath, json, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
-                File.Move(pendingPath, paths.BackupPath, overwrite: true);
-            }
-            finally
-            {
-                TryDelete(pendingPath);
-            }
+            WriteBackup(paths.BackupPath, plays);
 
             return new(
                 true,
@@ -105,6 +91,9 @@ public sealed class PersonalScoreDataBackupService : IPersonalScoreDataBackupSer
             EnableForeignKeys(connection);
             ScoreViewerRepository.ValidateScoreDatabaseForWrite(connection);
             using var transaction = connection.BeginTransaction();
+            WriteBackup(
+                GetPreRestoreBackupPath(paths.ScoreDatabasePath),
+                ReadPlays(connection, transaction));
             Execute(
                 transaction,
                 "UPDATE analysis_logs SET play_id = NULL WHERE play_id IN (SELECT play_id FROM plays); " +
@@ -136,6 +125,34 @@ public sealed class PersonalScoreDataBackupService : IPersonalScoreDataBackupSer
                     "バックアップを復元できませんでした。現在のデータは変更していません。{0}",
                     ToUserMessage(exception)),
                 0);
+        }
+    }
+
+    public static string GetPreRestoreBackupPath(string scoreDatabasePath) =>
+        Path.GetFullPath(scoreDatabasePath) + ".pre-restore.json";
+
+    private static void WriteBackup(string backupPath, IReadOnlyList<PersonalScoreBackupPlay> plays)
+    {
+        var document = new PersonalScoreBackupDocument(
+            BackupFormat,
+            BackupFormatVersion,
+            DateTimeOffset.UtcNow.ToString("O"),
+            plays);
+        var json = JsonSerializer.Serialize(document, JsonOptions) + "\n";
+        var pendingPath = backupPath + $".{Guid.NewGuid():N}.pending";
+        try
+        {
+            using (var stream = new FileStream(pendingPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                stream.Write(new UTF8Encoding(encoderShouldEmitUTF8Identifier: false).GetBytes(json));
+                stream.Flush(flushToDisk: true);
+            }
+
+            File.Move(pendingPath, backupPath, overwrite: true);
+        }
+        finally
+        {
+            TryDelete(pendingPath);
         }
     }
 
@@ -178,9 +195,12 @@ public sealed class PersonalScoreDataBackupService : IPersonalScoreDataBackupSer
         return new(fullScorePath, fullBackupPath);
     }
 
-    private static IReadOnlyList<PersonalScoreBackupPlay> ReadPlays(SqliteConnection connection)
+    private static IReadOnlyList<PersonalScoreBackupPlay> ReadPlays(
+        SqliteConnection connection,
+        SqliteTransaction? transaction = null)
     {
         using var command = connection.CreateCommand();
+        command.Transaction = transaction;
         command.CommandText =
             """
             SELECT play_id, played_at, created_at, master_version, song_id, chart_id,

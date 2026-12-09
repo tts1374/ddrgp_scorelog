@@ -50,6 +50,10 @@ public sealed class PersonalScoreDataBackupTests
         Assert.Equal(28.6, play.GetProperty("calories").GetDouble());
 
         var backupText = File.ReadAllText(backupPath);
+        Assert.False(File.ReadAllBytes(backupPath).AsSpan().StartsWith(new byte[] { 0xEF, 0xBB, 0xBF }));
+        Assert.DoesNotContain("\r", backupText, StringComparison.Ordinal);
+        Assert.EndsWith("\n", backupText, StringComparison.Ordinal);
+        Assert.Empty(Directory.GetFiles(fixture.DirectoryPath, "*.pending"));
         Assert.DoesNotContain("source_captures", backupText, StringComparison.Ordinal);
         Assert.DoesNotContain("sourceCaptureId", backupText, StringComparison.Ordinal);
         Assert.DoesNotContain("captureHash", backupText, StringComparison.Ordinal);
@@ -104,6 +108,177 @@ public sealed class PersonalScoreDataBackupTests
         Assert.Equal(expectedSavedAt, play.SavedAt);
         Assert.Equal(21, play.Ok);
         Assert.Equal(28.6, play.Calories);
+    }
+
+    [Fact]
+    public void Restore_saves_all_previous_play_fields_and_can_undo_from_the_auto_backup_itself()
+    {
+        using var fixture = new DatabaseFixture();
+        fixture.AddPlay("first-play", "2026-08-01T10:00:00+09:00", 900_000, 1_000,
+            flareRank: "VI", ok: 0, calories: 28.6);
+        var service = new PersonalScoreDataBackupService();
+        var backupPath = Path.Combine(fixture.DirectoryPath, "selected.json");
+        Assert.True(service.CreateBackup(fixture.ScorePath, backupPath).Succeeded);
+        var selectedPlays = JsonNode.Parse(File.ReadAllText(backupPath))!["plays"];
+        fixture.AddPlay("second-play", "2026-08-02T10:00:00Z", 990_000, 1_300);
+        var expectedPath = Path.Combine(fixture.DirectoryPath, "before.json");
+        Assert.True(service.CreateBackup(fixture.ScorePath, expectedPath).Succeeded);
+        var expectedPlays = JsonNode.Parse(File.ReadAllText(expectedPath))!["plays"];
+        var autoPath = PersonalScoreDataBackupService.GetPreRestoreBackupPath(fixture.ScorePath);
+        Assert.Equal(fixture.ScorePath + ".pre-restore.json", autoPath);
+
+        var restore = service.RestoreBackup(fixture.ScorePath, backupPath);
+
+        Assert.True(restore.Succeeded, restore.Message);
+        var autoDocument = JsonNode.Parse(File.ReadAllText(autoPath))!;
+        Assert.Equal(2, autoDocument["formatVersion"]!.GetValue<int>());
+        Assert.True(JsonNode.DeepEquals(expectedPlays, autoDocument["plays"]));
+        var undo = service.RestoreBackup(fixture.ScorePath, autoPath);
+
+        Assert.True(undo.Succeeded, undo.Message);
+        Assert.Equal(2, undo.PlayCount);
+        Assert.True(service.CreateBackup(fixture.ScorePath, expectedPath).Succeeded);
+        Assert.True(JsonNode.DeepEquals(expectedPlays, JsonNode.Parse(File.ReadAllText(expectedPath))!["plays"]));
+        Assert.True(JsonNode.DeepEquals(selectedPlays, JsonNode.Parse(File.ReadAllText(autoPath))!["plays"]));
+        Assert.Empty(Directory.GetFiles(fixture.DirectoryPath, "*.pending"));
+    }
+
+    [Fact]
+    public void Repeated_restore_replaces_the_single_auto_backup_with_the_latest_previous_plays()
+    {
+        using var fixture = new DatabaseFixture();
+        fixture.AddPlay("selected-play", "2026-08-01T10:00:00Z", 900_000, 1_000);
+        var service = new PersonalScoreDataBackupService();
+        var backupPath = Path.Combine(fixture.DirectoryPath, "selected.json");
+        Assert.True(service.CreateBackup(fixture.ScorePath, backupPath).Succeeded);
+        fixture.AddPlay("old-play", "2026-08-02T10:00:00Z", 950_000, 1_100);
+        Assert.True(service.RestoreBackup(fixture.ScorePath, backupPath).Succeeded);
+        fixture.AddPlay("latest-play", "2026-08-03T10:00:00Z", 990_000, 1_300);
+        var expectedPath = Path.Combine(fixture.DirectoryPath, "before-second.json");
+        Assert.True(service.CreateBackup(fixture.ScorePath, expectedPath).Succeeded);
+        var expectedPlays = JsonNode.Parse(File.ReadAllText(expectedPath))!["plays"];
+        var filesBefore = Directory.GetFiles(fixture.DirectoryPath).Order().ToArray();
+
+        var result = service.RestoreBackup(fixture.ScorePath, backupPath);
+
+        Assert.True(result.Succeeded, result.Message);
+        var autoPath = PersonalScoreDataBackupService.GetPreRestoreBackupPath(fixture.ScorePath);
+        Assert.True(JsonNode.DeepEquals(expectedPlays, JsonNode.Parse(File.ReadAllText(autoPath))!["plays"]));
+        Assert.Equal(filesBefore, Directory.GetFiles(fixture.DirectoryPath).Order().ToArray());
+        Assert.Single(Directory.GetFiles(fixture.DirectoryPath, "*.pre-restore.json"));
+        Assert.Empty(Directory.GetFiles(fixture.DirectoryPath, "*.pending"));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Auto_backup_write_failure_preserves_the_database_and_cleans_pending_files(bool lockExistingBackup)
+    {
+        using var fixture = new DatabaseFixture();
+        fixture.AddPlay("selected-play", "2026-08-01T10:00:00Z", 900_000, 1_000);
+        var service = new PersonalScoreDataBackupService();
+        var backupPath = Path.Combine(fixture.DirectoryPath, "selected.json");
+        Assert.True(service.CreateBackup(fixture.ScorePath, backupPath).Succeeded);
+        fixture.AddPlay("current-play", "2026-08-02T10:00:00Z", 990_000, 1_300);
+        AddAnalysisLog(fixture, "current-play");
+        var autoPath = PersonalScoreDataBackupService.GetPreRestoreBackupPath(fixture.ScorePath);
+        if (lockExistingBackup)
+        {
+            Assert.True(service.CreateBackup(fixture.ScorePath, autoPath).Succeeded);
+        }
+        else
+        {
+            Directory.CreateDirectory(autoPath);
+        }
+        var previousBackup = lockExistingBackup ? File.ReadAllBytes(autoPath) : null;
+        using var lockedFile = lockExistingBackup
+            ? new FileStream(autoPath, FileMode.Open, FileAccess.Read, FileShare.Read)
+            : null;
+        var before = SHA256.HashData(File.ReadAllBytes(fixture.ScorePath));
+
+        var result = service.RestoreBackup(fixture.ScorePath, backupPath);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal(0, result.PlayCount);
+        Assert.StartsWith("バックアップを復元できませんでした。現在のデータは変更していません。", result.Message);
+        Assert.Equal(before, SHA256.HashData(File.ReadAllBytes(fixture.ScorePath)));
+        using var connection = OpenReadOnly(fixture.ScorePath);
+        Assert.Equal(2L, CountRows(connection, "plays"));
+        Assert.Equal(2L, CountRows(connection, "source_captures"));
+        Assert.Equal(1L, CountRows(connection, "analysis_logs"));
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT play_id FROM analysis_logs WHERE analysis_id = 'analysis-current';";
+        Assert.Equal("current-play", command.ExecuteScalar());
+        if (lockExistingBackup)
+        {
+            Assert.Equal(previousBackup, File.ReadAllBytes(autoPath));
+        }
+        Assert.Empty(Directory.GetFiles(fixture.DirectoryPath, "*.pending"));
+    }
+
+    [Fact]
+    public void Invalid_target_database_is_rejected_before_auto_backup_is_replaced()
+    {
+        using var fixture = new DatabaseFixture();
+        fixture.AddPlay("current-play", "2026-08-01T10:00:00Z", 900_000, 1_000);
+        var service = new PersonalScoreDataBackupService();
+        var backupPath = Path.Combine(fixture.DirectoryPath, "selected.json");
+        var autoPath = PersonalScoreDataBackupService.GetPreRestoreBackupPath(fixture.ScorePath);
+        Assert.True(service.CreateBackup(fixture.ScorePath, backupPath).Succeeded);
+        Assert.True(service.CreateBackup(fixture.ScorePath, autoPath).Succeeded);
+        var previousBackup = File.ReadAllBytes(autoPath);
+        File.WriteAllText(fixture.ScorePath, "not a SQLite database", new System.Text.UTF8Encoding(false));
+        var before = File.ReadAllBytes(fixture.ScorePath);
+
+        var result = service.RestoreBackup(fixture.ScorePath, backupPath);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal(before, File.ReadAllBytes(fixture.ScorePath));
+        Assert.Equal(previousBackup, File.ReadAllBytes(autoPath));
+        Assert.Empty(Directory.GetFiles(fixture.DirectoryPath, "*.pending"));
+    }
+
+    [Fact]
+    public void Database_path_cannot_be_used_as_the_restore_input_or_backup_destination()
+    {
+        using var fixture = new DatabaseFixture();
+        fixture.AddPlay("current-play", "2026-08-01T10:00:00Z", 900_000, 1_000);
+        var before = File.ReadAllBytes(fixture.ScorePath);
+        var service = new PersonalScoreDataBackupService();
+
+        Assert.False(service.CreateBackup(fixture.ScorePath, fixture.ScorePath).Succeeded);
+        Assert.False(service.RestoreBackup(fixture.ScorePath, fixture.ScorePath).Succeeded);
+
+        Assert.Equal(before, File.ReadAllBytes(fixture.ScorePath));
+        Assert.False(File.Exists(PersonalScoreDataBackupService.GetPreRestoreBackupPath(fixture.ScorePath)));
+        Assert.Empty(Directory.GetFiles(fixture.DirectoryPath, "*.pending"));
+    }
+
+    [Fact]
+    public void Restore_insert_failure_rolls_back_plays_and_analysis_references_after_auto_backup()
+    {
+        using var fixture = new DatabaseFixture();
+        fixture.AddPlay("current-play", "2026-08-01T10:00:00Z", 900_000, 1_000);
+        AddAnalysisLog(fixture, "current-play");
+        var backupPath = Path.Combine(fixture.DirectoryPath, "selected.json");
+        var service = new PersonalScoreDataBackupService();
+        Assert.True(service.CreateBackup(fixture.ScorePath, backupPath).Succeeded);
+        fixture.ExecuteScoreSql(
+            "CREATE TRIGGER reject_restore BEFORE INSERT ON plays BEGIN SELECT RAISE(ABORT, 'fixture'); END;");
+        var before = SHA256.HashData(File.ReadAllBytes(fixture.ScorePath));
+
+        var result = service.RestoreBackup(fixture.ScorePath, backupPath);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal(before, SHA256.HashData(File.ReadAllBytes(fixture.ScorePath)));
+        using var connection = OpenReadOnly(fixture.ScorePath);
+        Assert.Equal(1L, CountRows(connection, "plays"));
+        Assert.Equal(1L, CountRows(connection, "source_captures"));
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT play_id FROM analysis_logs WHERE analysis_id = 'analysis-current';";
+        Assert.Equal("current-play", command.ExecuteScalar());
+        Assert.True(File.Exists(PersonalScoreDataBackupService.GetPreRestoreBackupPath(fixture.ScorePath)));
+        Assert.Empty(Directory.GetFiles(fixture.DirectoryPath, "*.pending"));
     }
 
     [Theory]
@@ -415,8 +590,10 @@ public sealed class PersonalScoreDataBackupTests
         Assert.Equal(1L, CountRows(connection, "analysis_logs"));
     }
 
-    [Fact]
-    public void Invalid_or_unsupported_restore_leaves_current_data_unchanged()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Invalid_or_unsupported_restore_leaves_current_data_and_auto_backup_unchanged(bool existingAutoBackup)
     {
         using var fixture = new DatabaseFixture();
         fixture.AddPlay(
@@ -425,6 +602,12 @@ public sealed class PersonalScoreDataBackupTests
             920_000,
             1_050);
         var service = new PersonalScoreDataBackupService();
+        var autoPath = PersonalScoreDataBackupService.GetPreRestoreBackupPath(fixture.ScorePath);
+        if (existingAutoBackup)
+        {
+            Assert.True(service.CreateBackup(fixture.ScorePath, autoPath).Succeeded);
+        }
+        var previousBackup = existingAutoBackup ? File.ReadAllBytes(autoPath) : null;
         var before = SHA256.HashData(File.ReadAllBytes(fixture.ScorePath));
         var invalidPath = Path.Combine(fixture.DirectoryPath, "invalid.json");
         File.WriteAllText(invalidPath, "{\"format\":", new System.Text.UTF8Encoding(false));
@@ -433,6 +616,7 @@ public sealed class PersonalScoreDataBackupTests
 
         Assert.False(invalid.Succeeded);
         Assert.Equal(before, SHA256.HashData(File.ReadAllBytes(fixture.ScorePath)));
+        Assert.Equal(previousBackup, File.Exists(autoPath) ? File.ReadAllBytes(autoPath) : null);
 
         var unsupportedPath = Path.Combine(fixture.DirectoryPath, "unsupported.json");
         File.WriteAllText(
@@ -444,6 +628,8 @@ public sealed class PersonalScoreDataBackupTests
 
         Assert.False(unsupported.Succeeded);
         Assert.Equal(before, SHA256.HashData(File.ReadAllBytes(fixture.ScorePath)));
+        Assert.Equal(previousBackup, File.Exists(autoPath) ? File.ReadAllBytes(autoPath) : null);
+        Assert.Empty(Directory.GetFiles(fixture.DirectoryPath, "*.pending"));
         var data = new ScoreViewerRepository().Load(
             fixture.ScorePath,
             fixture.MasterPath,
