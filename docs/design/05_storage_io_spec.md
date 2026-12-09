@@ -60,7 +60,11 @@ v1/v2の復元日時は、[正式保存日時の契約](#formal-timestamps)に�
 
 復元は選択ファイルをDBへ接続する前に形式、version、必須値、重複ID、正式schemaの制約に照らして検証する。未対応・破損・不正値はscore DBを変更せず拒否する。確認後の有効復元だけ、固定score pathの正式schemaを検証したSQLite transaction内で既存`plays`を置き換える。置換前の`analysis_logs`は旧playへの参照だけを切り離し、未解決を含むログと既存`source_captures`は保持する。バックアップに含めなかった取得元・解析情報は復元せず、既存schemaの外部キーを満たすための最小内部参照だけを復元したプレーごとにアプリが再構成する。insert件数をtransaction内で確認してからcommitし、失敗時はrollbackする。完了後は既存read-only repositoryで再読込し、履歴・自己ベストへ反映する。設定、master/catalog、既存のformal save workflow、Debug/Release境界は変更しない。
 
-バックアップ作成・復元はデータ管理画面からのみ明示実行し、任意DB pathの読み込み、DB path変更、CSV/export、外部入力、repair、migration、自動実行を追加しない。保存・監視・更新・終了処理中は操作を開始しない。作成先は既存のユーザー選択directoryに限り、途中ファイルを残さず公開する。
+バックアップ書込は同じdirectory内の一意な`.pending`ファイルへUTF-8 BOMなしで出力し、`Flush(flushToDisk: true)`を完了してからアトミック置換する。正常終了・例外時とも途中ファイルを後始末する。
+
+有効な復元入力と対象DBの検証後、既存`plays`を変更する前に、DBと同じdirectoryの`<DBファイル名>.pre-restore.json`へ復元直前の個人スコアデータを同じv2形式・書込経路で自動退避する。固定pathを上書きして最新1世代だけ保持し、退避に失敗した場合は`plays`と`analysis_logs`を変更せず復元を中止する。誤復元の直後は、このJSONをデータ管理画面の復元ファイルとして選択すれば直前の個人プレー値へ戻せる。このJSON自身を復元する場合も、入力を先に読み込んでから直前状態で自動退避を更新する。
+
+バックアップ作成・復元はデータ管理画面からのみ明示実行し、任意DB pathの読み込み、DB path変更、CSV/export、外部入力、repair、migration、自動実行を追加しない。保存・監視・更新・終了処理中は操作を開始しない。明示バックアップの作成先は既存のユーザー選択directoryに限り、途中ファイルを残さず公開する。
 
 <a id="formal-timestamps"></a>
 
