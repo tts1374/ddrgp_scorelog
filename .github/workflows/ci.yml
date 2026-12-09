@@ -68,13 +68,13 @@ jobs:
         run: uv lock --check
 
       - name: Sync locked dependencies
-        run: uv sync --frozen --extra dev --extra vision
+        run: uv sync --frozen --extra dev --extra vision --extra decisions
 
       - name: Ruff
-        run: uv run ruff check tools/vision_poc pyproject.toml tests
+        run: uv run ruff check master tools pyproject.toml tests
 
       - name: Compile Python modules
-        run: uv run python -m compileall master tools/vision_poc
+        run: uv run python -m compileall -q master tools
 
       - name: Test
         run: uv run pytest tests
