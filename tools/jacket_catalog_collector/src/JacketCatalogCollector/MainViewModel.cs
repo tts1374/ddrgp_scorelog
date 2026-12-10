@@ -1588,6 +1588,9 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
     }
 
     public async Task UpdateMasterAsync(CancellationToken cancellationToken = default)
+        => await UpdateMasterCoreAsync(cancellationToken);
+
+    private async Task UpdateMasterCoreAsync(CancellationToken cancellationToken, RegistryDecision[]? decisions = null)
     {
         if (!CanUpdateMaster)
         {
@@ -1602,10 +1605,20 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
         var projectionReloadFailed = false;
         try
         {
-            var result = await masterUpdateService.UpdateAsync(
-                fixedDatabasePaths.MasterPath,
-                cancellationToken);
-            addedGpSongs = result.Before is null ? result.After.GrandPrixSongCount : result.After.AddedGpSongCount;
+            var result = decisions is null
+                ? await masterUpdateService.UpdateAsync(fixedDatabasePaths.MasterPath, cancellationToken)
+                : await masterUpdateService.RegisterAndUpdateAsync(fixedDatabasePaths.MasterPath, decisions, cancellationToken);
+            if (decisions is not null) registeredSongCount += decisions.Length;
+            SetUnregisteredSongs(result.UnregisteredReport);
+            if (result.UnregisteredReport is not null)
+            {
+                OperationState = projection is null ? CollectorOperationState.NoMaster : CollectorOperationState.Ready;
+                StatusTitle = "未登録曲の確認待ち";
+                StatusMessage = "登録方法を全曲確認してから続行してください。";
+                return;
+            }
+            var after = result.After ?? throw new InvalidOperationException("Master update returned no inspection result.");
+            addedGpSongs = result.Before is null ? after.GrandPrixSongCount : after.AddedGpSongCount;
             OnPropertyChanged(nameof(AddedGpSongsDisplay));
             OnPropertyChanged(nameof(AddedGpSongCountDisplay));
             try
@@ -1640,10 +1653,15 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
                 : CollectorOperationState.Ready;
             StatusTitle = "master更新完了";
             StatusMessage = result.Before is null
-                ? $"新規 master {FormatSummary(result.After)} を公開しました。"
-                : $"before [{FormatSummary(result.Before)}] → after [{FormatSummary(result.After)}]";
+                ? $"新規 master {FormatSummary(after)} を公開しました。"
+                : $"before [{FormatSummary(result.Before)}] → after [{FormatSummary(after)}]";
             lastOperationResult =
-                $"曲情報を更新しました。\n更新日時: {MasterUpdatedAtDisplay}\nAC収録歴の確認結果:\n{result.After.AcHistoryReport}";
+                $"曲情報を更新しました。\n更新日時: {MasterUpdatedAtDisplay}\nAC収録歴の確認結果:\n{after.AcHistoryReport}";
+            if (registeredSongCount > 0)
+            {
+                lastOperationResult += $"\nmaster/song_identity_registry.json に {registeredSongCount} 曲追記しました。必要に応じて Git コミットしてください。";
+                registeredSongCount = 0;
+            }
             OnPropertyChanged(nameof(LastOperationResultDisplay));
         }
         catch (OperationCanceledException)
@@ -1667,6 +1685,11 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
             }
             StatusTitle = "master更新失敗";
             StatusMessage = exception.Message;
+            if (exception is RegistryUpdatedException registered)
+            {
+                registeredSongCount += registered.RegisteredCount;
+                SetUnregisteredSongs(null);
+            }
             OperationState = CollectorOperationState.Failed;
             lastOperationResult = "曲情報を更新できませんでした。ログを確認してください。";
             OnPropertyChanged(nameof(LastOperationResultDisplay));
@@ -1675,6 +1698,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
         finally
         {
             IsBusy = false;
+            NotifyRegistryReview();
         }
     }
 
@@ -2475,6 +2499,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
         OnPropertyChanged(nameof(MasterUserStatusDisplay));
         OnPropertyChanged(nameof(CatalogUserStatusDisplay));
         OnPropertyChanged(nameof(CanUpdateMaster));
+        OnPropertyChanged(nameof(CanRegisterUnregisteredSongs));
         OnPropertyChanged(nameof(CanUpdateOfficialSnapshot));
         OnPropertyChanged(nameof(CanStartCollection));
         OnPropertyChanged(nameof(CanStartSelectedCollection));

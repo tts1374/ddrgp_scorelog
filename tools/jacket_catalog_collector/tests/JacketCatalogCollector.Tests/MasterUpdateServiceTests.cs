@@ -5,6 +5,105 @@ namespace JacketCatalogCollector.Tests;
 
 public sealed class MasterUpdateServiceTests : IDisposable
 {
+    internal static UnregisteredSongReport ReviewReport() => new(1,
+        [new("Fixture new song", "Artist", "song_1111111111111111", "DDR WORLD", "DDR WORLD", "128", "",
+            ["アーケード表"], true, false, [], "new", "新曲として仮選択"),
+         new("Fixture alias", "Artist", "song_2222222222222222", "DDR WORLD", "DDR WORLD", "160", "",
+            ["未掲載"], false, false,
+            [new("song_0000000000000001", [new("Existing", "Artist")], "曲名が類似")], null, "登録方法を選択")],
+        [new("song_0000000000000001", [new("Existing", "Artist")]),
+         new("song_0000000000000002", [new("Other", "Artist")])]);
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ValidReportReturnsReviewWithoutPublishingOrChangingTarget(bool existing)
+    {
+        var target = Path.Combine(root, "master.sqlite");
+        if (existing) File.WriteAllText(target, "existing");
+        var runner = new StubProcessRunner((request, _) =>
+        {
+            if (request.Arguments.Contains("master.inspect"))
+                return Task.FromResult(new ProcessResult(0, SummaryJson("master-v1"), ""));
+            var report = request.Arguments[Array.IndexOf(request.Arguments.ToArray(), "--unregistered-report") + 1];
+            File.WriteAllText(report, System.Text.Json.JsonSerializer.Serialize(ReviewReport(), MasterUpdateService.RegistryJsonOptions));
+            return Task.FromResult(new ProcessResult(1, "", "review required"));
+        });
+        var service = new MasterUpdateService(runner, new FailIfCalledPublisher(), root);
+        var result = await service.UpdateAsync(target, CancellationToken.None);
+        Assert.Equal(2, result.UnregisteredReport!.Songs.Length);
+        Assert.Null(result.After);
+        if (existing) Assert.Equal("existing", File.ReadAllText(target));
+        else Assert.False(File.Exists(target));
+        var reportPath = runner.Requests[^1].Arguments[^3];
+        Assert.False(File.Exists(reportPath));
+    }
+
+    [Theory]
+    [InlineData("{")]
+    [InlineData("{\"schema_version\":1,\"songs\":[],\"existing_songs\":[]}")]
+    [InlineData("{\"schema_version\":1,\"songs\":[{}],\"existing_songs\":[]}")]
+    public async Task InvalidReportRemainsAnError(string json)
+    {
+        var runner = new StubProcessRunner((request, _) =>
+        {
+            File.WriteAllText(request.Arguments[^3], json);
+            return Task.FromResult(new ProcessResult(1, "", "failure"));
+        });
+        var service = new MasterUpdateService(runner, new FailIfCalledPublisher(), root);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => service.UpdateAsync(Path.Combine(root, "master.sqlite"), CancellationToken.None));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task RegistrationUsesPythonAndCleansDecisionInput(bool failure)
+    {
+        var runner = new StubProcessRunner((request, _) =>
+        {
+            Assert.Equal("master.identity_registry", request.Arguments[3]);
+            Assert.Equal("register", request.Arguments[4]);
+            using var json = System.Text.Json.JsonDocument.Parse(File.ReadAllText(request.Arguments[^1]));
+            Assert.Equal("alias", json.RootElement[0].GetProperty("mode").GetString());
+            Assert.Equal("song_0000000000000001", json.RootElement[0].GetProperty("target_song_id").GetString());
+            return Task.FromResult(new ProcessResult(failure ? 1 : 0, "{\"registered_count\":1}", "invalid decision"));
+        });
+        var service = new MasterUpdateService(runner, new FailIfCalledPublisher(), root);
+        RegistryDecision[] decisions = [new("Alias", "Artist", "song_1111111111111111", "alias", "song_0000000000000001")];
+        if (failure) await Assert.ThrowsAsync<InvalidOperationException>(() => service.RegisterAsync(decisions, CancellationToken.None));
+        else await service.RegisterAsync(decisions, CancellationToken.None);
+        Assert.False(File.Exists(runner.Requests[0].Arguments[^1]));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task RegistrationAndBuildCancellationRestoresRegistryAndMaster(bool cancelDuringRegistration)
+    {
+        Directory.CreateDirectory(Path.Combine(root, "master"));
+        var registry = Path.Combine(root, "master", "song_identity_registry.json");
+        File.WriteAllText(registry, "original registry");
+        var target = Path.Combine(root, "master.sqlite");
+        File.WriteAllText(target, "original master");
+        var runner = new StubProcessRunner((request, _) =>
+        {
+            if (request.Arguments.Contains("master.identity_registry"))
+            {
+                File.WriteAllText(registry, "registered");
+                if (cancelDuringRegistration) throw new OperationCanceledException();
+                return Task.FromResult(new ProcessResult(0, "{\"registered_count\":1}", ""));
+            }
+            if (request.Arguments.Contains("master.inspect"))
+                return Task.FromResult(new ProcessResult(0, SummaryJson("master-v1"), ""));
+            throw new OperationCanceledException();
+        });
+        var service = new MasterUpdateService(runner, new FailIfCalledPublisher(), root);
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => service.RegisterAndUpdateAsync(target,
+            [new("New", "A", "song_1111111111111111", "new", null)], CancellationToken.None));
+        Assert.Equal("original registry", File.ReadAllText(registry));
+        Assert.Equal("original master", File.ReadAllText(target));
+        Assert.Empty(Directory.EnumerateFiles(Path.Combine(root, "master"), "*.restore-*"));
+    }
     private readonly string root = Path.Combine(Path.GetTempPath(), "collector-tests-" + Guid.NewGuid().ToString("N"));
 
     public MasterUpdateServiceTests() => Directory.CreateDirectory(root);
@@ -20,6 +119,7 @@ public sealed class MasterUpdateServiceTests : IDisposable
 
         var result = await service.UpdateAsync(target, CancellationToken.None);
 
+        Assert.NotNull(result.After);
         Assert.Equal("master-v2", result.After.MasterVersion);
         Assert.Contains("GP review song", result.After.AcHistoryReport);
         Assert.DoesNotContain("AC folder song", result.After.AcHistoryReport);
@@ -62,6 +162,7 @@ public sealed class MasterUpdateServiceTests : IDisposable
         var result = await service.UpdateAsync(target, CancellationToken.None);
 
         Assert.Equal("master-v1", result.Before!.MasterVersion);
+        Assert.NotNull(result.After);
         Assert.Equal("master-v2", result.After.MasterVersion);
         Assert.Equal("staged-master", File.ReadAllText(target));
         Assert.Equal(3, runner.Requests.Count);

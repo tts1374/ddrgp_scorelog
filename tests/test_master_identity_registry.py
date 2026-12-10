@@ -15,6 +15,7 @@ from master.identity_registry import (
     bootstrap_registry_document,
     stable_identity_id_v1,
 )
+from master.identity_registry import main as registry_main
 
 
 def test_stable_identity_v1_golden_vectors() -> None:
@@ -29,12 +30,112 @@ def test_stable_identity_v1_golden_vectors() -> None:
     ) == "chart_ac28192bffe0aafd"
 
 
+def registration_fixture(tmp_path: Path) -> tuple[Path, Path, dict]:
+    registry = tmp_path / "registry.json"
+    registry.write_bytes(DEFAULT_REGISTRY_PATH.read_bytes())
+    decision = {
+        "title": "架空の新曲",
+        "artist": "Fixture Artist",
+        "mode": "new",
+        "candidate_song_id": stable_identity_id_v1("song", "架空の新曲", "Fixture Artist"),
+    }
+    return registry, tmp_path / "decisions.json", decision
+
+
+def test_registration_cli_adds_new_and_alias_atomically(tmp_path: Path) -> None:
+    registry, decisions, new = registration_fixture(tmp_path)
+    alias = {
+        "title": "Fixture alias",
+        "artist": "Artist",
+        "mode": "alias",
+        "candidate_song_id": stable_identity_id_v1("song", "Fixture alias", "Artist"),
+        "target_song_id": "song_177d950f607b1894",
+    }
+    decisions.write_text(json.dumps([new, alias]), encoding="utf-8")
+    before = SongIdentityRegistry.load(registry)
+    assert registry_main(["register", "--input", str(decisions), "--registry", str(registry)]) == 0
+    after = SongIdentityRegistry.load(registry)
+    assert all(after.identities[k] == v for k, v in before.identities.items())
+    assert after.resolve(new["title"], new["artist"]) == new["candidate_song_id"]
+    assert after.resolve(alias["title"], alias["artist"]) == alias["target_song_id"]
+    raw = registry.read_bytes()
+    assert b"\r" not in raw and raw.endswith(b"\n") and not raw.startswith(b"\xef\xbb\xbf")
+    document = json.loads(raw)
+    assert [s["song_id"] for s in document["songs"]] == sorted(
+        s["song_id"] for s in document["songs"]
+    )
+    assert raw.decode() == json.dumps(document, ensure_ascii=False, indent=2) + "\n"
+    assert not list(tmp_path.glob(".registry-*"))
+
+
+@pytest.mark.parametrize(
+    "invalid", ["malformed", "duplicate", "existing", "target", "id", "mode", "fields", "empty"]
+)
+def test_registration_cli_rejects_entire_invalid_batch_without_writes(
+    tmp_path: Path, invalid: str
+) -> None:
+    registry, decisions, new = registration_fixture(tmp_path)
+    bad = dict(new)
+    if invalid not in ("duplicate", "existing"):
+        bad.update(
+            title="Bad fixture",
+            candidate_song_id=stable_identity_id_v1("song", "Bad fixture", bad["artist"]),
+        )
+    if invalid == "target":
+        bad.update(mode="alias", target_song_id="song_0000000000000000")
+    elif invalid == "id":
+        bad["candidate_song_id"] = "song_invalid"
+    elif invalid == "mode":
+        bad["mode"] = "auto"
+    elif invalid == "fields":
+        bad["target_song_id"] = "song_177d950f607b1894"
+    elif invalid == "existing":
+        bad.update(
+            title="RËVOLUTIФN",
+            artist="TËЯRA",
+            candidate_song_id=stable_identity_id_v1("song", "RËVOLUTIФN", "TËЯRA"),
+        )
+    payload = [] if invalid == "empty" else [new, bad]
+    decisions.write_text("{" if invalid == "malformed" else json.dumps(payload), encoding="utf-8")
+    before = registry.read_bytes()
+    assert registry_main(["register", "--input", str(decisions), "--registry", str(registry)]) != 0
+    assert registry.read_bytes() == before
+    assert not list(tmp_path.glob(".registry-*"))
+
+
 def test_released_registry_keeps_canonical_and_source_presentations_on_one_id() -> None:
     registry = SongIdentityRegistry.load(DEFAULT_REGISTRY_PATH)
 
     assert registry.resolve("RËVOLUTIФN", "TËЯRA") == "song_177d950f607b1894"
     assert registry.resolve("RЁVOLUTIФN", "TЁЯRA") == "song_177d950f607b1894"
-    assert len(registry.identities) == 1395
+    document = json.loads(DEFAULT_REGISTRY_PATH.read_text(encoding="utf-8"))
+    assert len(registry.identities) >= 1395
+    assert len(registry.identities) == sum(len(s["presentations"]) for s in document["songs"])
+    assert set(registry.identities.values()) == {s["song_id"] for s in document["songs"]}
+
+
+def test_registration_rejects_duplicate_json_keys_without_writes(tmp_path: Path) -> None:
+    registry, decisions, _ = registration_fixture(tmp_path)
+    decisions.write_text('[{"mode":"new","mode":"alias"}]', encoding="utf-8")
+    before = registry.read_bytes()
+    assert registry_main(["register", "--input", str(decisions), "--registry", str(registry)]) == 1
+    assert registry.read_bytes() == before
+
+
+def test_registration_replace_failure_preserves_registry(tmp_path: Path, monkeypatch) -> None:
+    from master import identity_registry
+
+    registry, decisions, new = registration_fixture(tmp_path)
+    decisions.write_text(json.dumps([new]), encoding="utf-8")
+    before = registry.read_bytes()
+
+    def fail_replace(*args):
+        raise OSError("replace failed")
+
+    monkeypatch.setattr(identity_registry.os, "replace", fail_replace)
+    assert registry_main(["register", "--input", str(decisions), "--registry", str(registry)]) == 1
+    assert registry.read_bytes() == before
+    assert not list(tmp_path.glob(".registry-*"))
 
 
 @pytest.mark.parametrize(

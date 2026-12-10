@@ -5,11 +5,13 @@ import hashlib
 import json
 import re
 import sqlite3
+import sys
 import unicodedata
 from collections import defaultdict
 from contextlib import closing
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from difflib import SequenceMatcher
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlencode
@@ -2660,8 +2662,102 @@ def fetch_ddrworld_source(
     )
 
 
+def collect_unregistered_report(
+    html: str, new_song_html: str, official_html: str | None,
+    registry: SongIdentityRegistry,
+) -> dict[str, Any]:
+    """Read every source presentation without assigning any reviewed identity."""
+    source_songs: dict[tuple[str, str], MasterSong] = {}
+    for source in (html, new_song_html):
+        songs, _ = parse_song_list_html(source)
+        for song in songs:
+            source_songs.setdefault((song.title, song.artist), song)
+
+    official_rows: dict[tuple[str, str], dict[str, Any]] = {}
+    if official_html is not None:
+        soup = parse_soup(official_html)
+        for table in soup.find_all("table"):
+            rows = expanded_table_rows(table)
+            if not rows or "タイトル" not in rows[0] or "アーティスト" not in rows[0]:
+                continue
+            header = rows[0]
+            heading = table.find_previous(class_="m_title")
+            heading_text = heading.get_text() if heading else ""
+            if "グランプリプレー" in header:
+                slot = "GP 表"
+            elif any("アーケード" in cell for cell in header):
+                slot = "アーケード表"
+            elif "EXTRA STAGE" in heading_text:
+                slot = "EXTRA STAGE 表"
+            elif "FINAL STAGE" in heading_text:
+                slot = "FINAL STAGE 表"
+            else:
+                continue
+            ti, ai = header.index("タイトル"), header.index("アーティスト")
+            for row in rows[1:]:
+                if len(row) <= max(ti, ai) or len(set(row)) == 1:
+                    continue
+                key = (normalize_text(row[ti]), normalize_text(row[ai]))
+                if not key[0]:
+                    continue
+                entry = official_rows.setdefault(key, {"slots": [], "gp": False})
+                if slot not in entry["slots"]:
+                    entry["slots"].append(slot)
+                gp_index = header.index("グランプリプレー") if slot == "GP 表" else -1
+                entry["gp"] |= gp_index >= 0 and len(row) > gp_index and "〇" in row[gp_index]
+        # Include official-only GP presentations, matching the builder's existing policy.
+        entries = parse_official_music_list_html(official_html)
+        canonical, _ = apply_official_availability(tuple(source_songs.values()), entries)
+        for song in add_official_only_songs(canonical, entries):
+            if song.official_availability_match == "official_only":
+                source_songs.setdefault((song.title, song.artist), song)
+
+    existing: dict[str, list[dict[str, str]]] = {}
+    for (title, artist), song_id in registry.identities.items():
+        existing.setdefault(song_id, []).append({"title": title, "artist": artist})
+    result = []
+    for key, song in source_songs.items():
+        if key in registry.identities:
+            continue
+        title_key = normalize_availability_alias_key(song.title)
+        similar = {}
+        for (title, artist), song_id in registry.identities.items():
+            other_key = normalize_availability_alias_key(title)
+            reason = None
+            if title_key == other_key:
+                reason = "曲名一致・表記差候補"
+            elif min(len(title_key), len(other_key)) >= 4 and SequenceMatcher(
+                None, title_key, other_key
+            ).ratio() >= (0.82 if normalize_availability_alias_key(artist) ==
+                          normalize_availability_alias_key(song.artist) else 0.92):
+                reason = "曲名が類似"
+            if reason:
+                similar[song_id] = {"song_id": song_id,
+                                    "presentations": existing[song_id], "reason": reason}
+        official = official_rows.get(key)
+        default_new = official is not None and not similar
+        result.append({
+            "title": song.title, "artist": song.artist,
+            "candidate_song_id": stable_identity_id_v1("song", *key),
+            "version": song.version, "source_version": song.source_version,
+            "bpm": song.bpm, "availability": song.availability,
+            "official_slots": official["slots"] if official else ["未掲載"],
+            "official_exact_match": official is not None,
+            "grand_prix_play_available": official["gp"] if official else False,
+            "similar_existing_songs": [similar[k] for k in sorted(similar)],
+            "recommended_mode": "new" if default_new else None,
+            "recommendation_hint": "新曲として仮選択・内容を確認してください" if default_new
+            else "既存曲との関係・公式表記を確認して登録方法を選んでください",
+        })
+    return {"schema_version": 1, "songs": result,
+            "existing_songs": [{"song_id": k, "presentations": existing[k]}
+                               for k in sorted(existing)]}
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Build the DDR GP master SQLite database.")
+    parser.add_argument("--unregistered-report", type=Path,
+                        help="Write all unregistered presentations before DDR WORLD retrieval.")
     parser.add_argument(
         "--input",
         type=Path,
@@ -2741,7 +2837,15 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
-    args = build_parser().parse_args(argv)
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    if args.unregistered_report is not None:
+        protected_paths = (args.output, args.identity_registry, args.ac_history,
+                           args.input, args.new_song_input, args.official_input)
+        if any(path is not None and path.resolve() == args.unregistered_report.resolve()
+               for path in protected_paths):
+            parser.error("--unregistered-report must differ from the output DB and source inputs")
+        args.unregistered_report.unlink(missing_ok=True)
     load_history(args.ac_history)
     html = (
         args.input.read_text(encoding="utf-8")
@@ -2760,6 +2864,18 @@ def main(argv: list[str] | None = None) -> int:
             if args.official_input is not None
             else fetch_source_html(args.official_source_url)
         )
+    identity_registry = SongIdentityRegistry.load(args.identity_registry)
+    report = collect_unregistered_report(html, new_song_html, official_html, identity_registry)
+    if report["songs"]:
+        if args.unregistered_report is not None:
+            args.unregistered_report.parent.mkdir(parents=True, exist_ok=True)
+            args.unregistered_report.write_text(
+                json.dumps(report, ensure_ascii=False, indent=2) + "\n",
+                encoding="utf-8", newline="\n",
+            )
+        print(f"{len(report['songs'])} unregistered song presentations; review required",
+              file=sys.stderr)
+        return 1
     ddrworld_source = None
     if not args.skip_official_availability and not args.skip_ddrworld_charts:
         ddrworld_source = (
@@ -2775,7 +2891,7 @@ def main(argv: list[str] | None = None) -> int:
         official_html=official_html,
         official_source_url=args.official_source_url,
         ddrworld_source=ddrworld_source,
-        identity_registry=SongIdentityRegistry.load(args.identity_registry),
+        identity_registry=identity_registry,
         ac_history_path=args.ac_history,
     )
     write_master_database(args.output, build, master_version=args.master_version)

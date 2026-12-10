@@ -11,6 +11,103 @@ import pytest
 
 from master import builder
 from master import inspect as master_inspect
+from master.identity_registry import SongIdentityRegistry
+
+
+def test_unregistered_report_collects_all_slots_and_similar_candidates() -> None:
+    html = FIXTURE_HTML
+    official = """<table><tr><th>タイトル</th><th>アーティスト</th><th>グランプリプレー</th></tr>
+    <tr><td>MAKE IT BETTER</td><td>mitsu-O!</td><td>〇</td></tr></table>
+    <div class="m_title">EXTRA STAGE専用楽曲</div>
+    <table><tr><th>タイトル</th><th>アーティスト</th></tr><tr><td>Extra</td><td>A</td></tr></table>
+    <div class="m_title">FINAL STAGE専用楽曲</div>
+    <table><tr><th>タイトル</th><th>アーティスト</th></tr><tr><td>Final</td><td>A</td></tr></table>
+    <table><tr><th>タイトル</th><th>アーティスト</th><th>アーケード ノーマルプレー</th></tr>
+    <tr><td>Arcade</td><td>A</td><td>〇</td></tr></table>"""
+    registry = SongIdentityRegistry({("MAKE IT BETTER!", "Other"): "song_0000000000000001"})
+    report = builder.collect_unregistered_report(html, html, official, registry)
+    by_title = {s["title"]: s for s in report["songs"]}
+    song = by_title["MAKE IT BETTER"]
+    assert song["official_slots"] == ["GP 表"]
+    assert song["grand_prix_play_available"]
+    assert song["similar_existing_songs"][0]["song_id"] == "song_0000000000000001"
+    assert song["recommended_mode"] is None
+    assert song["version"] and song["source_version"] and song["bpm"] == "119"
+    assert len(report["songs"]) == len(by_title) > 1
+    assert any(s["official_slots"] == ["未掲載"] for s in report["songs"])
+    # Reuse a Wiki row to check non-GP tables without promoting them to official-only songs.
+    for name, slot in [
+        ("Extra", "EXTRA STAGE 表"),
+        ("Final", "FINAL STAGE 表"),
+        ("Arcade", "アーケード表"),
+    ]:
+        source = html.replace("MAKE IT BETTER", name).replace("mitsu-O!", "A")
+        row = next(
+            s
+            for s in builder.collect_unregistered_report(source, source, official, registry)[
+                "songs"
+            ]
+            if s["title"] == name
+        )
+        assert row["official_slots"] == [slot]
+        assert not row["grand_prix_play_available"]
+        assert row["recommended_mode"] == "new"
+
+
+def test_report_path_cannot_overwrite_registry_or_database(tmp_path: Path) -> None:
+    path = tmp_path / "protected"
+    path.write_bytes(b"original")
+    for option in ("--output", "--identity-registry", "--input"):
+        with pytest.raises(SystemExit):
+            builder.main([option, str(path), "--unregistered-report", str(path)])
+        assert path.read_bytes() == b"original"
+
+
+def test_main_stops_before_ddrworld_and_preserves_output_on_unregistered(
+    tmp_path, monkeypatch
+) -> None:
+    source = tmp_path / "source.html"
+    source.write_text(FIXTURE_HTML, encoding="utf-8")
+    official = tmp_path / "official.html"
+    official.write_text(
+        "<table><tr><th>タイトル</th><th>アーティスト</th><th>グランプリプレー</th></tr>"
+        "<tr><td>Official only fixture</td><td>A</td><td>〇</td></tr></table>",
+        encoding="utf-8",
+    )
+    registry = tmp_path / "registry.json"
+    registry.write_text(
+        '{"schema_version":1,"identity_contract":"stable_identity_id_v1","songs":[]}',
+        encoding="utf-8",
+    )
+
+    def forbidden():
+        pytest.fail("DDR WORLD must not be fetched")
+
+    monkeypatch.setattr(builder, "fetch_ddrworld_source", forbidden)
+    output, report = tmp_path / "master.sqlite", tmp_path / "report.json"
+    args = [
+        "--input",
+        str(source),
+        "--new-song-input",
+        str(source),
+        "--official-input",
+        str(official),
+        "--identity-registry",
+        str(registry),
+        "--output",
+        str(output),
+        "--unregistered-report",
+        str(report),
+    ]
+    assert builder.main(args) != 0
+    assert not output.exists()
+    result = json.loads(report.read_text(encoding="utf-8"))
+    assert len(result["songs"]) > 1
+    assert any(s["title"] == "Official only fixture" for s in result["songs"])
+    output.write_bytes(b"existing master")
+    assert builder.main(args) != 0
+    assert output.read_bytes() == b"existing master"
+
 
 EXPECTED_CONFIRMED_CHALLENGE_LEVELS = {
     "7 Colors": (16, 16),
