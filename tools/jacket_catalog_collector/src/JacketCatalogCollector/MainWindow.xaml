@@ -289,6 +289,7 @@
                                             </Border.Style>
                                             <Grid>
                                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="180" /><ColumnDefinition Width="310" /></Grid.ColumnDefinitions>
+                                                <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
                                                 <StackPanel Margin="0,0,14,0">
                                                     <TextBlock Text="{Binding Song.Title}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" />
                                                     <TextBlock Text="{Binding Song.Artist}" Style="{StaticResource Muted}" Margin="0,3,0,4" />
@@ -310,12 +311,19 @@
                                                 <StackPanel Grid.Column="2">
                                                     <ComboBox ItemsSource="{Binding RegistrationModes}" SelectedIndex="{Binding SelectedMode, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                                                     <StackPanel Visibility="{Binding IsAlias, Converter={StaticResource BooleanToVisibilityConverter}}" Margin="0,7,0,0">
-                                                        <TextBox Text="{Binding AliasSearch, UpdateSourceTrigger=PropertyChanged}" ToolTip="曲名・アーティスト・song_id で検索" AutomationProperties.Name="alias 紐付け先を検索" Margin="0,0,0,5" />
+                                                        <TextBox Text="{Binding AliasSearch, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource SearchBox}" Tag="曲名・アーティスト・song_id で絞り込み" ToolTip="曲名・アーティスト・song_id で検索" AutomationProperties.Name="alias 紐付け先を検索" Margin="0,0,0,5" />
                                                         <ComboBox ItemsSource="{Binding AliasTargets}" SelectedItem="{Binding SelectedTarget, Mode=TwoWay}" DisplayMemberPath="Display" IsTextSearchEnabled="True" TextSearch.TextPath="Display" />
                                                         <TextBlock Text="曲名で検索・選択できます。既存 song_id を維持し、別表記だけを追加します。" Style="{StaticResource Muted}" Foreground="{StaticResource StudioAccent}" Margin="0,5,0,0" />
                                                     </StackPanel>
                                                     <TextBlock Text="{Binding Song.RecommendationHint}" Style="{StaticResource Muted}" Margin="0,5,0,0" />
                                                 </StackPanel>
+                                                <Border Grid.Row="1" Grid.ColumnSpan="3" Style="{StaticResource NoticeWarn}" Padding="8,6" Margin="0,8,0,0"
+                                                        Visibility="{Binding HasSimilarSongs, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                                    <StackPanel>
+                                                        <TextBlock Text="類似する既存曲:" FontWeight="SemiBold" />
+                                                        <TextBlock Text="{Binding SimilarDetails}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                                    </StackPanel>
+                                                </Border>
                                             </Grid>
                                         </Border>
                                     </DataTemplate>
