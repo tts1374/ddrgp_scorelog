@@ -394,6 +394,21 @@ public sealed class MainWindowXamlTests
             == "CancelOfficialSnapshot_Click");
         Assert.Contains(buttons, button => button.Attribute("Content")?.Value
             == "取得をキャンセル");
+        var update = buttons.Single(button => button.Attribute("Click")?.Value == "UpdateOfficialSnapshot_Click");
+        var fullRefresh = buttons.Single(button => button.Attribute("Click")?.Value == "FullRefreshOfficialSnapshot_Click");
+        Assert.Equal("WrapPanel", update.Parent!.Name.LocalName);
+        Assert.Same(update.Parent, fullRefresh.Parent);
+        Assert.Equal("全件を再取得", fullRefresh.Attribute("Content")?.Value);
+        Assert.Equal(update.Attribute("IsEnabled")?.Value, fullRefresh.Attribute("IsEnabled")?.Value);
+        var code = File.ReadAllText(GetMainWindowCodePath());
+        var start = code.IndexOf("private async void FullRefreshOfficialSnapshot_Click", StringComparison.Ordinal);
+        var end = code.IndexOf("private async Task UpdateOfficialSnapshotAsync", start, StringComparison.Ordinal);
+        var handler = code[start..end];
+        Assert.Contains("CanStartOperation()", handler);
+        Assert.Contains("MessageBox.Show(", handler);
+        Assert.Contains("MessageBoxResult.No) != MessageBoxResult.Yes", handler);
+        Assert.True(handler.IndexOf("MessageBox.Show(", StringComparison.Ordinal)
+            < handler.IndexOf("await UpdateOfficialSnapshotAsync(fullRefresh: true)", StringComparison.Ordinal));
     }
 
     [Fact]

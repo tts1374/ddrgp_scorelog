@@ -428,8 +428,10 @@ public sealed class MainViewModelTests
             StringComparison.Ordinal);
     }
 
-    [Fact]
-    public async Task OfficialSnapshotMetadataAndUpdateAreDisplayedWithoutTouchingProjection()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task OfficialSnapshotMetadataAndUpdateAreDisplayedWithoutTouchingProjection(bool fullRefresh)
     {
         const string completedAt = "2026-07-18T03:04:05+00:00";
         var metadata = new OfficialJacketSnapshotMetadata(
@@ -437,7 +439,7 @@ public sealed class MainViewModelTests
             completedAt,
             1287,
             1241,
-            Path.Combine(Path.GetTempPath(), "ddrworld_music_snapshot"));
+            Path.Combine(Path.GetTempPath(), "ddrworld_music_snapshot"), 0, 1287);
         var official = new StubOfficialJacketSnapshotService(metadata, metadata);
         var projectionService = new RecordingProjectionService(Projection());
         var viewModel = new MainViewModel(
@@ -459,7 +461,10 @@ public sealed class MainViewModelTests
         Assert.Equal("利用可能", viewModel.OfficialSnapshotUserStatusDisplay);
         Assert.True(viewModel.CanUpdateOfficialSnapshot);
 
-        await viewModel.UpdateOfficialSnapshotAsync();
+        await viewModel.UpdateOfficialSnapshotAsync(fullRefresh: fullRefresh);
+        Assert.Equal(fullRefresh, official.FullRefresh);
+        Assert.Contains("新規取得 0 画像 / 既存再利用 1,287 画像", viewModel.OfficialSnapshotLastResultDisplay);
+        Assert.Contains("新規取得 0 画像 / 既存再利用 1,287 画像", viewModel.StatusMessage);
 
         Assert.Equal(2, projectionService.Loads.Count);
         Assert.Equal(
@@ -1737,6 +1742,7 @@ public sealed class MainViewModelTests
     {
         public OfficialJacketSnapshotMetadata? LoadedMetadata { get; private set; }
         public List<OfficialJacketSnapshotProgress> Progresses { get; } = [];
+        public bool FullRefresh { get; private set; }
 
         public Task<OfficialJacketSnapshotMetadata?> LoadAsync(
             CancellationToken cancellationToken)
@@ -1747,8 +1753,10 @@ public sealed class MainViewModelTests
 
         public Task<OfficialJacketSnapshotUpdateResult> UpdateAsync(
             IProgress<OfficialJacketSnapshotProgress>? progress,
-            CancellationToken cancellationToken)
+            CancellationToken cancellationToken,
+            bool fullRefresh = false)
         {
+            FullRefresh = fullRefresh;
             if (updateException is not null)
             {
                 return Task.FromException<OfficialJacketSnapshotUpdateResult>(updateException);

@@ -82,6 +82,7 @@ class SnapshotConfig:
     filter_type: int = DEFAULT_FILTER_TYPE
     play_mode: int = DEFAULT_PLAY_MODE
     fixed_output: bool = False
+    full_refresh: bool = False
     incomplete_root: Path | None = None
     repository_root: Path | None = None
     cancel_file: Path | None = None
@@ -375,6 +376,15 @@ class SnapshotCollector:
         failures: list[dict[str, Any]] = []
         terminal_page: dict[str, Any] | None = None
         request_count = 0
+        previous_manifest = (
+            json.loads((final_dir / "manifest.json").read_text(encoding="utf-8"))
+            if self.config.fixed_output and not self.config.full_refresh and final_dir.exists()
+            else None
+        )
+        previous_images = {
+            record.get("source_url"): record
+            for record in previous_manifest["images"]
+        } if previous_manifest else {}
 
         try:
             self._emit_progress(progress, "pages", 0, None)
@@ -454,18 +464,26 @@ class SnapshotCollector:
             self._emit_progress(progress, "jackets", 0, jacket_total)
             for jacket_url in jacket_urls:
                 self._check_cancelled()
-                result = self.fetcher.get(jacket_url, accept="image/*")
-                request_count += 1
-                self._check_cancelled()
-                record = self._image_record(result)
+                reused = self._reuse_image(
+                    final_dir, jacket_url, previous_images.get(jacket_url),
+                    previous_manifest["snapshot_id"] if previous_manifest else None,
+                )
+                if reused is not None:
+                    record, content = reused
+                else:
+                    result = self.fetcher.get(jacket_url, accept="image/*")
+                    request_count += 1
+                    self._check_cancelled()
+                    record = self._image_record(result)
+                    content = result.content
                 image_records.append(record)
                 if record["error"] is not None:
                     failures.append(
                         {"resource": "image", "url": jacket_url, "error": record["error"]}
                     )
                 else:
-                    assert result.content is not None
-                    atomic_write_bytes(incomplete_dir / record["local_path"], result.content)
+                    assert content is not None
+                    atomic_write_bytes(incomplete_dir / record["local_path"], content)
                 jacket_completed += songs_by_jacket_url[jacket_url]
                 self._emit_progress(progress, "jackets", jacket_completed, jacket_total)
 
@@ -552,11 +570,14 @@ class SnapshotCollector:
     def _prepare_fixed_output(self, final_dir: Path, incomplete_dir: Path) -> None:
         if final_dir.is_symlink() or incomplete_dir.is_symlink():
             raise SnapshotError("fixed snapshot paths must not be symbolic links")
-        if final_dir.exists() and not self._is_complete_snapshot(final_dir):
-            raise SnapshotError(
-                "fixed snapshot root is not a complete snapshot; refusing to overwrite: "
-                f"{final_dir}"
-            )
+        if final_dir.exists():
+            try:
+                self._validate_complete_snapshot(final_dir, allow_image_repair=True)
+            except (OSError, SnapshotError, json.JSONDecodeError, TypeError, ValueError) as exc:
+                raise SnapshotError(
+                    "fixed snapshot root is not a complete snapshot; refusing to overwrite: "
+                    f"{final_dir}"
+                ) from exc
         if incomplete_dir.exists():
             if incomplete_dir.is_dir():
                 shutil.rmtree(incomplete_dir)
@@ -686,6 +707,43 @@ class SnapshotCollector:
         }
 
     @staticmethod
+    def _reuse_image(
+        root: Path, source_url: str, record: dict[str, Any] | None,
+        snapshot_id: str | None,
+    ) -> tuple[dict[str, Any], bytes] | None:
+        if record is None or record.get("source_url") != source_url:
+            return None
+        if "error" not in record or record["error"] is not None:
+            return None
+        local_path = record.get("local_path")
+        # Require the canonical direct-child path before reading any file.
+        if not isinstance(local_path, str) or not re.fullmatch(
+            r"jackets/[0-9a-f]{64}\.(?:png|jpg|gif|webp)", local_path
+        ):
+            return None
+        image_path = root / local_path
+        if (root / "jackets").is_symlink() or image_path.is_symlink():
+            return None
+        try:
+            if not image_path.is_file():
+                return None
+            content = image_path.read_bytes()
+        except OSError:
+            return None
+        image_type = detect_image_type(content)
+        if image_type is None:
+            return None
+        digest = hashlib.sha256(content).hexdigest()
+        if (
+            record.get("content_type") != image_type[1]
+            or record.get("sha256") != digest
+            or record.get("byte_size") != len(content)
+            or local_path != f"jackets/{digest}.{image_type[0]}"
+        ):
+            return None
+        return {**record, "reused_from_snapshot_id": snapshot_id}, content
+
+    @staticmethod
     def _summary(
         *,
         status: str,
@@ -713,6 +771,12 @@ class SnapshotCollector:
                 terminal_page["offset"] if terminal_page is not None else None
             ),
             "image_request_count": len(image_records),
+            "fetched_image_count": sum(
+                "reused_from_snapshot_id" not in record for record in image_records
+            ),
+            "reused_image_count": sum(
+                "reused_from_snapshot_id" in record for record in image_records
+            ),
             "song_count": len(songs),
             "unique_jacket_url_count": len(image_records),
             "stored_jacket_count": len(stored_paths),
@@ -781,7 +845,7 @@ class SnapshotCollector:
         return True
 
     @staticmethod
-    def _validate_complete_snapshot(path: Path) -> None:
+    def _validate_complete_snapshot(path: Path, *, allow_image_repair: bool = False) -> None:
         required_files = ("manifest.json", "pages", "songs.jsonl", "jackets", "summary.json")
         if not path.is_dir():
             raise SnapshotError(f"snapshot directory does not exist: {path}")
@@ -843,12 +907,22 @@ class SnapshotCollector:
             for record in image_records
             if record.get("error") is None and record.get("local_path")
         )
-        if len(stored_files) != len(stored_paths):
+        # Previously completed snapshots may have damaged image records/files.
+        # Only the input check permits repair; publication always uses strict v1 validation.
+        image_paths_match = len(stored_files) == len(stored_paths)
+        image_count_matches = summary["stored_jacket_count"] in {
+            len(stored_paths), legacy_stored_image_count,
+        }
+        if allow_image_repair and not (image_paths_match and image_count_matches):
+            allow_image_repair = summary["stored_jacket_count"] <= len(image_records) and any(
+                SnapshotCollector._reuse_image(
+                    path, record.get("source_url"), record, manifest["snapshot_id"]
+                ) is None
+                for record in image_records
+            )
+        if not allow_image_repair and not image_paths_match:
             raise SnapshotError("snapshot stored image paths do not match jacket files")
-        if summary["stored_jacket_count"] not in {
-            len(stored_paths),
-            legacy_stored_image_count,
-        }:
+        if not allow_image_repair and not image_count_matches:
             raise SnapshotError("snapshot stored image count does not match jacket files")
 
         pagination = manifest.get("pagination")

@@ -1703,7 +1703,8 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
     }
 
     public async Task UpdateOfficialSnapshotAsync(
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        bool fullRefresh = false)
     {
         if (!CanUpdateOfficialSnapshot)
         {
@@ -1732,7 +1733,8 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
             });
             var result = await officialJacketSnapshotService.UpdateAsync(
                 progress,
-                cancellationToken);
+                cancellationToken,
+                fullRefresh);
             snapshotPublished = true;
             officialSnapshotMetadata = result.Metadata;
             officialSnapshotOutcome = OfficialSnapshotOperationOutcome.Succeeded;
@@ -1760,17 +1762,22 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
                     throw;
                 }
             }
+            var breakdown = result.Metadata.FetchedImageCount is int fetched
+                && result.Metadata.ReusedImageCount is int reused
+                ? $"新規取得 {fetched:N0} 画像 / 既存再利用 {reused:N0} 画像"
+                : "新規取得・既存再利用の内訳なし（旧形式）";
             officialSnapshotLastResult =
                 "公式ジャケット情報を更新しました。\n"
                 + $"更新日時: {OfficialSnapshotUpdatedAtDisplay}\n"
                 + $"{OfficialSnapshotSongCountDisplay} / "
                 + $"{OfficialSnapshotStoredImageCountDisplay}\n"
+                + $"{breakdown}\n"
                 + $"固定配置先: {OfficialSnapshotPathDisplay}";
             lastOperationResult = officialSnapshotLastResult;
             StatusTitle = "公式ジャケット情報更新完了";
             StatusMessage =
                 $"公式ジャケット情報 {OfficialSnapshotSongCountDisplay} / "
-                + $"{OfficialSnapshotStoredImageCountDisplay} を再読込しました。";
+                + $"{OfficialSnapshotStoredImageCountDisplay} を再読込しました。{breakdown}";
             OperationState = projection is null
                 ? CollectorOperationState.NoMaster
                 : CollectorOperationState.Ready;

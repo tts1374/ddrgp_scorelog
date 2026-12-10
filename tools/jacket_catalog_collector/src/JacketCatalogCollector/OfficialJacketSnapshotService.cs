@@ -15,7 +15,9 @@ public sealed record OfficialJacketSnapshotMetadata(
     string CompletedAt,
     int SongCount,
     int StoredImageCount,
-    string RootPath);
+    string RootPath,
+    int? FetchedImageCount = null,
+    int? ReusedImageCount = null);
 
 public enum OfficialSnapshotOperationOutcome
 {
@@ -34,7 +36,8 @@ public interface IOfficialJacketSnapshotService
 
     Task<OfficialJacketSnapshotUpdateResult> UpdateAsync(
         IProgress<OfficialJacketSnapshotProgress>? progress,
-        CancellationToken cancellationToken);
+        CancellationToken cancellationToken,
+        bool fullRefresh = false);
 }
 
 public sealed class OfficialJacketSnapshotUpdateException : InvalidOperationException
@@ -177,7 +180,11 @@ public static class OfficialJacketSnapshotMetadataLoader
             completedAt,
             songCount,
             storedPaths.Count,
-            fullRoot);
+            fullRoot,
+            summaryRoot.TryGetProperty("fetched_image_count", out _)
+                ? NonNegativeInt(summaryRoot, "fetched_image_count", "summary") : null,
+            summaryRoot.TryGetProperty("reused_image_count", out _)
+                ? NonNegativeInt(summaryRoot, "reused_image_count", "summary") : null);
     }
 
     private static JsonDocument ReadJson(string path)
@@ -280,7 +287,8 @@ public sealed class PythonOfficialJacketSnapshotService(
 
     public async Task<OfficialJacketSnapshotUpdateResult> UpdateAsync(
         IProgress<OfficialJacketSnapshotProgress>? progress,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool fullRefresh = false)
     {
         cancellationToken.ThrowIfCancellationRequested();
         var resolvedRepositoryRoot = Path.GetFullPath(repositoryRoot);
@@ -302,6 +310,10 @@ public sealed class PythonOfficialJacketSnapshotService(
             "--cancel-file", cancelFile,
             "--progress-json",
         };
+        if (fullRefresh)
+        {
+            arguments.Add("--full-refresh");
+        }
         var request = new ProcessRequest(
             pythonExecutable,
             arguments,

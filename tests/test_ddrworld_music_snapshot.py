@@ -232,6 +232,208 @@ def test_detect_image_type_uses_signature() -> None:
     assert detect_image_type(b"not-an-image") is None
 
 
+def seed_fixed_snapshot(root: Path, page: bytes = PAGE) -> Path:
+    songs = parse_page(page, page_offset=0, page_url="https://p.eagate.573.jp/")
+    return SnapshotCollector(
+        SnapshotConfig(snapshot_id="previous", output_root=root, fixed_output=True),
+        fetcher=FakeFetcher([
+            response(page, "text/html"), response(EMPTY_PAGE, "text/html"),
+            *[response(PNG + bytes([index]), "image/png") for index, _ in enumerate(songs)],
+        ]), now=lambda: NOW,
+    ).collect()
+
+
+@pytest.mark.parametrize("full_refresh", [False, True])
+def test_fixed_refresh_reuses_matching_urls_and_removes_deleted_songs(
+    tmp_path: Path, full_refresh: bool,
+) -> None:
+    from tools.ddrworld_snapshot_evaluation.evaluator import load_snapshot
+
+    root = seed_fixed_snapshot(tmp_path / "snapshot")
+    old_manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
+    removed_path = old_manifest["images"][1]["local_path"]
+    # Keep one URL, remove the other, and introduce a new URL on another page.
+    first = PAGE.split(b'<tr class="data">')[1].split(b"</tr>")[0]
+    page = b'<table id="data_tbl"><tr class="data">' + first + b"</tr></table>"
+    new_page = CURRENT_PAGE
+    fetcher = FakeFetcher([
+        response(page, "text/html"), response(new_page, "text/html"),
+        response(EMPTY_PAGE, "text/html"),
+        *([response(PNG, "image/png")] if full_refresh else []),
+        response(PNG + b"new", "image/png"),
+    ])
+    SnapshotCollector(
+        SnapshotConfig(snapshot_id="next", output_root=root, fixed_output=True,
+                       full_refresh=full_refresh),
+        fetcher=fetcher, now=lambda: NOW,
+    ).collect()
+    summary = json.loads((root / "summary.json").read_text(encoding="utf-8"))
+    manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
+    assert len(fetcher.urls) == summary["request_count"] == (5 if full_refresh else 4)
+    assert summary["fetched_image_count"] == (2 if full_refresh else 1)
+    assert summary["reused_image_count"] == (0 if full_refresh else 1)
+    assert summary["image_request_count"] == len(manifest["images"]) == 2
+    assert summary["page_request_count"] == 2
+    assert not any("img=two" in record["source_url"] for record in manifest["images"])
+    assert not (root / removed_path).exists()
+    assert ("reused_from_snapshot_id" in manifest["images"][0]) is not full_refresh
+    if not full_refresh:
+        assert manifest["images"][0]["reused_from_snapshot_id"] == "previous"
+        assert not any("img=one" in url for url in fetcher.urls)
+    rows, _ = load_snapshot(root)
+    assert len(rows) == 2
+    SnapshotCollector._validate_complete_snapshot(root)
+
+
+def test_all_images_reused_completes_progress_from_legacy_snapshot(tmp_path: Path) -> None:
+    root = seed_fixed_snapshot(tmp_path / "snapshot", CURRENT_PAGE)
+    summary_path = root / "summary.json"
+    legacy = json.loads(summary_path.read_text(encoding="utf-8"))
+    del legacy["fetched_image_count"], legacy["reused_image_count"]
+    summary_path.write_text(json.dumps(legacy), encoding="utf-8")
+    old = next((root / "jackets").iterdir())
+    old_content = old.read_bytes()
+    fetcher = FakeFetcher([response(CURRENT_PAGE, "text/html"), response(EMPTY_PAGE, "text/html")])
+    progress: list[SnapshotProgress] = []
+    SnapshotCollector(
+        SnapshotConfig(snapshot_id="next", output_root=root, fixed_output=True),
+        fetcher=fetcher, now=lambda: NOW,
+    ).collect(progress=progress.append)
+    summary = json.loads((root / "summary.json").read_text(encoding="utf-8"))
+    assert summary["fetched_image_count"] == 0
+    assert summary["reused_image_count"] == 1
+    assert summary["request_count"] == 2
+    assert old.read_bytes() == old_content
+    jackets = [event for event in progress if event.phase == "jackets"]
+    assert jackets[-1] == SnapshotProgress("jackets", 1, 1)
+    assert all(event.total is not None and 0 <= event.completed <= event.total for event in jackets)
+
+
+@pytest.mark.parametrize("damage", [
+    "missing", "modified", "signature", "sha256", "byte_size", "content_type",
+    "error", "traversal", "absolute", "nested", "symlink", "directory_symlink",
+])
+def test_reuse_validation_mismatch_falls_back_to_http(tmp_path: Path, damage: str) -> None:
+    root = seed_fixed_snapshot(tmp_path / "snapshot", CURRENT_PAGE)
+    manifest_path = root / "manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    record = manifest["images"][0]
+    image = root / record["local_path"]
+    if damage == "missing":
+        image.unlink()
+    elif damage in {"modified", "signature"}:
+        image.write_bytes(PNG + b"changed" if damage == "modified" else b"not an image")
+    elif damage in {"sha256", "byte_size", "content_type", "error"}:
+        record[damage] = {"sha256": "0" * 64, "byte_size": 1,
+                          "content_type": "image/jpeg", "error": "invalid"}[damage]
+    elif damage in {"traversal", "absolute", "nested"}:
+        record["local_path"] = {"traversal": "jackets/../outside.png",
+                                "absolute": str(image.absolute()),
+                                "nested": "jackets/nested/image.png"}[damage]
+    else:
+        target = tmp_path / "outside"
+        try:
+            if damage == "symlink":
+                target.write_bytes(PNG)
+                image.unlink()
+                image.symlink_to(target)
+            else:
+                (root / "jackets").rename(target)
+                (root / "jackets").symlink_to(target, target_is_directory=True)
+        except OSError as exc:
+            pytest.skip(f"symlink creation unavailable: {exc}")
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+    fetcher = FakeFetcher([response(CURRENT_PAGE, "text/html"),
+                           response(EMPTY_PAGE, "text/html"), response(PNG, "image/png")])
+    SnapshotCollector(
+        SnapshotConfig(snapshot_id="next", output_root=root, fixed_output=True),
+        fetcher=fetcher, now=lambda: NOW,
+    ).collect()
+    assert len(fetcher.urls) == 3
+    summary = json.loads((root / "summary.json").read_text(encoding="utf-8"))
+    assert (summary["fetched_image_count"], summary["reused_image_count"]) == (1, 0)
+
+
+@pytest.mark.parametrize("cancel", [False, True])
+def test_incremental_failure_after_reuse_preserves_previous_snapshot(
+    tmp_path: Path, cancel: bool,
+) -> None:
+    root = seed_fixed_snapshot(tmp_path / "snapshot", CURRENT_PAGE)
+    original = {path.relative_to(root): path.read_bytes()
+                for path in root.rglob("*") if path.is_file()}
+    fetcher = FakeFetcher([
+        response(CURRENT_PAGE, "text/html"),
+        response(PAGE, "text/html"), response(EMPTY_PAGE, "text/html"),
+        response(b"failed", "text/plain", error="HTTP 503"),
+        response(b"failed", "text/plain", error="HTTP 503"),
+    ])
+    def progress(event: SnapshotProgress) -> None:
+        if cancel and event.phase == "jackets" and event.completed == 1:
+            (tmp_path / "cancel").touch()
+
+    with pytest.raises(SnapshotCancelled if cancel else SnapshotError):
+        SnapshotCollector(
+            SnapshotConfig(snapshot_id="next", output_root=root, fixed_output=True),
+            fetcher=fetcher, now=lambda: NOW,
+            cancel_check=lambda: (tmp_path / "cancel").exists(),
+        ).collect(progress=progress)
+    assert original == {path.relative_to(root): path.read_bytes()
+                        for path in root.rglob("*") if path.is_file()}
+    assert (tmp_path / "snapshot.incomplete").is_dir()
+
+
+def test_full_refresh_cli_option_is_forwarded() -> None:
+    args = build_parser().parse_args(["fetch", "--fixed-output", "--full-refresh"])
+    assert config_from_args(args).full_refresh
+
+
+def test_zero_fetch_cli_progress_json_contract(tmp_path: Path, monkeypatch, capsys) -> None:
+    root = seed_fixed_snapshot(tmp_path / "snapshot", CURRENT_PAGE)
+    fetcher = FakeFetcher([response(CURRENT_PAGE, "text/html"), response(EMPTY_PAGE, "text/html")])
+    monkeypatch.setattr(collector_module, "SerialFetcher", lambda **kwargs: fetcher)
+    assert main(["fetch", "--allow-network", "--fixed-output", "--output-root", str(root),
+                 "--progress-json"]) == 0
+    events = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
+    jackets = [event for event in events if event.get("phase") == "jackets"]
+    assert jackets and all(isinstance(event["total"], int)
+                           and 0 <= event["completed"] <= event["total"] for event in jackets)
+    assert events[-1]["status"] == "complete"
+
+
+@pytest.mark.parametrize("damage", [
+    "status", "failures", "songs", "pages", "image_count", "stored_count", "extra_image",
+])
+def test_incremental_refresh_still_refuses_incomplete_root(tmp_path: Path, damage: str) -> None:
+    root = seed_fixed_snapshot(tmp_path / "snapshot", CURRENT_PAGE)
+    if damage == "songs":
+        (root / "songs.jsonl").write_text("", encoding="utf-8")
+    elif damage == "pages":
+        (root / "pages/page-00.html").unlink()
+    elif damage == "extra_image":
+        (root / "jackets/extra.png").write_bytes(PNG)
+    else:
+        path = root / ("summary.json" if damage in {"image_count", "stored_count"}
+                       else "manifest.json")
+        document = json.loads(path.read_text(encoding="utf-8"))
+        field, value = {"status": ("status", "incomplete"),
+                        "failures": ("failures", [{"error": "failed"}]),
+                        "image_count": ("image_request_count", 99),
+                        "stored_count": ("stored_jacket_count", 99)}[damage]
+        document[field] = value
+        path.write_text(json.dumps(document), encoding="utf-8")
+    original = {path.relative_to(root): path.read_bytes()
+                for path in root.rglob("*") if path.is_file()}
+    fetcher = FakeFetcher([])
+    with pytest.raises(SnapshotError, match="refusing to overwrite"):
+        SnapshotCollector(
+            SnapshotConfig(snapshot_id="next", output_root=root, fixed_output=True),
+            fetcher=fetcher,
+        ).collect()
+    assert not fetcher.urls
+    assert original == {path.relative_to(root): path.read_bytes()
+                        for path in root.rglob("*") if path.is_file()}
+
+
 def test_collect_publishes_complete_snapshot_atomically(tmp_path: Path) -> None:
     fetcher = FakeFetcher(
         [
@@ -266,6 +468,8 @@ def test_collect_publishes_complete_snapshot_atomically(tmp_path: Path) -> None:
         "page_request_count": 1,
         "terminal_offset": 1,
         "image_request_count": 2,
+        "fetched_image_count": 2,
+        "reused_image_count": 0,
         "song_count": 2,
         "unique_jacket_url_count": 2,
         "stored_jacket_count": 1,
@@ -399,7 +603,7 @@ def test_fixed_output_keeps_previous_snapshot_on_failure_and_discards_stale_inco
             ),
             fetcher=FakeFetcher(
                 [
-                    response(PAGE, "text/html"),
+                    response(PAGE.replace(b"img=one", b"img=new"), "text/html"),
                     response(EMPTY_PAGE, "text/html"),
                     response(b"unavailable", "text/plain", error="HTTP 503"),
                     response(b"unavailable", "text/plain", error="HTTP 503"),
