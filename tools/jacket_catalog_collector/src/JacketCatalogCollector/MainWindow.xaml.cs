@@ -613,6 +613,20 @@ public partial class MainWindow : Window
         }
     }
 
+    private void CancelUnregisteredReview_Click(object sender, RoutedEventArgs e) => viewModel.CancelUnregisteredReview();
+
+    private async void RegisterUnregistered_Click(object sender, RoutedEventArgs e)
+    {
+        if (!CanStartOperation() || !viewModel.CanRegisterUnregisteredSongs) return;
+        try
+        {
+            operationCancellation = new CancellationTokenSource();
+            await viewModel.RegisterUnregisteredSongsAsync(operationCancellation.Token);
+        }
+        catch (Exception) { /* The ViewModel exposes the diagnostic. */ }
+        finally { operationCancellation?.Dispose(); operationCancellation = null; }
+    }
+
     private async void UpdateOfficialSnapshot_Click(object sender, RoutedEventArgs e)
     {
         if (!CanStartOperation() || !viewModel.CanUpdateOfficialSnapshot)

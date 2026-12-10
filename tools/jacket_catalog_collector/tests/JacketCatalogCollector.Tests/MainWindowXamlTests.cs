@@ -12,6 +12,91 @@ namespace JacketCatalogCollector.Tests;
 
 public sealed class MainWindowXamlTests
 {
+    [Fact]
+    public void RegistryReviewRendersAndUpdatesModeAliasSearchAndConfirmationGuard()
+    {
+        Exception? failure = null;
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                var report = MasterUpdateServiceTests.ReviewReport();
+                var model = new MainViewModel(new ReviewMaster(report), new UnusedProjection());
+                model.UpdateMasterAsync().GetAwaiter().GetResult();
+                XNamespace p = "http://schemas.microsoft.com/winfx/2006/xaml/presentation";
+                XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+                var card = new XElement(LoadMainWindow().Descendants().Single(e => e.Attribute(x + "Name")?.Value == "UnregisteredReviewCard"));
+                foreach (var handler in card.DescendantsAndSelf().Attributes("Click").ToArray()) handler.Remove();
+                var theme = XDocument.Load(Path.Combine(Path.GetDirectoryName(GetMainWindowPath())!, "StudioTheme.xaml")).Root!;
+                var xml = new XElement(p + "Window", new XAttribute(XNamespace.Xmlns + "x", x),
+                    new XElement(p + "Window.Resources", new XElement(p + "ResourceDictionary",
+                        new XElement(p + "ResourceDictionary.MergedDictionaries", theme),
+                        new XElement(p + "BooleanToVisibilityConverter", new XAttribute(x + "Key", "BooleanToVisibilityConverter")))), card);
+                var window = (Window)XamlReader.Parse(xml.ToString());
+                window.DataContext = model;
+                var surface = (FrameworkElement)window.Content;
+                surface.Measure(new Size(1100, 900));
+                surface.Arrange(new Rect(0, 0, 1100, 900));
+                surface.UpdateLayout();
+                var confirm = Descendants<Button>(surface).Single(b => b.Content?.ToString()?.StartsWith("確認済みの") == true);
+                Assert.False(confirm.IsEnabled);
+                var row = model.UnregisteredSongs[1];
+                var similarDetails = Descendants<TextBlock>(surface).Single(t => ReferenceEquals(t.DataContext, row)
+                    && BindingOperations.GetBinding(t, TextBlock.TextProperty)?.Path.Path == "SimilarDetails");
+                Assert.Equal(row.SimilarDetails, similarDetails.Text);
+                var similarNotice = (Border)((StackPanel)similarDetails.Parent).Parent;
+                Assert.Equal(Visibility.Visible, similarNotice.Visibility);
+                Assert.Equal(1, Grid.GetRow(similarNotice));
+                Assert.Equal(3, Grid.GetColumnSpan(similarNotice));
+                Assert.Contains("Existing / Artist", similarDetails.Text);
+                var mode = Descendants<ComboBox>(surface).Single(c => ReferenceEquals(c.DataContext, row) && c.ItemsSource == row.RegistrationModes);
+                mode.SelectedIndex = 2;
+                surface.UpdateLayout();
+                Assert.Null(row.SelectedTarget);
+                Assert.False(confirm.IsEnabled);
+                var alias = Descendants<ComboBox>(surface).Single(c => ReferenceEquals(c.DataContext, row) && c.DisplayMemberPath == "Display");
+                alias.SelectedItem = row.AliasTargets[1];
+                surface.UpdateLayout();
+                Assert.Equal("song_0000000000000002", row.SelectedTarget!.SongId);
+                Assert.True(confirm.IsEnabled);
+                var search = Descendants<TextBox>(surface).Single(t => ReferenceEquals(t.DataContext, row));
+                Assert.Same(window.FindResource("SearchBox"), search.Style);
+                var placeholder = (TextBlock)search.Template.FindName("Placeholder", search);
+                Assert.Equal("曲名・アーティスト・song_id で絞り込み", placeholder.Text);
+                Assert.Equal(Visibility.Visible, placeholder.Visibility);
+                search.Text = "Existing";
+                surface.UpdateLayout();
+                Assert.Equal(Visibility.Collapsed, placeholder.Visibility);
+                Assert.Equal("Existing", row.AliasSearch);
+                Assert.Single(row.AliasTargets);
+                mode.SelectedIndex = 0;
+                surface.UpdateLayout();
+                Assert.False(confirm.IsEnabled);
+            }
+            catch (Exception exception) { failure = exception; }
+        });
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        Assert.True(thread.Join(TimeSpan.FromSeconds(15)));
+        if (failure is not null) ExceptionDispatchInfo.Capture(failure).Throw();
+    }
+
+    private static IEnumerable<T> Descendants<T>(DependencyObject root) where T : DependencyObject
+    {
+        if (root is T value) yield return value;
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+            foreach (var child in Descendants<T>(VisualTreeHelper.GetChild(root, i))) yield return child;
+    }
+    private sealed class ReviewMaster(UnregisteredSongReport report) : IMasterUpdateService
+    {
+        public Task<MasterSummary> InspectAsync(string path, CancellationToken token) => throw new NotSupportedException();
+        public Task<MasterUpdateResult> UpdateAsync(string path, CancellationToken token) => Task.FromResult(new MasterUpdateResult(null, null!, report));
+    }
+    private sealed class UnusedProjection : IProjectionService
+    {
+        public Task<ReviewProjection> LoadAsync(string master, string catalog, CancellationToken token) => throw new NotSupportedException();
+    }
+
     [Theory]
     [InlineData("検索結果から曲を選択", false)]
     [InlineData("予定song", true)]

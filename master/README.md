@@ -1,5 +1,23 @@
 # マスタDB生成
 
+未登録 presentation は DDR WORLD 全ページ取得より前に全件検出し、DB を生成せず非 0 終了します。
+`python -X utf8 -m master --unregistered-report tmp/unregistered.json` で曲情報、公式 `mlist.html` の枠（GP / アーケード / EXTRA STAGE / FINAL STAGE / 未掲載）、GP 対象、類似既存曲と推奨ヒントを JSON に出力できます。
+通常は DDR GP Master Studio の Step 1「曲情報を更新」で各行を確認し、明示ボタンで登録して続行します。
+
+CLI で登録する場合は、次の配列を UTF-8 JSON として保存し、`python -X utf8 -m master.identity_registry register --input tmp/decisions.json` を実行します。
+`--registry <path>` で検証用登録簿を指定できます。
+
+```json
+[
+  {"title": "確認した曲名", "artist": "アーティスト", "candidate_song_id": "song_0123456789abcdef", "mode": "new"},
+  {"title": "確認した別表記", "artist": "アーティスト", "candidate_song_id": "song_fedcba9876543210", "mode": "alias", "target_song_id": "song_0000000000000001"}
+]
+```
+
+上記 ID は形式例です。`candidate_song_id` はレポートの値を使用し、alias の `target_song_id` は既存登録簿から選びます。
+全件の検証後、`song_id` 昇順・UTF-8/LF・indent=2・末尾改行で原子的に追記します。不正な mode / ID / JSON、重複 presentation、存在しない紐付け先がある場合は全件無変更で失敗します。
+登録後にマスタ生成を再実行し、`master/song_identity_registry.json` は必要に応じて Git コミットしてください。
+
 BEMANIWiki の DanceDanceRevolution GRAND PRIX 全曲リスト／新曲リスト、公式収録曲一覧、DDR WORLD公式楽曲一覧を取得し、SQLiteのM4 master DBをローカルで生成します。公式ページの曲名・アーティストを正本にし、譜面レベルはDDR WORLD公式を優先し、BEMANIWikiを補完情報として扱います。
 
 ## Source

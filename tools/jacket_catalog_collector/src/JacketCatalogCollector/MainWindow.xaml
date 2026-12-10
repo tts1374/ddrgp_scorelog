@@ -243,6 +243,100 @@
                         </Border>
                     </Grid>
 
+                    <Border x:Name="UnregisteredReviewCard" Margin="0,12,0,0"
+                            Visibility="{Binding HasUnregisteredSongs, Converter={StaticResource BooleanToVisibilityConverter}}">
+                        <Border.Style>
+                            <Style TargetType="Border" BasedOn="{StaticResource Card}">
+                                <Setter Property="BorderBrush" Value="{StaticResource StudioSuccess}" />
+                                <Style.Triggers><DataTrigger Binding="{Binding HasUnregisteredAttention}" Value="True"><Setter Property="BorderBrush" Value="{StaticResource StudioWarning}" /></DataTrigger></Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <StackPanel IsEnabled="{Binding CanUpdateMaster}">
+                            <DockPanel>
+                                <Border DockPanel.Dock="Right">
+                                    <Border.Style>
+                                        <Style TargetType="Border" BasedOn="{StaticResource ChipGood}">
+                                            <Style.Triggers><DataTrigger Binding="{Binding HasUnregisteredAttention}" Value="True">
+                                                <Setter Property="Background" Value="#3D3025" /><Setter Property="BorderBrush" Value="#715B3E" /><Setter Property="TextElement.Foreground" Value="{StaticResource StudioWarning}" />
+                                            </DataTrigger></Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <TextBlock Text="{Binding UnregisteredSelectionDisplay}" />
+                                </Border>
+                                <StackPanel>
+                                    <TextBlock Text="SONG IDENTITY REGISTRY" Style="{StaticResource Kicker}" />
+                                    <TextBlock Text="{Binding UnregisteredTitle}" Style="{StaticResource PanelTitle}" />
+                                </StackPanel>
+                            </DockPanel>
+                            <TextBlock Text="未登録曲を検出しました。曲情報と登録方法を確認して続行してください。" Style="{StaticResource Muted}" Margin="0,5,0,12" />
+                            <Border Background="{StaticResource StudioRaised}" CornerRadius="5" Padding="10" Margin="0,0,0,10">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding UnregisteredSummary}" Foreground="{StaticResource StudioSuccess}" TextWrapping="Wrap" />
+                                    <TextBlock Text="公式完全一致・類似曲なしの行は新曲として仮選択しています。要確認の行は登録方法を選んでください。" Style="{StaticResource Muted}" Margin="0,5,0,0" />
+                                </StackPanel>
+                            </Border>
+                            <ItemsControl ItemsSource="{Binding UnregisteredSongs}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Padding="12" Margin="0,0,0,8" Background="{StaticResource StudioBackground}" CornerRadius="6" BorderThickness="1">
+                                            <Border.Style>
+                                                <Style TargetType="Border">
+                                                    <Setter Property="BorderBrush" Value="{StaticResource StudioBorder}" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding NeedsAttention}" Value="True"><Setter Property="BorderBrush" Value="{StaticResource StudioWarning}" /></DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Border.Style>
+                                            <Grid>
+                                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="180" /><ColumnDefinition Width="310" /></Grid.ColumnDefinitions>
+                                                <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                                                <StackPanel Margin="0,0,14,0">
+                                                    <TextBlock Text="{Binding Song.Title}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                                    <TextBlock Text="{Binding Song.Artist}" Style="{StaticResource Muted}" Margin="0,3,0,4" />
+                                                    <TextBlock Text="{Binding Metadata}" Style="{StaticResource Muted}" FontSize="10" FontFamily="Consolas, Yu Gothic UI" />
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="1" Margin="0,0,10,0">
+                                                    <Border Style="{StaticResource Chip}" Margin="0,0,0,5"><TextBlock Text="{Binding OfficialDisplay}" TextWrapping="Wrap" /></Border>
+                                                    <Border ToolTip="{Binding SimilarDetails}">
+                                                        <Border.Style>
+                                                            <Style TargetType="Border" BasedOn="{StaticResource ChipGood}">
+                                                                <Style.Triggers><DataTrigger Binding="{Binding HasSimilarSongs}" Value="True">
+                                                                    <Setter Property="Background" Value="#3D3025" /><Setter Property="BorderBrush" Value="#715B3E" /><Setter Property="TextElement.Foreground" Value="{StaticResource StudioWarning}" />
+                                                                </DataTrigger></Style.Triggers>
+                                                            </Style>
+                                                        </Border.Style>
+                                                        <TextBlock Text="{Binding SimilarDisplay}" />
+                                                    </Border>
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="2">
+                                                    <ComboBox ItemsSource="{Binding RegistrationModes}" SelectedIndex="{Binding SelectedMode, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                                    <StackPanel Visibility="{Binding IsAlias, Converter={StaticResource BooleanToVisibilityConverter}}" Margin="0,7,0,0">
+                                                        <TextBox Text="{Binding AliasSearch, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource SearchBox}" Tag="曲名・アーティスト・song_id で絞り込み" ToolTip="曲名・アーティスト・song_id で検索" AutomationProperties.Name="alias 紐付け先を検索" Margin="0,0,0,5" />
+                                                        <ComboBox ItemsSource="{Binding AliasTargets}" SelectedItem="{Binding SelectedTarget, Mode=TwoWay}" DisplayMemberPath="Display" IsTextSearchEnabled="True" TextSearch.TextPath="Display" />
+                                                        <TextBlock Text="曲名で検索・選択できます。既存 song_id を維持し、別表記だけを追加します。" Style="{StaticResource Muted}" Foreground="{StaticResource StudioAccent}" Margin="0,5,0,0" />
+                                                    </StackPanel>
+                                                    <TextBlock Text="{Binding Song.RecommendationHint}" Style="{StaticResource Muted}" Margin="0,5,0,0" />
+                                                </StackPanel>
+                                                <Border Grid.Row="1" Grid.ColumnSpan="3" Style="{StaticResource NoticeWarn}" Padding="8,6" Margin="0,8,0,0"
+                                                        Visibility="{Binding HasSimilarSongs, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                                    <StackPanel>
+                                                        <TextBlock Text="類似する既存曲:" FontWeight="SemiBold" />
+                                                        <TextBlock Text="{Binding SimilarDetails}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                                    </StackPanel>
+                                                </Border>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <Separator Margin="0,6,0,10" />
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Content="{Binding RegisterUnregisteredButtonDisplay}" Style="{StaticResource PrimaryButton}" IsEnabled="{Binding CanRegisterUnregisteredSongs}" Click="RegisterUnregistered_Click" />
+                                <Button Content="キャンセル" HorizontalAlignment="Left" Click="CancelUnregisteredReview_Click" />
+                            </DockPanel>
+                            <TextBlock Text="登録後にマスタ更新を続行します。登録簿の変更は必要に応じて Git コミットしてください。" Style="{StaticResource Muted}" Margin="0,8,0,0" />
+                        </StackPanel>
+                    </Border>
                     <Border Style="{StaticResource Card}" Margin="0,12,0,0"
                             Visibility="{Binding CanCancelMaster, Converter={StaticResource BooleanToVisibilityConverter}}">
                         <StackPanel>

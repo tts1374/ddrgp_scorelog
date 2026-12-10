@@ -137,6 +137,12 @@ DDR WORLD公式で上書き・追加したchartは、`notes` に公式source URL
 
 `master/song_identity_registry.json`は既存配布masterの`songs`と`song_aliases`からbootstrapしたreview済みidentity正本である。canonical表記を修正しても、登録済みpresentationが解決する既存`song_id`を維持する。新曲または新しいsource表記は自動採番せず、候補をreviewしてregistryへ追加してから生成する。registry bootstrapは既存配布masterからの初期作成・監査用で、通常build時にregistryを上書きしない。
 
+`python -X utf8 -m master --unregistered-report <path>` は Wiki 全曲・新曲と公式 GP の補完対象を全件検査し、未登録時は DDR WORLD 全ページ取得前に JSON を書いて非 0 終了する。既存出力 DB は変更しない。レポートは `schema_version: 1`、`songs`、alias 選択用の `existing_songs` を持つ。各未登録行は `title` / `artist` / `candidate_song_id`、Wiki の `version` / `source_version` / `bpm` / `availability`、`official_slots`（GP 表・アーケード表・EXTRA STAGE 表・FINAL STAGE 表・未掲載）、`official_exact_match`、`grand_prix_play_available`、`similar_existing_songs`（`song_id` / `presentations` / `reason`）、`recommended_mode` / `recommendation_hint` を持つ。公式枠の完全一致は曲名・アーティストの組で判定し、アーケード・EXTRA・FINAL 掲載だけで GP 対象へ昇格しない。類似候補は曲名の正規化一致、または4文字以上の曲名の類似度（同アーティスト0.82以上、異アーティスト0.92以上）で示し、正式な同定には使わない。
+
+`python -X utf8 -m master.identity_registry register --input <decisions.json> [--registry <path>]` はレビュー済み配列を受け取る。各行は `title` / `artist` / `candidate_song_id` / `mode` を持ち、`mode: "alias"` の場合だけ `target_song_id` を必須とする。`new` は V1 の候補 ID で新曲を作り、`alias` は既存 ID へ presentation を追加する。バッチ全体を検証してから song_id 昇順・UTF-8/LF・indent=2・末尾改行で原子的に更新し、不正 JSON、重複 presentation、不正 ID・mode、存在しない target は無変更で失敗する。
+
+M5c developer-only collector の Step 1 はこのレポートをインライン表示する。公式完全一致かつ類似候補なしだけ `new` を仮選択し、それ以外は未選択とする。alias の紐付け先は類似候補を先頭に全既存曲から検索・選択できる。全行の選択後、明示ボタンで Python 登録 CLI → マスタ更新を実行する。確認のキャンセルでは登録簿・DB を変更せず、登録後のマスタ更新中のキャンセルでは登録簿の元の bytes を復元する。登録済みでマスタ更新が失敗した場合は登録済みであることを表示して再更新を案内する。
+
 ### `master_metadata`
 
 - `master_version`

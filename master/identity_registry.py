@@ -3,8 +3,11 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import re
 import sqlite3
+import sys
+import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -13,6 +16,15 @@ IDENTITY_CONTRACT = "stable_identity_id_v1"
 REGISTRY_SCHEMA_VERSION = 1
 DEFAULT_REGISTRY_PATH = Path(__file__).with_name("song_identity_registry.json")
 SONG_ID_PATTERN = re.compile(r"^song_[0-9a-f]{16}$")
+
+
+def _unique_json_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    result: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"duplicate JSON field: {key}")
+        result[key] = value
+    return result
 
 
 def stable_identity_id_v1(prefix: str, *parts: str) -> str:
@@ -124,6 +136,19 @@ def write_bootstrap_registry(master_db_path: Path, output_path: Path) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
+    argv = sys.argv[1:] if argv is None else argv
+    if argv and argv[0] == "register":
+        parser = argparse.ArgumentParser(description="Register explicitly reviewed presentations.")
+        parser.add_argument("--input", type=Path, required=True)
+        parser.add_argument("--registry", type=Path, default=DEFAULT_REGISTRY_PATH)
+        args = parser.parse_args(argv[1:])
+        try:
+            count = register_decisions(args.input, args.registry)
+        except (ValueError, OSError) as error:
+            print(str(error), file=sys.stderr)
+            return 1
+        print(json.dumps({"registered_count": count}))
+        return 0
     parser = argparse.ArgumentParser(
         description="Bootstrap the reviewed song identity registry from a released master DB."
     )
@@ -132,6 +157,67 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     write_bootstrap_registry(args.master_db, args.output)
     return 0
+
+
+def register_decisions(input_path: Path, registry_path: Path = DEFAULT_REGISTRY_PATH) -> int:
+    """Validate the entire batch before atomically replacing the reviewed registry."""
+    registry = SongIdentityRegistry.load(registry_path)
+    document = json.loads(
+        registry_path.read_text(encoding="utf-8"), object_pairs_hook=_unique_json_object
+    )
+    if len(registry.identities) != sum(len(s["presentations"]) for s in document["songs"]):
+        raise ValueError("registry contains duplicate presentations")
+    decisions = json.loads(
+        input_path.read_text(encoding="utf-8"), object_pairs_hook=_unique_json_object
+    )
+    if not isinstance(decisions, list) or not decisions:
+        raise ValueError("registration input must be a non-empty array")
+    songs = {song["song_id"]: song for song in document["songs"]}
+    original_ids = set(songs)
+    presentations = set(registry.identities)
+    for decision in decisions:
+        if not isinstance(decision, dict):
+            raise ValueError("invalid registration decision")
+        mode = decision.get("mode")
+        required = {"title", "artist", "candidate_song_id", "mode"}
+        if mode == "alias":
+            required.add("target_song_id")
+        if mode not in ("new", "alias") or set(decision) != required:
+            raise ValueError("decision fields or mode are invalid")
+        title, artist = decision["title"], decision["artist"]
+        if not isinstance(title, str) or not title.strip() or not isinstance(artist, str):
+            raise ValueError("invalid presentation")
+        candidate = decision["candidate_song_id"]
+        if candidate != stable_identity_id_v1("song", title, artist):
+            raise ValueError("candidate_song_id does not match stable_identity_id_v1")
+        if (title, artist) in presentations:
+            raise ValueError("duplicate presentation")
+        presentations.add((title, artist))
+        presentation = {"title": title, "artist": artist}
+        if mode == "new":
+            if candidate in songs:
+                raise ValueError("song_id already exists; select alias explicitly")
+            songs[candidate] = {"song_id": candidate, "presentations": [presentation]}
+        else:
+            target = decision["target_song_id"]
+            if not isinstance(target, str) or target not in original_ids:
+                raise ValueError("target_song_id must reference an existing registry song")
+            songs[target]["presentations"].append(presentation)
+    document["songs"] = [songs[key] for key in sorted(songs)]
+    temporary = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w", encoding="utf-8", newline="\n", dir=registry_path.parent,
+            prefix=".registry-", suffix=".json", delete=False,
+        ) as stream:
+            temporary = Path(stream.name)
+            stream.write(json.dumps(document, ensure_ascii=False, indent=2) + "\n")
+        SongIdentityRegistry.load(temporary)
+        os.replace(temporary, registry_path)
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
+    return len(decisions)
 
 
 if __name__ == "__main__":

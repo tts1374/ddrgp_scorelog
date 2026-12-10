@@ -194,6 +194,7 @@ master DB inspectionは起動時・保存開始時に行う。固定pathだけ�
 - `M5c-6`: title/artist OCR failure diagnostics。profile比較と失敗理由の診断。
 
 `DDR GP Master Studio` は M5c developer-only collector の WPF シェル。
+`Step 1 未登録曲レビュー` は Song Identity Registry の未登録 presentation を全件確認し、明示操作で新曲または既存曲の別表記として登録する工程。検出レポートの `candidate_song_id` は V1 による候補、`official_slots` は公式一覧の掲載枠、`official_exact_match` は曲名・アーティストの完全一致、`similar_existing_songs` は参考候補、`recommended_mode` / `recommendation_hint` は表示用仮選択と案内を表す。登録入力の `mode` は `new` または `alias`、`target_song_id` は alias の既存紐付け先を表す。推奨や類似候補だけで登録を確定しない。
 `added_gp_song_count` は M4 master DB の検査で、候補 DB の GP 対象曲集合から更新前 DB の GP 対象曲集合を引いた曲数。
 `Step 3 AI 補助レビュー` のレーン A は誤同定防止ゲートを通過した参考候補、レーン B は要目視トリアージと手動下書きを扱う。AI の評価結果は `ai-review-suggestions.v1.json` に保存する。
 

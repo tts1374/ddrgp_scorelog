@@ -2,6 +2,89 @@ namespace JacketCatalogCollector.Tests;
 
 public sealed class MainViewModelTests
 {
+    [Fact]
+    public async Task UnregisteredReviewGuardsAliasTargetThenRegistersAndContinues()
+    {
+        using var database = new TestDatabase(master: true, catalog: true);
+        var service = new RegistryReviewMasterService();
+        var model = new MainViewModel(service, new StubProjectionService(Projection()), databasePaths: database.Paths);
+        await model.UpdateMasterAsync();
+        Assert.Equal("未登録曲の確認待ち", model.StatusTitle);
+        Assert.True(model.HasUnregisteredSongs);
+        Assert.Equal(1, model.UnregisteredSongs[0].SelectedMode);
+        var alias = model.UnregisteredSongs[1];
+        Assert.Equal(0, alias.SelectedMode);
+        Assert.False(model.CanRegisterUnregisteredSongs);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => model.RegisterUnregisteredSongsAsync());
+        alias.SelectedMode = 2;
+        Assert.False(model.CanRegisterUnregisteredSongs);
+        Assert.Equal("song_0000000000000001", alias.AliasTargets[0].SongId);
+        Assert.Equal(2, alias.AliasTargets.Length);
+        alias.SelectedTarget = alias.AliasTargets[1];
+        Assert.True(model.CanRegisterUnregisteredSongs);
+        await model.RegisterUnregisteredSongsAsync();
+        Assert.False(model.HasUnregisteredSongs);
+        Assert.Equal(2, service.Updates);
+        Assert.Equal("new", service.Decisions![0].Mode);
+        Assert.Equal("alias", service.Decisions[1].Mode);
+        Assert.Equal("song_0000000000000002", service.Decisions[1].TargetSongId);
+        Assert.Contains("song_identity_registry.json に 2 曲追記", model.LastOperationResultDisplay);
+    }
+
+    [Fact]
+    public async Task CancelUnregisteredReviewDoesNotRegisterOrChangeFiles()
+    {
+        using var database = new TestDatabase(master: true, catalog: true);
+        var original = File.ReadAllBytes(database.Paths.MasterPath);
+        var service = new RegistryReviewMasterService();
+        var model = new MainViewModel(service, new StubProjectionService(Projection()), databasePaths: database.Paths);
+        await model.UpdateMasterAsync();
+        model.CancelUnregisteredReview();
+        Assert.False(model.HasUnregisteredSongs);
+        Assert.False(model.CanRegisterUnregisteredSongs);
+        Assert.Null(service.Decisions);
+        Assert.Equal(original, File.ReadAllBytes(database.Paths.MasterPath));
+    }
+
+    [Fact]
+    public async Task FailedBuildAfterRegistrationClearsStaleDecisionsAndReportsRegisteredCountOnRetry()
+    {
+        using var database = new TestDatabase(master: true, catalog: true);
+        var service = new RegistryReviewMasterService { FailAfterRegistration = true };
+        var model = new MainViewModel(service, new StubProjectionService(Projection()), databasePaths: database.Paths);
+        await model.UpdateMasterAsync();
+        model.UnregisteredSongs[1].SelectedMode = 1;
+        await Assert.ThrowsAsync<RegistryUpdatedException>(() => model.RegisterUnregisteredSongsAsync());
+        Assert.False(model.HasUnregisteredSongs);
+        Assert.Contains("2 曲追記済み", model.StatusMessage);
+        service.FailAfterRegistration = false;
+        await model.UpdateMasterAsync();
+        Assert.Contains("song_identity_registry.json に 2 曲追記", model.LastOperationResultDisplay);
+    }
+
+    private sealed class RegistryReviewMasterService : IMasterUpdateService
+    {
+        public int Updates;
+        public RegistryDecision[]? Decisions;
+        public bool FailAfterRegistration;
+        public Task<MasterSummary> InspectAsync(string path, CancellationToken token) =>
+            Task.FromResult(new MasterSummary("v", "h", 1, 1, 1));
+        public Task<MasterUpdateResult> UpdateAsync(string path, CancellationToken token)
+        {
+            Updates++;
+            if (Decisions is not null && FailAfterRegistration)
+                throw new RegistryUpdatedException(Decisions.Length, new IOException("build failed"));
+            return Task.FromResult(Decisions is null
+                ? new MasterUpdateResult(null, null!, MasterUpdateServiceTests.ReviewReport())
+                : new MasterUpdateResult(null, new MasterSummary("v2", "h2", 2, 2, 2)));
+        }
+        public Task RegisterAsync(RegistryDecision[] decisions, CancellationToken token)
+        {
+            Decisions = decisions;
+            return Task.CompletedTask;
+        }
+    }
+
     [Theory]
     [InlineData("master")]
     [InlineData("official")]
