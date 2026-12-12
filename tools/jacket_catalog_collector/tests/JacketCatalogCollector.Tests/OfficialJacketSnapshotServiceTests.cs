@@ -30,6 +30,8 @@ public sealed class OfficialJacketSnapshotServiceTests : IDisposable
         Assert.Equal(2, metadata.SongCount);
         Assert.Equal(1, metadata.StoredImageCount);
         Assert.Equal(Path.GetFullPath(snapshotRoot), metadata.RootPath);
+        Assert.Null(metadata.FetchedImageCount);
+        Assert.Null(metadata.ReusedImageCount);
         Assert.NotNull(OfficialJacketSnapshotMetadataLoader.TryLoad(snapshotRoot));
     }
 
@@ -97,6 +99,33 @@ public sealed class OfficialJacketSnapshotServiceTests : IDisposable
         Assert.DoesNotContain("--snapshot-id", request.Arguments);
         Assert.DoesNotContain("--page-count", request.Arguments);
         Assert.DoesNotContain("--delay-seconds", request.Arguments);
+        Assert.DoesNotContain("--full-refresh", request.Arguments);
+    }
+
+    [Theory]
+    [InlineData(false, 0, 2)]
+    [InlineData(true, 2, 0)]
+    public async Task AdapterForwardsRefreshModeAndReadsBreakdownAndZeroProgress(
+        bool fullRefresh, int fetched, int reused)
+    {
+        var snapshotRoot = Path.Combine(root, "snapshot");
+        WriteCompleteSnapshot(snapshotRoot, "current", 2, 1);
+        var summaryPath = Path.Combine(snapshotRoot, "summary.json");
+        var summary = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(summaryPath))!;
+        summary["fetched_image_count"] = fetched;
+        summary["reused_image_count"] = reused;
+        File.WriteAllText(summaryPath, summary.ToJsonString());
+        var runner = new StreamingRunner(
+            "{\"event\":\"progress\",\"phase\":\"jackets\",\"completed\":0,\"total\":0}");
+        var service = new PythonOfficialJacketSnapshotService(runner, root, snapshotRoot);
+        var progress = new List<OfficialJacketSnapshotProgress>();
+
+        var result = await service.UpdateAsync(new ImmediateProgress(progress), CancellationToken.None, fullRefresh);
+
+        Assert.Equal(fullRefresh, Assert.Single(runner.Requests).Arguments.Contains("--full-refresh"));
+        Assert.Equal(fetched, result.Metadata.FetchedImageCount);
+        Assert.Equal(reused, result.Metadata.ReusedImageCount);
+        Assert.Equal(new OfficialJacketSnapshotProgress("jackets", 0, 0), Assert.Single(progress));
     }
 
     [Fact]

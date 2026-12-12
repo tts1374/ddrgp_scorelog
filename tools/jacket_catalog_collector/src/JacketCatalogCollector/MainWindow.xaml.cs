@@ -633,10 +633,38 @@ public partial class MainWindow : Window
         {
             return;
         }
+        await UpdateOfficialSnapshotAsync(fullRefresh: false);
+    }
+
+    private async void FullRefreshOfficialSnapshot_Click(object sender, RoutedEventArgs e)
+    {
+        if (!CanStartOperation() || !viewModel.CanUpdateOfficialSnapshot)
+        {
+            return;
+        }
+        if (MessageBox.Show(
+                this,
+                "公式サイトからすべてのジャケット画像を再取得します。\n画像数に応じて時間がかかります。全件を再取得しますか？",
+                "公式ジャケット情報の全件再取得",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Question,
+                MessageBoxResult.No) != MessageBoxResult.Yes)
+        {
+            return;
+        }
+        await UpdateOfficialSnapshotAsync(fullRefresh: true);
+    }
+
+    private async Task UpdateOfficialSnapshotAsync(bool fullRefresh)
+    {
+        if (!CanStartOperation() || !viewModel.CanUpdateOfficialSnapshot)
+        {
+            return;
+        }
         try
         {
             operationCancellation = new CancellationTokenSource();
-            await viewModel.UpdateOfficialSnapshotAsync(operationCancellation.Token);
+            await viewModel.UpdateOfficialSnapshotAsync(operationCancellation.Token, fullRefresh);
         }
         catch (Exception)
         {

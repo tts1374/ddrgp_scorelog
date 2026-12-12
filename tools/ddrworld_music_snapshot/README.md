@@ -49,6 +49,25 @@ pageで楽曲行が0件になったpageを終端確認として扱います。�
 offset 0の空pageも有効なsnapshotの終端にはなりません。`manifest.json`の`pagination`へ安全上限、
 終端offset、終端pageの検証結果を記録します。
 
+`--fixed-output` の既定は差分更新です。一覧 HTML は終端確認まで毎回全ページ取得し、
+完成済みの既存 snapshot と `source_url` が一致する画像を read-only で検証します。
+`error` が null、`local_path` が `jackets/` 直下の通常ファイルであり、画像シグネチャ、
+content type、SHA-256、byte size が記録と完全一致する場合だけ作業先へコピーします。
+パストラバーサル・シンボリックリンクは再利用せず、欠損・不一致・新規 URL は HTTP 再取得します。
+旧 snapshot がない場合も全画像を取得します。旧一覧から消えた曲・画像は持ち越しません。
+
+同じ URL の画像差し替えを反映したい場合は、上のコマンドへ `--full-refresh` を追加します。
+この操作は既存画像を再利用せず全画像を取得します。直列・最低2秒待機・リトライ0は両方式で共通です。
+未完成 status や必須構成の不整合がある既存 root は引き続き上書き拒否します。
+完成済み status の画像レコード・ファイルの破損は再取得で修復し、新 snapshot は厳格な v1 検証後に公開します。
+
+`summary.json` の `image_request_count` は v1 互換の画像 URL レコード数を維持します。
+`fetched_image_count` は今回 HTTP 取得した一意 URL 数、`reused_image_count` は既存再利用した
+一意 URL 数です（同じ hash の別 URL も別レコードとして数えます）。`request_count` は実 HTTP 数、
+つまり保存 HTML ページ数 + 終端確認1回 + `fetched_image_count` です。
+再利用画像には `manifest.json` の `reused_from_snapshot_id` へ直前の取得識別子を記録します。
+新規取得0件でも `jackets` の進捗は全対象曲数を分母として完了します。
+
 ## Output and publication boundary
 
 `--fixed-output`での出力は次の固定構成です。`snapshot-id`は内部の取得識別子として

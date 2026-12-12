@@ -387,7 +387,8 @@ public sealed class ReleaseVerificationTests
             Task.FromResult<OfficialJacketSnapshotMetadata?>(null);
 
         public Task<OfficialJacketSnapshotUpdateResult> UpdateAsync(
-            IProgress<OfficialJacketSnapshotProgress>? progress, CancellationToken token) =>
+            IProgress<OfficialJacketSnapshotProgress>? progress, CancellationToken token,
+            bool fullRefresh = false) =>
             throw new NotSupportedException();
     }
 }

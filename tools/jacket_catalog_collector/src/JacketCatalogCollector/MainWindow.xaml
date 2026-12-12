@@ -237,8 +237,12 @@
                                 <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding OfficialSnapshotPathDisplay, Mode=OneWay}" Margin="0,0,0,6" />
                             </Grid>
 
-                                <Button Content="公式ジャケット情報を更新" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left"
+                                <WrapPanel>
+                                    <Button Content="公式ジャケット情報を更新" Style="{StaticResource PrimaryButton}" Margin="0,0,8,6"
                                         IsEnabled="{Binding CanUpdateOfficialSnapshot}" Click="UpdateOfficialSnapshot_Click" />
+                                    <Button Content="全件を再取得" Margin="0,0,0,6"
+                                            IsEnabled="{Binding CanUpdateOfficialSnapshot}" Click="FullRefreshOfficialSnapshot_Click" />
+                                </WrapPanel>
                             </StackPanel>
                         </Border>
                     </Grid>

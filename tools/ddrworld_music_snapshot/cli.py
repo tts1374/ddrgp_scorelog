@@ -41,6 +41,10 @@ def build_parser() -> argparse.ArgumentParser:
         help="Publish to the fixed repository snapshot root.",
     )
     fetch.add_argument("--output-root", type=Path, default=Path("data/ddrworld_music_snapshot"))
+    fetch.add_argument(
+        "--full-refresh", action="store_true",
+        help="Fetch every jacket even when a fixed snapshot can be reused.",
+    )
     fetch.add_argument("--incomplete-root", type=Path, default=None)
     fetch.add_argument("--cancel-file", type=Path, default=None)
     fetch.add_argument(
@@ -67,6 +71,7 @@ def config_from_args(args: argparse.Namespace) -> SnapshotConfig:
         connect_timeout_seconds=getattr(args, "connect_timeout_seconds", 10.0),
         read_timeout_seconds=getattr(args, "read_timeout_seconds", 30.0),
         fixed_output=getattr(args, "fixed_output", False),
+        full_refresh=getattr(args, "full_refresh", False),
         incomplete_root=getattr(args, "incomplete_root", None),
         cancel_file=getattr(args, "cancel_file", None),
     )
