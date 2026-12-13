@@ -44,7 +44,7 @@ jobs:
 
       - name: Install locked dependencies
         working-directory: web/identity-api
-        run: npm ci --legacy-peer-deps
+        run: npm ci
 
       - name: Verify Web application
         working-directory: web/identity-api

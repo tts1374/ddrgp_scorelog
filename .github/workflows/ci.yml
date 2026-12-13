@@ -32,7 +32,7 @@ jobs:
 
       - name: Install locked dependencies
         working-directory: web/identity-api
-        run: npm ci --legacy-peer-deps
+        run: npm ci
 
       - name: Typecheck and test
         working-directory: web/identity-api
