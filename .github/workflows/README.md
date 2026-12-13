@@ -1,5 +1,7 @@
 # GitHub Actions
 
+`ci.yml`と`deploy-web.yml`は、`web/identity-api`の依存関係を`npm ci`でlockfileどおりにインストールし、peer dependencyの整合性も検証する。ローカル検証も[Web README](../../web/identity-api/README.md#local-validation)の同じ手順を使う。
+
 ## `deploy-web.yml`
 
 公開Web applicationをmain merge後にproductionへ反映するworkflow。
