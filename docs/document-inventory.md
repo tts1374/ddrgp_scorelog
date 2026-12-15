@@ -125,6 +125,7 @@
 | `docs/adr/0013-song-ac-history-reference-data.md` | 履歴 | Accepted ADR。曲版のAC収録歴参照データと既存play再集計 |
 | `docs/adr/0014-formal-timestamps-and-bounded-compatibility.md` | 履歴 | Accepted ADR。正式保存日時のUTC正規化と復元互換性境界 |
 | `docs/checklists/issue-266-workflow-evaluation.md` | 履歴 | Issue #266の開発フロー評価・変更根拠の記録 |
+| `docs/checklists/issue-338-execution-eval.md` | 履歴 | Issue #338の最小実行ベースEval設計・PoC採用判断・検証記録 |
 | `docs/checklists/m0_input_boundary.md` | 履歴 | 完了済みM0の検収記録。現行入力契約と回帰条件への導線を明示済み |
 
 ### 画面仕様・mock・visual asset
@@ -144,9 +145,9 @@
 |---|---:|
 | 現行 | 28 |
 | 要更新 | 0 |
-| 履歴 | 20 |
+| 履歴 | 21 |
 | 整理候補 | 0 |
-| 合計 | 48 |
+| 合計 | 49 |
 
 ## 次回棚卸しの契機
 
