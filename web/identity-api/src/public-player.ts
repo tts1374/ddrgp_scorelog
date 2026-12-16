@@ -18,12 +18,6 @@ interface PlayerRow {
   public_bests_updated_at: string | null;
 }
 
-interface StyleAggregateRow {
-  play_style: "SINGLE" | "DOUBLE";
-  active_chart_count: number;
-  active_published_best_count: number;
-}
-
 interface PublishedCountRow {
   play_style: "SINGLE" | "DOUBLE";
   published_best_count: number;
@@ -201,17 +195,7 @@ export async function loadPublicPlayer(
   const player = await findPlayer(db, publicPlayerId);
   if (player === null) return null;
 
-  const [styleResult, publishedResult, levelResult, flareResult] = await Promise.all([
-    db.prepare(
-      `SELECT c.play_style,
-              COUNT(*) AS active_chart_count,
-              SUM(CASE WHEN b.chart_id IS NOT NULL THEN 1 ELSE 0 END) AS active_published_best_count
-       FROM charts c
-       LEFT JOIN player_chart_bests b
-         ON b.chart_id = c.chart_id AND b.player_id = ?1
-       WHERE c.is_removed = 0
-       GROUP BY c.play_style`,
-    ).bind(player.id).all<StyleAggregateRow>(),
+  const [publishedResult, levelResult, flareResult] = await Promise.all([
     db.prepare(
       `SELECT c.play_style, COUNT(*) AS published_best_count,
               SUM(CASE WHEN b.best_score >= 990000 THEN 1 ELSE 0 END) AS aaa_count,
@@ -263,8 +247,16 @@ export async function loadPublicPlayer(
 
   const summaries = Object.fromEntries(styles.map((style) => {
     const playStyle = toPlayStyle(style);
-    const aggregate = styleResult.results.find((row) => row.play_style === playStyle);
     const published = publishedResult.results.find((row) => row.play_style === playStyle);
+    const styleLevels = levelResult.results.filter((row) => row.play_style === playStyle);
+    const activeChartCount = styleLevels.reduce(
+      (sum, row) => sum + Number(row.active_chart_count),
+      0,
+    );
+    const activePublishedBestCount = styleLevels.reduce(
+      (sum, row) => sum + Number(row.active_published_best_count),
+      0,
+    );
     const flare = calculateFlareSkill(flareResult.results
       .filter((row) => row.play_style === playStyle)
       .map((row) => ({
@@ -280,10 +272,9 @@ export async function loadPublicPlayer(
       published_best_count: Number(published?.published_best_count ?? 0),
       aaa_count: Number(published?.aaa_count ?? 0),
       fc_plus_count: Number(published?.fc_plus_count ?? 0),
-      active_chart_count: Number(aggregate?.active_chart_count ?? 0),
-      active_published_best_count: Number(aggregate?.active_published_best_count ?? 0),
-      levels: levelResult.results
-        .filter((row) => row.play_style === playStyle)
+      active_chart_count: activeChartCount,
+      active_published_best_count: activePublishedBestCount,
+      levels: styleLevels
         .map((row) => ({
           level: Number(row.level),
           active_chart_count: Number(row.active_chart_count),
