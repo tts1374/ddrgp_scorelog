@@ -54,6 +54,22 @@ def test_unregistered_report_collects_all_slots_and_similar_candidates() -> None
         assert row["recommended_mode"] == "new"
 
 
+def test_unregistered_report_preserves_exact_title_similarity_reason() -> None:
+    registry = SongIdentityRegistry(
+        {
+            ("MAKE IT BETTER", "Other Artist"): "song_0000000000000001",
+            ("MAKE IT BETTER X", "Other Artist"): "song_0000000000000001",
+        }
+    )
+    report = builder.collect_unregistered_report(
+        FIXTURE_HTML, FIXTURE_HTML, OFFICIAL_FIXTURE_HTML, registry
+    )
+    song = next(s for s in report["songs"] if s["title"] == "MAKE IT BETTER")
+    assert len(song["similar_existing_songs"]) == 1
+    assert song["similar_existing_songs"][0]["song_id"] == "song_0000000000000001"
+    assert song["similar_existing_songs"][0]["reason"] == "曲名一致・表記差候補"
+
+
 def test_report_path_cannot_overwrite_registry_or_database(tmp_path: Path) -> None:
     path = tmp_path / "protected"
     path.write_bytes(b"original")

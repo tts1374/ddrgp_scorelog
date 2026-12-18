@@ -2731,9 +2731,15 @@ def collect_unregistered_report(
             ).ratio() >= (0.82 if normalize_availability_alias_key(artist) ==
                           normalize_availability_alias_key(song.artist) else 0.92):
                 reason = "曲名が類似"
-            if reason:
-                similar[song_id] = {"song_id": song_id,
-                                    "presentations": existing[song_id], "reason": reason}
+            if reason and (
+                song_id not in similar
+                or similar[song_id]["reason"] != "曲名一致・表記差候補"
+            ):
+                similar[song_id] = {
+                    "song_id": song_id,
+                    "presentations": existing[song_id],
+                    "reason": reason,
+                }
         official = official_rows.get(key)
         default_new = official is not None and not similar
         result.append({
