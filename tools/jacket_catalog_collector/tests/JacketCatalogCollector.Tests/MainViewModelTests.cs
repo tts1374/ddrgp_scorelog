@@ -32,6 +32,34 @@ public sealed class MainViewModelTests
     }
 
     [Fact]
+    public void AliasSearchMatchesSecondaryPresentationsAndSongId()
+    {
+        var unregistered = new UnregisteredSong(
+            "Candidate", "Artist", "song_9999999999999999", "DDR WORLD", "DDR WORLD", "150", "",
+            ["未掲載"], false, false, [], null, "hint");
+        var multiPresentation = new RegistrySong(
+            "song_0000000000000010",
+            [
+                new RegistryPresentation("Primary Title", "Primary Artist"),
+                new RegistryPresentation("Secondary Alias Title", "Alternate Composer"),
+            ]);
+        var other = new RegistrySong(
+            "song_0000000000000020",
+            [new RegistryPresentation("Unrelated Song", "Other Artist")]);
+
+        var row = new UnregisteredSongReviewRow(unregistered, [multiPresentation, other]);
+
+        row.AliasSearch = "Secondary Alias";
+        Assert.Equal(["song_0000000000000010"], row.AliasTargets.Select(s => s.SongId).ToArray());
+
+        row.AliasSearch = "alternate composer";
+        Assert.Equal(["song_0000000000000010"], row.AliasTargets.Select(s => s.SongId).ToArray());
+
+        row.AliasSearch = "0000000000000010";
+        Assert.Equal(["song_0000000000000010"], row.AliasTargets.Select(s => s.SongId).ToArray());
+    }
+
+    [Fact]
     public async Task CancelUnregisteredReviewDoesNotRegisterOrChangeFiles()
     {
         using var database = new TestDatabase(master: true, catalog: true);

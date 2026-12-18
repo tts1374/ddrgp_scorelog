@@ -10,6 +10,12 @@ public sealed record RegistrySong(
     [property: JsonRequired] RegistryPresentation[] Presentations)
 {
     public string Display => $"{Presentations[0].Title} / {Presentations[0].Artist} ({SongId})";
+    public bool MatchesSearch(string query) =>
+        SongId.Contains(query, StringComparison.CurrentCultureIgnoreCase) ||
+        Display.Contains(query, StringComparison.CurrentCultureIgnoreCase) ||
+        Presentations.Any(p =>
+            p.Title.Contains(query, StringComparison.CurrentCultureIgnoreCase) ||
+            p.Artist.Contains(query, StringComparison.CurrentCultureIgnoreCase));
 }
 public sealed record SimilarRegistrySong(
     [property: JsonRequired] string SongId,
@@ -44,7 +50,7 @@ public sealed class UnregisteredSongReviewRow : INotifyPropertyChanged
     private readonly RegistrySong[] allAliasTargets;
     private string aliasSearch = "";
     public RegistrySong[] AliasTargets => string.IsNullOrWhiteSpace(aliasSearch) ? allAliasTargets :
-        allAliasTargets.Where(s => s.Display.Contains(aliasSearch, StringComparison.CurrentCultureIgnoreCase)).ToArray();
+        allAliasTargets.Where(s => s.MatchesSearch(aliasSearch)).ToArray();
     public string AliasSearch
     {
         get => aliasSearch;
