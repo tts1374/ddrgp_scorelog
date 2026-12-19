@@ -1,5 +1,6 @@
 import { env, exports } from "cloudflare:workers";
-import { applyD1Migrations, reset } from "cloudflare:test";
+import { applyD1Migrations } from "cloudflare:test";
+import { resetDatabase } from "./database-fixture";
 import { beforeEach, expect, it } from "vitest";
 import { deriveCredentialSecret, digestCredentialSecret } from "../src/crypto";
 import { canonicalProjection, projectionDigest } from "../src/historical-best";
@@ -40,7 +41,7 @@ async function reviewAndAuthorize(id: string) {
 }
 
 beforeEach(async () => {
-  await reset();
+  await resetDatabase();
   await applyD1Migrations(env.DB, env.TEST_MIGRATIONS);
   const id = "ac_fixturecredential0000001";
   const secret = await deriveCredentialSecret(env.REGISTRATION_SECRET, "historical-fixture", id);

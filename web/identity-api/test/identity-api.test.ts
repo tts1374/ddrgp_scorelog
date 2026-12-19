@@ -1,10 +1,11 @@
 import { env, exports } from "cloudflare:workers";
-import { applyD1Migrations, reset } from "cloudflare:test";
+import { applyD1Migrations } from "cloudflare:test";
+import { resetDatabase } from "./database-fixture";
 import { beforeEach, expect, it } from "vitest";
 import { seedPlayer, origin } from "./account-fixture";
 
 beforeEach(async () => {
-  await reset();
+  await resetDatabase();
   await applyD1Migrations(env.DB, env.TEST_MIGRATIONS);
 });
 it("T10/P6 rejects anonymous registration on every origin without creating data", async () => {
@@ -58,7 +59,7 @@ it("stores digests and keeps Player:Credential 1:N", async () => {
   expect((await env.DB.prepare("SELECT COUNT(*) AS count FROM player_credentials").first())?.count).toBe(2);
 });
 it("migrates development identity without deleting or recreating ownership", async () => {
-  await reset();
+  await resetDatabase();
   await applyD1Migrations(env.DB, env.TEST_MIGRATIONS.slice(0, 5));
   const player = await seedPlayer("Keep this name");
   const before = await env.DB.prepare("SELECT * FROM players").first();
