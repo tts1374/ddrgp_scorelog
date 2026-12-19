@@ -10,6 +10,7 @@ DDR GP scorelog の設計、PoC、テストで使う主要用語を定義する�
 - `song_title`、`artist`、`jacket`、`score_digits` などは入力ROIまたは観測fieldの名前であり、そこから曲ID・譜面ID・正式保存値が確定したことを意味しない。
 - `candidate`、`observation`、`feature`、`expected_value`、`match`、`recognized_digits` は、明示的に採用済みの正式値と区別する。
 - status名やCSV列名は英語のまま契約語彙として扱う。似た日本語へ勝手に統合しない。
+- 本用語集の内部呼称は一般ユーザー向け UI へそのまま出さず、ルート AGENTS.md の User-Facing Text Principles に従って言い換える。
 
 ## 要件レベルの正式保存根拠
 

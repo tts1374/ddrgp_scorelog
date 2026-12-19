@@ -17,6 +17,15 @@
 - 利用者がエラー理由と必要な対処を確認できる。
 - 保存先、設定、backup、復旧手順は個人利用として再現可能にする。
 
+## User-Facing Text & Localization
+
+一般ユーザー向け表示文言はルート `AGENTS.md` の `User-Facing Text Principles` に従い、`app/src/DDRGpScoreViewer/` では次を守る。
+
+- **ハードコード禁止・3 言語同期**: 一般ユーザーへ表示される文言（XAML、ViewModel、トレイ通知、ダイアログ、ユーザー向けエラー文言）を C# にハードコードせず、`Resources/Strings.xaml`・`Resources/Strings.en.xaml`・`Resources/Strings.ko.xaml` の 3 ファイルを同一変更で同期する。
+- **例外・診断情報の隔離**: `exception.Message`、ファイルパス、`song_id` / `chart_id`、`observation.Reason` 等の内部診断文字列を通常表示（`StatePanel`、`MonitoringReason`、`SettingsStatusMessage`、トレイ通知）へ直接連結しない。必要な詳細は `ReleaseLog` または折りたたみ詳細（`Expander`）へ隔離する。
+- **キー改訂時の意味ズレ防止**: 日本語をリソースキーとする現行方式で `Strings.xaml` の表示値（日本語）の意味・行動案内を変更する場合は、`Strings.en.xaml` と `Strings.ko.xaml` の訳文も必ず同時に見直す。
+- **DEBUG 専用操作の分離**: `#if DEBUG` 限定の開発者向け操作の文言を、一般ユーザー向けの通常表示経路や既定メッセージへ混入させない。
+
 ## Proportional Implementation
 
 - Acceptance criteriaを満たす既存コードの局所変更を優先し、将来拡張だけを目的とした新しいlayer、service、interface、plugin、設定を追加しない。
