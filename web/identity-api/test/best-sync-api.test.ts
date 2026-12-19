@@ -1,5 +1,6 @@
 import { env, exports } from "cloudflare:workers";
-import { applyD1Migrations, reset } from "cloudflare:test";
+import { applyD1Migrations } from "cloudflare:test";
+import { resetDatabase } from "./database-fixture";
 import { beforeEach, describe, expect, it } from "vitest";
 import { seedPlayer } from "./account-fixture";
 
@@ -114,7 +115,7 @@ async function commitSnapshot(credential: string, snapshotId: string): Promise<R
 }
 
 beforeEach(async () => {
-  await reset();
+  await resetDatabase();
   await applyD1Migrations(env.DB, env.TEST_MIGRATIONS);
   await seedMaster();
 });

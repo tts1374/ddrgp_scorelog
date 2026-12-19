@@ -21,6 +21,7 @@ function base64(value: Uint8Array) {
 function jsonPart(value: unknown) { return base64(new TextEncoder().encode(JSON.stringify(value))); }
 
 export class GoogleFixture {
+  readonly sub = randomId("google-fixture-sub-");
   private keys!: CryptoKeyPair;
   private jwk!: JsonWebKey;
   private codes = new Map<string, string>();
@@ -43,7 +44,7 @@ export class GoogleFixture {
   }
   async token(nonce: string, overrides: Record<string, unknown> = {}, header: Record<string, unknown> = {}) {
     const now = Math.floor(Date.now() / 1000);
-    const claims = { iss: "https://accounts.google.com", aud: env.GOOGLE_CLIENT_ID, sub: "google-fixture-sub",
+    const claims = { iss: "https://accounts.google.com", aud: env.GOOGLE_CLIENT_ID, sub: this.sub,
       email: "private@example.test", email_verified: true, iat: now - 10, exp: now + 3600, nonce, ...overrides };
     const unsigned = `${jsonPart({ alg: "RS256", kid: "fixture-key", ...header })}.${jsonPart(claims)}`;
     const signature = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", this.keys.privateKey, new TextEncoder().encode(unsigned));

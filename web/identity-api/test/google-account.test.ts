@@ -1,5 +1,6 @@
 import { env, exports } from "cloudflare:workers";
-import { applyD1Migrations, reset } from "cloudflare:test";
+import { applyD1Migrations } from "cloudflare:test";
+import { resetDatabase } from "./database-fixture";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { validateGoogleToken } from "../src/google-oidc";
 import { accountRequest } from "../src/client/management-api";
@@ -10,8 +11,9 @@ let google: GoogleFixture;
 let browser: BrowserFixture;
 beforeEach(async () => {
   vi.unstubAllGlobals();
-  await reset();
+  await resetDatabase();
   await applyD1Migrations(env.DB, env.TEST_MIGRATIONS);
+  expect(await counts()).toEqual({ players: 0, identities: 0, credentials: 0 });
   google = new GoogleFixture();
   await google.initialize();
   browser = new BrowserFixture();
@@ -118,7 +120,7 @@ it("empty public-record deletion leaves revision and public timestamp unchanged"
 it("public-record proof rejects another Google identity and expired confirmation", async () => {
   const active = await registered();
   await seedBest(active.public_player_id);
-  expect((await publicDeletionOAuth({ sub: "foreign-sub" })).headers.get("Location")).toContain("auth_error=identity");
+  expect((await publicDeletionOAuth({ sub: `${google.sub}-foreign-sub` })).headers.get("Location")).toContain("auth_error=identity");
   expect((await browser.request("/api/v1/account/bests", { confirmed: true, sync_stopped: true }, "DELETE")).status).toBe(403);
   await publicDeletionOAuth();
   await env.DB.prepare("UPDATE web_operation_proofs SET expires_at = '2000-01-01T00:00:00.000Z' WHERE purpose = 'public-bests-delete'").run();
@@ -140,7 +142,7 @@ it("public-record cancellation invalidates only its own pending OAuth and proof"
 });
 
 it("public-record migration preserves pending ordinary OAuth requests", async () => {
-  await reset();
+  await resetDatabase();
   await applyD1Migrations(env.DB, env.TEST_MIGRATIONS.slice(0, 7));
   await env.DB.prepare(`INSERT INTO web_oauth_requests (state_digest,nonce,browser_digest,purpose,created_at,expires_at)
     VALUES ('existing-state','existing-nonce','existing-browser','login','before','2099-01-01T00:00:00.000Z')`).run();
@@ -223,7 +225,7 @@ it("T1 registers no duplicate Player and never creates from unregistered login",
   expect(await counts()).toEqual({ players: 1, identities: 1, credentials: 1 });
   expect((await browser.request("/api/v1/auth/web/logout", { app_authorization_id: app.id })).status).toBe(204);
   await browser.context();
-  await browser.operation(google, app.id, "login", { sub: "unregistered-sub" });
+  await browser.operation(google, app.id, "login", { sub: `${google.sub}-unregistered-sub` });
   expect(await (await approve(app.id)).json()).toMatchObject({ error: { code: "PLAYER_NOT_LINKED" } });
   expect(await counts()).toEqual({ players: 1, identities: 1, credentials: 1 });
 });
@@ -317,7 +319,7 @@ it("T2/T4 rejects another local Player, invalid bearer and wrong expected public
 it("T3/P2 accepts absent azp, matching azp and absent or old auth_time", async () => {
   for (const overrides of [{}, { azp: env.GOOGLE_CLIENT_ID }, { auth_time: 1 }, { auth_time: "bad" }]) {
     const token = await google.token("nonce", overrides);
-    expect(await validateGoogleToken(token, env.GOOGLE_CLIENT_ID!, "nonce")).toMatchObject({ sub: "google-fixture-sub" });
+    expect(await validateGoogleToken(token, env.GOOGLE_CLIENT_ID!, "nonce")).toMatchObject({ sub: google.sub });
   }
 });
 it.each([
@@ -385,7 +387,8 @@ it("T5/T9 keeps approval separate from activation and status never discloses sec
   expect(await counts()).toEqual({ players: 1, identities: 1, credentials: 1 });
 });
 
-it.each(["google-fixture-sub", "replacement-google-sub"])("T8 unlink preserves active App and permits relink to %s with the expected public ID", async sub => {
+it.each(["same", "replacement"])("T8 unlink preserves active App and permits relink to %s Google with the expected public ID", async identity => {
+  const sub = identity === "same" ? google.sub : `${google.sub}-replacement`;
   const active = await registered();
   const beforeBests = await seedBest(active.public_player_id);
   const otherBrowser = new BrowserFixture();
@@ -450,7 +453,7 @@ it("P3/P4 profile edits only public name, validates boundaries and keeps private
   const me = await exports.default.fetch(`${origin}/api/v1/me`, { headers: { Authorization: `Bearer ${app.credential}` } });
   const body = await me.text();
   expect(body).not.toContain("private@example.test");
-  expect(body).not.toContain("google-fixture-sub");
+  expect(body).not.toContain(google.sub);
   expect(await env.DB.prepare("SELECT best_sync_revision, public_bests_updated_at FROM players").first()).toEqual({ best_sync_revision: 0, public_bests_updated_at: null });
 });
 
@@ -543,7 +546,7 @@ it("T3/P8 wrong Google consumes the purpose-bound flow without granting proof or
   await registered();
   const start = await browser.request("/api/v1/account/deletion-start", {});
   const oauth = await browser.request((await start.json<{ url: string }>()).url);
-  const wrong = await google.callback(browser, oauth.headers.get("Location")!, { sub: "another-google" });
+  const wrong = await google.callback(browser, oauth.headers.get("Location")!, { sub: `${google.sub}-another-google` });
   expect(wrong.headers.get("Location")).toBe("/my/account-delete?auth_error=identity");
   expect((await google.callback(browser, oauth.headers.get("Location")!)).headers.get("Location")).toBe("/my/auth-error");
   expect((await browser.request("/api/v1/account/deletion-confirmations", { confirmed: true })).status).toBe(403);
@@ -633,16 +636,16 @@ it("T1 atomic creation failure leaves no Player/identity/credential and an uncon
 
 it("T2 rejects the second Google for a linked Player and concurrent identity unique conflicts", async () => {
   const active = await registered(), another = new BrowserFixture();
-  await another.login(google, { sub: "second-google" });
+  await another.login(google, { sub: `${google.sub}-second-google` });
   const relink = await startApp(active.credential, active.public_player_id);
-  const mismatch = await another.operation(google, relink.id, "login", { sub: "second-google" });
+  const mismatch = await another.operation(google, relink.id, "login", { sub: `${google.sub}-second-google` });
   expect(mismatch.headers.get("Location")).toContain("auth_error=identity");
   expect((await another.request(`/api/v1/auth/app-authorizations/${relink.id}/approve`, { confirmed: true, app_compared: true })).status).toBe(403);
   const first = await seedPlayer(), second = await seedPlayer();
   const one = await startApp(first.credential, first.public_player_id), two = await startApp(second.credential, second.public_player_id);
   const firstBrowser = new BrowserFixture(), secondBrowser = new BrowserFixture();
-  await firstBrowser.operation(google, one.id, "login", { sub: "third-google" });
-  await secondBrowser.operation(google, two.id, "login", { sub: "third-google" });
+  await firstBrowser.operation(google, one.id, "login", { sub: `${google.sub}-third-google` });
+  await secondBrowser.operation(google, two.id, "login", { sub: `${google.sub}-third-google` });
   const approveIn = (b: BrowserFixture, id: string) => b.request(`/api/v1/auth/app-authorizations/${id}/approve`, { confirmed: true, app_compared: true });
   expect((await Promise.all([approveIn(firstBrowser, one.id), approveIn(secondBrowser, two.id)])).map(r => r.status).sort()).toEqual([200, 409]);
   expect(await counts()).toEqual({ players: 3, identities: 2, credentials: 3 });
@@ -730,6 +733,24 @@ it("home keeps the getting-started page for a Google session without a linked Pl
   expect(await counts()).toEqual({ players: 0, identities: 0, credentials: 0 });
 });
 
+it("database isolation removes linked accounts, migration history and failure-injection triggers", async () => {
+  await registered();
+  await env.DB.prepare(`CREATE TRIGGER isolation_failure BEFORE DELETE ON players
+    BEGIN SELECT RAISE(ABORT, 'fixture deletion failure'); END`).run();
+  await resetDatabase();
+  expect((await env.DB.prepare(
+    "SELECT name FROM sqlite_master WHERE type IN ('table', 'trigger') AND name NOT LIKE 'sqlite_%'",
+  ).all()).results).toEqual([]);
+  await applyD1Migrations(env.DB, env.TEST_MIGRATIONS);
+  expect(await counts()).toEqual({ players: 0, identities: 0, credentials: 0 });
+  browser = new BrowserFixture();
+  await browser.login(google);
+  expect((await browser.session()).google_linked).toBe(false);
+  const response = await browser.request("/");
+  expect(response.status).toBe(200);
+  expect(response.headers.get("Location")).toBeNull();
+});
+
 it("P1/P4 Worker-first account screens load without exposing identity or proof and share the page safety policy", async () => {
   for (const route of ["/my/profile", "/my/app-connect?request=opaque-id", "/my/account-delete", "/my/auth-error"]) {
     const response = await exports.default.fetch(`${origin}${route}`);
@@ -740,7 +761,7 @@ it("P1/P4 Worker-first account screens load without exposing identity or proof a
     const html = await response.text();
     expect(html).not.toContain("__PLAYER_CSP_NONCE__");
     expect(html).not.toContain("private@example.test");
-    expect(html).not.toContain("google-fixture-sub");
+    expect(html).not.toContain(google.sub);
   }
 });
 
@@ -789,7 +810,7 @@ it("P8 rejects arbitrary target/body and confirmation proof mismatch, with atomi
   expect((await browser.request(`/api/v1/account/deletion-confirmations/${deletion.id}/result`, {}, "POST", { Cookie: "" })).status).toBe(403);
   await env.DB.prepare("UPDATE account_deletion_confirmations SET sub = 'wrong-google'").run();
   expect((await browser.request("/api/v1/account/deletion-confirmations", { confirmed: true })).status).toBe(403);
-  await env.DB.prepare("UPDATE account_deletion_confirmations SET sub = 'google-fixture-sub'").run();
+  await env.DB.prepare("UPDATE account_deletion_confirmations SET sub = ?1").bind(google.sub).run();
   for (const response of await Promise.all([
     browser.request("/api/v1/account/deletion-confirmations", { confirmed: true }),
     browser.request("/api/v1/account/deletion-confirmations", { confirmed: true }),
@@ -837,7 +858,7 @@ it("T6/H4 a previously authenticated old-PC merge cannot commit after activation
 it("T8/P4 unlink rejects in-flight old session writes and invalidates uncompleted operations atomically", async () => {
   const active = await registered();
   const foreign = new BrowserFixture();
-  await foreign.login(google, { sub: "foreign-sub", email: "foreign@example.test" });
+  await foreign.login(google, { sub: `${google.sub}-foreign-sub`, email: "foreign@example.test" });
   const deletion = await deletionOAuth();
   const unlink = await startApp(active.credential, undefined, "unlink");
   await browser.operation(google, unlink.id, "login");
@@ -846,7 +867,7 @@ it("T8/P4 unlink rejects in-flight old session writes and invalidates uncomplete
   expect((await foreign.request("/api/v1/account/session")).status).toBe(200);
   expect((await browser.request(`/api/v1/account/deletion-confirmations/${deletion.id}/result`, {})).status).toBe(403);
   expect((await env.DB.prepare("SELECT * FROM web_operation_proofs").all()).results).toEqual([]);
-  expect((await env.DB.prepare("SELECT sub FROM web_sessions").all()).results).toEqual([{ sub: "foreign-sub" }]);
+  expect((await env.DB.prepare("SELECT sub FROM web_sessions").all()).results).toEqual([{ sub: `${google.sub}-foreign-sub` }]);
   expect(await counts()).toEqual({ players: 1, identities: 0, credentials: 1 });
 });
 

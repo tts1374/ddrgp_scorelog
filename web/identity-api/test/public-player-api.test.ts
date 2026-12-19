@@ -1,5 +1,6 @@
 import { env, exports } from "cloudflare:workers";
-import { applyD1Migrations, reset } from "cloudflare:test";
+import { applyD1Migrations } from "cloudflare:test";
+import { resetDatabase } from "./database-fixture";
 import { beforeEach, describe, expect, it } from "vitest";
 
 const baseUrl = "https://web.example.test";
@@ -47,7 +48,7 @@ async function get(path: string): Promise<Response> {
 }
 
 beforeEach(async () => {
-  await reset();
+  await resetDatabase();
   await applyD1Migrations(env.DB, env.TEST_MIGRATIONS);
   await seedPublicData();
 });
