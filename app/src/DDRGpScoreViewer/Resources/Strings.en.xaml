@@ -536,7 +536,7 @@
     <sys:String x:Key="グラフは直近100回分">Graph: last 100 plays</sys:String>
     <sys:String x:Key="更新したプレーだけ">Best updates only</sys:String>
     <sys:String x:Key="差はプレー前の自己ベストとの比較">Differences compare with your best before each play</sys:String>
-    <sys:String x:Key="表示中のプレー ">Plays shown </sys:String>
+    <sys:String x:Key="表示中のプレー " xml:space="preserve">Plays shown </sys:String>
     <sys:String x:Key="{}{0} / {1}プレー">{0} / {1} plays</sys:String>
     <sys:String x:Key="スコアが高い順">Highest score first</sys:String>
     <sys:String x:Key="スコアが低い順">Lowest score first</sys:String>

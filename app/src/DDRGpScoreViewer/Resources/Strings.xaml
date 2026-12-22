@@ -587,7 +587,7 @@
     <sys:String x:Key="公開ページを開く">公開ページを開く</sys:String>
     <sys:String x:Key="公開ページ">公開ページ</sys:String>
     <sys:String x:Key="公開ページを開けませんでした。既定のブラウザーを確認してください。">公開ページを開けませんでした。既定のブラウザーを確認してください。</sys:String>
-    <sys:String x:Key="表示中のプレー ">表示中のプレー </sys:String>
+    <sys:String x:Key="表示中のプレー " xml:space="preserve">表示中のプレー </sys:String>
     <sys:String x:Key="{}{0} / {1}プレー">{0} / {1}プレー</sys:String>
     <sys:String x:Key="最近プレーした順">最近プレーした順</sys:String>
     <sys:String x:Key="スコアが高い順">スコアが高い順</sys:String>
