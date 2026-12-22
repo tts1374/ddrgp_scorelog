@@ -536,7 +536,7 @@
     <sys:String x:Key="グラフは直近100回分">그래프: 최근 100회 플레이</sys:String>
     <sys:String x:Key="更新したプレーだけ">최고 기록 갱신만</sys:String>
     <sys:String x:Key="差はプレー前の自己ベストとの比較">차이는 각 플레이 이전 최고 기록과 비교합니다</sys:String>
-    <sys:String x:Key="表示中のプレー ">표시 중인 플레이 </sys:String>
+    <sys:String x:Key="表示中のプレー " xml:space="preserve">표시 중인 플레이 </sys:String>
     <sys:String x:Key="{}{0} / {1}プレー">{0} / {1}회</sys:String>
     <sys:String x:Key="スコアが高い順">스코어 높은 순</sys:String>
     <sys:String x:Key="スコアが低い順">스코어 낮은 순</sys:String>
@@ -592,4 +592,7 @@
     <sys:String x:Key="次はクリア">다음은 클리어</sys:String>
     <sys:String x:Key="AAA到達">AAA 달성</sys:String>
     <sys:String x:Key="{}{0} {1:N0} まであと {2:N0}">{0} {1:N0}까지 {2:N0}점</sys:String>
+    <sys:String x:Key="直近100プレー内に自己ベスト更新はありません。">최근 100플레이 내에 개인 최고 기록 갱신이 없습니다.</sys:String>
+    <sys:String x:Key="表示 {0}件 / 全{1}件">{0}건 표시 / 전체 {1}건</sys:String>
+    <sys:String x:Key="表示 1〜{0}件 / 全{1}件">1–{0}건 표시 / 전체 {1}건</sys:String>
 </ResourceDictionary>
