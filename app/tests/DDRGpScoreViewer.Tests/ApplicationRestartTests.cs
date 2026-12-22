@@ -1,3 +1,6 @@
+using DDRGpScoreViewer.Data;
+using DDRGpScoreViewer.Diagnostics;
+using DDRGpScoreViewer.ViewModels;
 using Xunit;
 
 namespace DDRGpScoreViewer.Tests;
@@ -37,5 +40,18 @@ public sealed class ApplicationRestartTests
             ["--ddrgp-wait-for-process=not-a-process-id"]);
         await ApplicationRestartCoordinator.WaitForPreviousProcessAsync(
             ["--ddrgp-wait-for-process=2147483647"]);
+    }
+
+    [Fact]
+    public void Restart_failure_displays_manual_reopen_guidance_and_logs_details()
+    {
+        using var fixture = new DatabaseFixture();
+        using var log = new ReleaseLog(fixture.DirectoryPath);
+        var viewModel = new MainViewModel(new ScoreViewerRepository(), releaseLog: log);
+
+        viewModel.SetLanguageChangeRestartFailureStatus(new InvalidOperationException("fixture executable path"));
+
+        Assert.Equal("設定を保存しましたが、自動再起動に失敗しました。アプリを手動で開き直してください。", viewModel.SettingsStatusMessage);
+        Assert.Contains("fixture executable path", File.ReadAllText(Path.Combine(fixture.DirectoryPath, "gp-score-log.log")));
     }
 }

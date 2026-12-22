@@ -9,6 +9,7 @@ using System.Text.Json;
 using DDRGpScoreViewer;
 using DDRGpScoreViewer.Capture;
 using DDRGpScoreViewer.Data;
+using DDRGpScoreViewer.Diagnostics;
 using DDRGpScoreViewer.Models;
 using DDRGpScoreViewer.Runtime;
 using DDRGpScoreViewer.Updates;
@@ -34,6 +35,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         TimeSpan.FromSeconds(3);
 
     private readonly ScoreViewerRepository repository;
+    private readonly ReleaseLog? releaseLog;
     private readonly IPersonalScoreDbWorkflowRunner? workflowRunner;
     private readonly ISingleFrameCaptureService? captureService;
     private readonly IContinuousCaptureService? continuousCaptureService;
@@ -238,9 +240,11 @@ public sealed class MainViewModel : INotifyPropertyChanged
         AutomaticMonitoringOptions? automaticMonitoringOptions = null,
         IUserSettingsStore? userSettingsStore = null,
         IPersonalScoreDataBackupService? personalScoreDataBackupService = null,
-        IScreenshotImportService? screenshotImportService = null)
+        IScreenshotImportService? screenshotImportService = null,
+        ReleaseLog? releaseLog = null)
     {
         this.repository = repository;
+        this.releaseLog = releaseLog;
         this.workflowRunner = workflowRunner;
         this.captureService = captureService;
         this.continuousCaptureService = continuousCaptureService;
@@ -2646,14 +2650,15 @@ public sealed class MainViewModel : INotifyPropertyChanged
         }
     }
 
-    internal void SetLanguageChangeRestartFailureStatus(string? detail = null)
+    internal void SetLanguageChangeRestartFailureStatus(Exception? exception = null)
     {
-        var reason = string.IsNullOrWhiteSpace(detail)
-            ? Localization.Get("アプリを手動で再起動してください。")
-            : detail;
+        if (exception is not null)
+        {
+            releaseLog?.Error("language_change_restart_failed", exception);
+        }
         SettingsStatusMessage = Localization.Format(
             "設定を保存しましたが、自動再起動に失敗しました。{0}",
-            reason);
+            Localization.Get("アプリを手動で再起動してください。"));
     }
 
     internal void ResetUserSettings()
@@ -2952,7 +2957,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
                     if (!IsContinuousCapturing && !IsMonitoringStartInProgress)
                     {
                         SetAutomaticBlocked(
-                            "更新処理中のため、自動監視を開始せず完了を待っています。",
+                            "データを更新しています。終わりしだい自動記録を始めます。",
                             temporary: true);
                     }
                     await DelayAutomaticMonitoringAsync(cancellationToken);
@@ -3021,9 +3026,9 @@ public sealed class MainViewModel : INotifyPropertyChanged
                 }
                 catch (Exception exception)
                 {
+                    releaseLog?.Error("automatic_monitoring_window_detection_failed", exception);
                     windows = [];
-                    detectionFailureReason =
-                        $"DDR GRAND PRIX windowの探索に一時的に失敗しました。次回の探索で再確認します。{exception.Message}";
+                    detectionFailureReason = "DDR GRAND PRIXを探しています。";
                 }
 
                 if (detectionFailureReason is not null)
@@ -3087,8 +3092,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
                             }
                             catch (Exception exception)
                             {
-                                SetAutomaticBlocked(
-                                    $"対象window消失後の自動停止に失敗したため、自動監視を停止しました。{exception.Message}");
+                                releaseLog?.Error("automatic_monitoring_window_loss_stop_failed", exception);
+                                SetAutomaticBlocked("自動記録を止められませんでした。もう一度お試しください。");
                             }
                         }
                     }
@@ -3151,7 +3156,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
                     SetAutomaticWaiting(
                         candidates.Count == 0
                             ? "DDR GRAND PRIX windowを待っています。"
-                            : $"条件に一致するDDR GRAND PRIX windowが{candidates.Count}件あるため、推測で選択せず待機しています。");
+                            : "DDR GRAND PRIXの画面が複数開いています。不要なウィンドウを閉じてください。");
                 }
 
                 await DelayAutomaticMonitoringAsync(cancellationToken);
@@ -3162,8 +3167,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
         }
         catch (Exception exception)
         {
-            SetAutomaticBlocked(
-                $"自動監視workerで予期しない失敗が発生したため、自動開始を停止しました。{exception.Message}");
+            releaseLog?.Error("automatic_monitoring_failed", exception);
+            SetAutomaticBlocked("自動記録を始められませんでした。アプリを再起動してお試しください。");
         }
         finally
         {
@@ -3193,8 +3198,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
             "安定して検出したDDR GRAND PRIX windowへ監視を接続しています。");
         HasCaptureStatus = true;
         CaptureStatusTitle = "自動監視を開始しています";
-        CaptureStatusMessage =
-            $"{detectedTarget.DisplayName}を{automaticMonitoringOptions.RequiredConsecutiveDetections}回連続で確認しました。";
+        CaptureStatusMessage = "DDR GRAND PRIXの自動記録を準備しています。";
         _ = RunAutomaticMonitoringStartAsync(
             ownerWindowHandle,
             detectedTarget,
@@ -3220,10 +3224,10 @@ public sealed class MainViewModel : INotifyPropertyChanged
         }
         catch (Exception exception)
         {
+            releaseLog?.Error("automatic_monitoring_start_failed", exception);
             if (!applicationExitRequested)
             {
-                SetAutomaticBlocked(
-                    $"自動監視の開始に失敗したため、自動再試行を停止しました。{exception.Message}");
+                SetAutomaticBlocked("自動記録を始められませんでした。アプリを再起動してお試しください。");
             }
         }
         finally
@@ -3248,8 +3252,9 @@ public sealed class MainViewModel : INotifyPropertyChanged
                     if (!automaticMonitoringWindowLossStopInProgress)
                     {
                         automaticMonitoringRequiresWindowGap = true;
-                        SetAutomaticWaiting(
-                            "監視sessionが終了しました。対象windowの消失と再出現を確認してから復帰します。");
+                        SetAutomaticWaiting(CurrentMonitoringState is MonitoringState.TargetClosed or MonitoringState.Resized
+                            ? MonitoringReason
+                            : "ゲームを開き直すと、自動記録を再開します。");
                     }
                 }
             }
@@ -3274,10 +3279,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
             return true;
         }
 
-        reason = BuildMasterDatabaseBlockMessage(
-            masterInspection,
-            catalogInspection,
-            "自動監視を開始しません。DBを修復または再配置してからアプリを再起動してください。");
+        LogReferenceDataInspection(masterInspection, catalogInspection);
+        reason = "曲・譜面の情報を読み込めないため、自動記録を始められません。アプリを再起動してください。解決しない場合は再インストールをお試しください。";
         return false;
     }
 
@@ -3468,6 +3471,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
         catch (Exception exception) when (
             exception is IOException or UnauthorizedAccessException or ArgumentException)
         {
+            releaseLog?.Error("startup_directory_preparation_failed", exception);
+            ShowStartupDataFailure();
             HasSaveStatus = true;
             SaveStatusTitle = "既定の保存先を準備できませんでした";
             SaveStatusMessage =
@@ -3487,6 +3492,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
             catch (Exception exception) when (
                 exception is IOException or UnauthorizedAccessException or JsonException or ArgumentException)
             {
+                releaseLog?.Error("startup_saved_paths_failed", exception);
                 HasSaveStatus = true;
                 SaveStatusTitle = "保存済みpathを読み込めませんでした";
                 SaveStatusMessage = $"保存済みpathを使用せず、既定pathを使います。{exception.Message}";
@@ -3506,10 +3512,9 @@ public sealed class MainViewModel : INotifyPropertyChanged
             ClearLoadedData();
             HasSaveStatus = true;
             SaveStatusTitle = "master DBを使用できません";
-            SaveStatusMessage = BuildMasterDatabaseBlockMessage(
-                masterInspection,
-                catalogInspection,
-                "起動時のscore DB初期化、解析、正式保存を開始しません。");
+            SaveStatusMessage = LogReferenceDataInspection(masterInspection, catalogInspection) +
+                " 起動時のscore DB初期化、解析、正式保存を開始しません。";
+            ShowStartupDataFailure();
             if (selection is not null && !MatchesDefaultDatabasePaths(selection))
             {
                 SaveStatusMessage +=
@@ -3531,6 +3536,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         }
         catch (Exception exception)
         {
+            releaseLog?.Error("startup_score_database_initialization_failed", exception);
             initialization = new ScoreDatabaseInitializationResult(
                 false,
                 false,
@@ -3540,6 +3546,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
         {
             ClearLoadedData();
             HasSaveStatus = true;
+            releaseLog?.Information("startup_score_database_initialization", initialization.Message);
+            ShowStartupDataFailure();
             SaveStatusTitle = "score DBを準備できませんでした";
             SaveStatusMessage =
                 $"{initialization.Message} 起動時の解析・正式保存を開始しません。";
@@ -3564,6 +3572,12 @@ public sealed class MainViewModel : INotifyPropertyChanged
             SaveStatusMessage =
                 $"保存済みpathが現在の{defaultDatabasePaths.Environment}既定pathと一致しないため、現在の環境の既定DBだけを使用しました。";
         }
+    }
+
+    private void ShowStartupDataFailure()
+    {
+        StatusTitle = "データを読み込めませんでした";
+        StatusMessage = "アプリを再起動してください。解決しない場合は再インストールをお試しください。";
     }
 
     public void ApplyReferenceDataSetUpdateResult(ReferenceDataSetUpdateResult result)
@@ -3734,7 +3748,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
             if (automaticStart)
             {
                 SetAutomaticWaiting(
-                    "別のcaptureまたは保存処理が実行中のため、自動監視を開始せず待機しています。");
+                    "別の処理が終わるのを待っています。");
             }
             return;
         }
@@ -3804,7 +3818,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
             if (automaticStart)
             {
                 SetAutomaticBlocked(
-                    "更新処理中のため、自動監視を開始しません。更新完了後に対象windowを再検出します。",
+                    "データを更新しています。終わりしだい自動記録を始めます。",
                     temporary: true);
             }
             return;
@@ -3844,8 +3858,9 @@ public sealed class MainViewModel : INotifyPropertyChanged
         if (continuousCaptureService is null)
         {
             HasCaptureStatus = true;
-            CaptureStatusTitle = "連続キャプチャを利用できません";
-            CaptureStatusMessage = "continuous capture serviceが構成されていません。";
+            releaseLog?.Information("monitoring_unavailable", "Continuous capture service is missing.");
+            CaptureStatusTitle = "監視開始に失敗しました";
+            CaptureStatusMessage = "自動記録を始められませんでした。アプリを再起動してお試しください。";
             if (automaticStart)
             {
                 SetAutomaticBlocked(CaptureStatusMessage);
@@ -3865,8 +3880,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
             {
                 HasCaptureStatus = true;
                 CaptureStatusTitle = "監視を開始できません";
-                CaptureStatusMessage =
-                    "自動特定した対象windowへ接続できるcapture serviceが構成されていません。";
+                releaseLog?.Information("monitoring_unavailable", "Targeted capture service is missing.");
+                CaptureStatusMessage = "自動記録を始められませんでした。アプリを再起動してお試しください。";
                 SetMonitoringState(MonitoringState.Stopped, CaptureStatusMessage);
                 return;
             }
@@ -3878,14 +3893,14 @@ public sealed class MainViewModel : INotifyPropertyChanged
                     : MonitoringState.SelectingTarget,
                 automaticStart
                     ? "安定して検出したDDR GRAND PRIX windowへ監視を接続しています。"
-                    : "DDR GRAND PRIX windowを自動検出しています。");
+                    : "DDR GRAND PRIXを探しています。");
             HasCaptureStatus = true;
             CaptureStatusTitle = automaticStart
-                ? "検出した対象windowへ接続しています"
-                : "DDR GRAND PRIX windowを自動検出しています";
+                ? "監視開始中"
+                : "DDR GRAND PRIXを探しています。";
             CaptureStatusMessage = automaticStart
-                ? "検出したwindowを監視へ接続します。"
-                : "process=ddr-konaste、client=1280 x 720のtop-level windowを確認しています。";
+                ? "DDR GRAND PRIXの自動記録を準備しています。"
+                : "DDR GRAND PRIXを探しています。";
 
             if (detectedTarget is null)
             {
@@ -3900,7 +3915,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
                 }
                 catch (Exception exception)
                 {
-                    var reason = $"DDR GRAND PRIX windowを確認できませんでした。{exception.Message}";
+                    releaseLog?.Error("monitoring_window_detection_failed", exception);
+                    const string reason = "自動記録を始められませんでした。アプリを再起動してお試しください。";
                     HasCaptureStatus = true;
                     CaptureStatusTitle = "監視を開始できません";
                     CaptureStatusMessage = reason;
@@ -3921,7 +3937,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
                 if (candidates.Count == 0)
                 {
                     var reason =
-                        "DDR GRAND PRIXの対象windowが見つかりません。ゲームの起動、process=ddr-konaste、client=1280 x 720、アクセス権を確認してから再度実行してください。";
+                        "DDR GRAND PRIX（1280×720）が見つかりません。ゲームを起動して画面サイズを確認してください。";
                     HasCaptureStatus = true;
                     CaptureStatusTitle = "監視を開始できません";
                     CaptureStatusMessage = reason;
@@ -3932,8 +3948,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
                 }
                 if (candidates.Count > 1)
                 {
-                    var reason =
-                        $"条件に一致するDDR GRAND PRIX windowが{candidates.Count}件あるため、推測で選択せず監視を開始しません。不要なwindowを閉じてから再度実行してください。";
+                    releaseLog?.Information("monitoring_window_detection", $"eligible_windows={candidates.Count}");
+                    const string reason = "DDR GRAND PRIXの画面が複数開いています。不要なウィンドウを閉じてください。";
                     HasCaptureStatus = true;
                     CaptureStatusTitle = "監視を開始できません";
                     CaptureStatusMessage = reason;
@@ -3982,7 +3998,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
             : null;
         HasCaptureStatus = true;
         CaptureStatusTitle = automaticWindowDetection
-            ? "検出した対象windowへ接続しています"
+            ? "監視開始中"
             : "対象windowを選択してください";
         CaptureStatusMessage =
             useLiveMonitoring
@@ -4078,16 +4094,20 @@ public sealed class MainViewModel : INotifyPropertyChanged
                     sessionId,
                     new CaptureSessionOperationResult(
                         CaptureOperationStatus.Cancelled,
-                        "監視を停止しました。新しい解析・保存は開始していません。"));
+                        "自動記録を止めました。"));
             }
         }
         catch (Exception exception)
         {
+            releaseLog?.Error("monitoring_capture_failed", exception);
             if (!applicationExitRequested)
             {
-                CaptureStatusTitle = "連続キャプチャに失敗しました";
-                CaptureStatusMessage = exception.Message;
-                SetMonitoringState(MonitoringState.CaptureFailed, exception.Message);
+                var message = CurrentMonitoringState == MonitoringState.Monitoring
+                    ? "ゲーム画面を取得できなくなったため、自動記録を止めました。タスクトレイから「自動記録を始める」をお試しください。"
+                    : "自動記録を始められませんでした。アプリを再起動してお試しください。";
+                CaptureStatusTitle = "capture失敗";
+                CaptureStatusMessage = message;
+                SetMonitoringState(MonitoringState.CaptureFailed, message);
             }
         }
         finally
@@ -4221,7 +4241,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
             {
                 SaveStatusTitle = "監視を停止しました";
                 SaveStatusMessage = "停止後の解析・保存は開始していません。";
-                SetMonitoringState(MonitoringState.Stopped, SaveStatusMessage);
+                SetMonitoringState(MonitoringState.Stopped, "自動記録を止めました。");
             }
         }
         catch (ViewerDatabaseException exception)
@@ -4375,11 +4395,13 @@ public sealed class MainViewModel : INotifyPropertyChanged
         }
         catch (ViewerDatabaseException exception)
         {
+            releaseLog?.Error("live_capture_save_failed", exception);
             RecordLiveWorkflowFailure(sessionId, cancellationToken, exception.UserMessage);
             return LiveCandidateProcessingResult.Completed;
         }
         catch (Exception exception)
         {
+            releaseLog?.Error("live_capture_save_failed", exception);
             RecordLiveWorkflowFailure(sessionId, cancellationToken, exception.Message);
             return LiveCandidateProcessingResult.Completed;
         }
@@ -4451,6 +4473,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
             incoming.RecordedAtUtc,
             string.IsNullOrWhiteSpace(reason) ? "—" : reason);
         OnPropertyChanged(nameof(MonitoringResultsDisplay));
+        LogCaptureWorkflowReasons(result);
         SaveStatusTitle = result.SavedPlayIds.Count > 0
             ? Localization.Format(
                 "{0}件のプレーを保存しました",
@@ -4463,7 +4486,9 @@ public sealed class MainViewModel : INotifyPropertyChanged
         SaveStatusMessage = CaptureSaveStatusMessage(result);
         if (CurrentMonitoringState == MonitoringState.Monitoring)
         {
-            SetMonitoringState(MonitoringState.Monitoring, MonitoringResults.Reason);
+            SetMonitoringState(
+                MonitoringState.Monitoring,
+                incoming.WorkflowFailed > 0 ? "記録できなかったプレーがあります。" : "次のリザルト画面を待っています。");
         }
     }
 
@@ -4700,9 +4725,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
             IsStoppingCapture = true;
             SetMonitoringState(MonitoringState.Stopping, "停止とresource解放を待っています。");
             CaptureStatusTitle = "連続キャプチャを停止しています";
-            CaptureStatusMessage = liveStopService is not null
-                ? "現在のRESULT候補を完了して監視を停止します。新しい候補は開始しません。"
-                : "取得済みフレームのmanifestを完成させて安全に公開します。";
+            CaptureStatusMessage = "自動記録を止めています。しばらくお待ちください。";
             try
             {
                 if (liveStopService is not null)
@@ -4717,11 +4740,10 @@ public sealed class MainViewModel : INotifyPropertyChanged
             catch (Exception exception)
             {
                 IsStoppingCapture = false;
+                releaseLog?.Error("monitoring_stop_failed", exception);
                 CaptureStatusTitle = "監視停止に失敗しました";
-                CaptureStatusMessage = exception.Message;
-                SetMonitoringState(
-                    MonitoringState.CaptureFailed,
-                    $"監視停止に失敗しました。再度停止を実行してください。{exception.Message}");
+                CaptureStatusMessage = "自動記録を止められませんでした。もう一度お試しください。";
+                SetMonitoringState(MonitoringState.CaptureFailed, CaptureStatusMessage);
                 throw;
             }
         }
@@ -5929,15 +5951,17 @@ public sealed class MainViewModel : INotifyPropertyChanged
             ? timestamp
             : DateTimeOffset.MinValue;
 
-    private static string BuildMasterDatabaseBlockMessage(
+    private string LogReferenceDataInspection(
         MasterDatabaseInspection masterInspection,
-        JacketCatalogInspection catalogInspection,
-        string action)
+        JacketCatalogInspection? catalogInspection)
     {
-        return
-            $"master DB: {masterInspection.Message} / " +
-            $"jacket参照catalog: {catalogInspection.Message} " +
-            $"いずれかのmaster DBがmissing、read不可、またはschema incompatibleのため、{action}";
+        var diagnostic = $"master DB: {masterInspection.Status}: {masterInspection.Message}";
+        if (catalogInspection is not null)
+        {
+            diagnostic += $" / jacket参照catalog: {catalogInspection.Status}: {catalogInspection.Message}";
+        }
+        releaseLog?.Information("monitoring_reference_data_unavailable", diagnostic);
+        return diagnostic;
     }
 
     private bool ValidateMasterDatabasesForSave(string masterPath, string? catalogPath)
@@ -5960,17 +5984,9 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
         HasSaveStatus = true;
         SaveStatusTitle = "master DBを使用できません";
-        var reasons = new List<string>
-        {
-            $"master DB: {masterInspection.Message}",
-        };
-        if (catalogInspection is not null)
-        {
-            reasons.Add($"jacket参照catalog: {catalogInspection.Message}");
-        }
-        SaveStatusMessage =
-            $"{string.Join(" / ", reasons)} いずれかのmaster DBがmissing、read不可、またはschema incompatibleのため、解析・正式保存を開始しません。";
-        RecordWorkflowFailure(SaveStatusMessage);
+        SaveStatusMessage = LogReferenceDataInspection(masterInspection, catalogInspection) +
+            " いずれかのmaster DBがmissing、read不可、またはschema incompatibleのため、解析・正式保存を開始しません。";
+        RecordWorkflowFailure(SaveStatusMessage, "曲・譜面の情報を読み込めないため、自動記録を始められません。アプリを再起動してください。解決しない場合は再インストールをお試しください。");
         return false;
     }
 
@@ -6206,7 +6222,17 @@ public sealed class MainViewModel : INotifyPropertyChanged
             CaptureOperationStatus.AlreadyRunning => MonitoringState.Monitoring,
             _ => MonitoringState.CaptureFailed,
         };
-        SetMonitoringState(state, result.UserMessage);
+        var message = result.Status switch
+        {
+            CaptureOperationStatus.Saved => "自動記録を止めました。",
+            CaptureOperationStatus.TargetClosed when IsAutomaticMonitoringEnabled && !automaticMonitoringManuallyStopped =>
+                "ゲーム画面が閉じたため、自動記録を止めました。ゲームを開き直すと再開します。",
+            CaptureOperationStatus.TargetClosed => "ゲーム画面が閉じたため、自動記録を止めました。ゲームを開き直してから、自動記録を始めてください。",
+            CaptureOperationStatus.Failed when CurrentMonitoringState is MonitoringState.Starting or MonitoringState.SelectingTarget =>
+                "自動記録を始められませんでした。アプリを再起動してお試しください。",
+            _ => result.UserMessage,
+        };
+        SetMonitoringState(state, message);
     }
 
     private bool CanApplyMonitoringCallback(long sessionId) =>
@@ -6238,19 +6264,29 @@ public sealed class MainViewModel : INotifyPropertyChanged
             workflowFailed,
             DateTimeOffset.UtcNow,
             result.Reasons);
+        LogCaptureWorkflowReasons(result);
         SetMonitoringState(
             workflowFailed ? MonitoringState.WorkflowFailed : MonitoringState.Stopped,
-            MonitoringResults.Reason);
+            workflowFailed ? "記録できなかったプレーがあります。" : "自動記録を止めました。");
     }
 
-    private void RecordWorkflowFailure(string reason)
+    private void LogCaptureWorkflowReasons(CaptureSaveWorkflowResult result)
+    {
+        if (result.Reasons.Count > 0)
+        {
+            releaseLog?.Information("capture_save_reasons", string.Join(" / ", result.Reasons));
+        }
+    }
+
+    private void RecordWorkflowFailure(string reason, string message = "記録できなかったプレーがあります。")
     {
         MonitoringResults = MonitoringResultSummary.FromWorkflow(
             new Dictionary<string, int>(),
             workflowFailed: true,
             DateTimeOffset.UtcNow,
             [reason]);
-        SetMonitoringState(MonitoringState.WorkflowFailed, reason);
+        releaseLog?.Information("capture_save_failed", reason);
+        SetMonitoringState(MonitoringState.WorkflowFailed, message);
     }
 
     private void ResetMonitoringSession()

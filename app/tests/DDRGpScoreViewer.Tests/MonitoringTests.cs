@@ -1,5 +1,6 @@
 using DDRGpScoreViewer.Capture;
 using DDRGpScoreViewer.Data;
+using DDRGpScoreViewer.Diagnostics;
 using DDRGpScoreViewer.Models;
 using DDRGpScoreViewer.Tray;
 using DDRGpScoreViewer.ViewModels;
@@ -52,7 +53,7 @@ public sealed class MonitoringTests
         Assert.Equal(5, viewModel.MonitoringResults.AnalysisFailed);
         Assert.Equal(6, viewModel.MonitoringResults.DbRejected);
         Assert.Equal(0, viewModel.MonitoringResults.WorkflowFailed);
-        Assert.Equal("fixture reason", viewModel.MonitoringReason);
+        Assert.Equal("自動記録を止めました。", viewModel.MonitoringReason);
         Assert.False(viewModel.CanStopMonitoring);
     }
 
@@ -88,6 +89,7 @@ public sealed class MonitoringTests
     public async Task Workflow_failure_preserves_committed_counts_and_reason()
     {
         using var fixture = new DatabaseFixture();
+        using var log = new ReleaseLog(fixture.DirectoryPath);
         var workflow = new CaptureWorkflowRunner(new CaptureSaveWorkflowResult(
             "workflow_failed",
             2,
@@ -99,7 +101,8 @@ public sealed class MonitoringTests
             new ScoreViewerRepository(),
             new UnusedManualWorkflowRunner(),
             continuousCaptureService: new MonitoringCaptureService(CaptureOperationStatus.Saved),
-            captureSaveWorkflowRunner: workflow);
+            captureSaveWorkflowRunner: workflow,
+            releaseLog: log);
 
         await viewModel.StartContinuousCaptureAndSaveAsync(123, fixture.ScorePath, fixture.MasterPath);
 
@@ -107,7 +110,8 @@ public sealed class MonitoringTests
         Assert.Equal(1, viewModel.MonitoringResults.Saved);
         Assert.Equal(1, viewModel.MonitoringResults.DbRejected);
         Assert.Equal(1, viewModel.MonitoringResults.WorkflowFailed);
-        Assert.Contains("db_rejected", viewModel.MonitoringReason);
+        Assert.Equal("記録できなかったプレーがあります。", viewModel.MonitoringReason);
+        Assert.Contains("frame_2:db_rejected", File.ReadAllText(Path.Combine(fixture.DirectoryPath, "gp-score-log.log")));
         Assert.Equal(
             System.Windows.Visibility.Collapsed,
             viewModel.MonitoringStartActionVisibility);
@@ -135,7 +139,7 @@ public sealed class MonitoringTests
         Assert.Equal(MonitoringState.WorkflowFailed, viewModel.CurrentMonitoringState);
         Assert.Equal(1, viewModel.MonitoringResults.AnalysisFailed);
         Assert.Equal(1, viewModel.MonitoringResults.WorkflowFailed);
-        Assert.Contains("vision process failed", viewModel.MonitoringReason);
+        Assert.Equal("記録できなかったプレーがあります。", viewModel.MonitoringReason);
         Assert.Equal(
             System.Windows.Visibility.Collapsed,
             viewModel.MonitoringStartActionVisibility);
@@ -427,6 +431,8 @@ public sealed class MonitoringTests
     [Fact]
     public async Task Tray_exit_disposes_and_shuts_down_when_stop_throws()
     {
+        using var fixture = new DatabaseFixture();
+        using var log = new ReleaseLog(fixture.DirectoryPath);
         var tray = new FakeTrayIcon();
         var shutdownCount = 0;
         using var lifecycle = new ApplicationLifecycleCoordinator(
@@ -434,7 +440,8 @@ public sealed class MonitoringTests
             () => Task.CompletedTask,
             () => throw new InvalidOperationException("stop failed"),
             () => { },
-            () => shutdownCount++);
+            () => shutdownCount++,
+            releaseLog: log);
 
         await lifecycle.ExitAsync();
 
@@ -442,7 +449,28 @@ public sealed class MonitoringTests
         Assert.Equal(1, shutdownCount);
         var notification = Assert.Single(tray.Notifications);
         Assert.Equal(TrayNotificationKind.Error, notification.Kind);
-        Assert.Contains("stop failed", notification.Message);
+        Assert.Equal("自動記録の停止を完了できませんでした。アプリを終了します。", notification.Message);
+        Assert.Contains("stop failed", File.ReadAllText(Path.Combine(fixture.DirectoryPath, "gp-score-log.log")));
+    }
+
+    [Theory]
+    [InlineData(true, "自動記録を始められませんでした")]
+    [InlineData(false, "自動記録を止められませんでした")]
+    public void Tray_command_failure_uses_fixed_guidance_and_logs_the_exception(bool start, string expectedTitle)
+    {
+        using var fixture = new DatabaseFixture();
+        using var log = new ReleaseLog(fixture.DirectoryPath);
+        var tray = new FakeTrayIcon();
+        static Task Fail() => throw new InvalidOperationException("fixture command failure");
+        using var lifecycle = new ApplicationLifecycleCoordinator(tray, Fail, Fail, () => { }, () => { }, releaseLog: log);
+
+        tray.RequestMonitoring(start);
+
+        var notification = Assert.Single(tray.Notifications);
+        Assert.Equal(expectedTitle, notification.Title);
+        Assert.Equal("アプリ画面を開いて状態を確認してください。", notification.Message);
+        Assert.Equal(TrayNotificationKind.Error, notification.Kind);
+        Assert.Contains("fixture command failure", File.ReadAllText(Path.Combine(fixture.DirectoryPath, "gp-score-log.log")));
     }
 
 #if DEBUG
@@ -622,7 +650,9 @@ public sealed class MonitoringTests
 
         Assert.Equal(2, tray.Notifications.Count);
         Assert.Equal(TrayNotificationKind.Information, tray.Notifications[0].Kind);
+        Assert.Equal("1件のプレーを記録しました。", tray.Notifications[0].Message);
         Assert.Equal(TrayNotificationKind.Error, tray.Notifications[1].Kind);
+        Assert.Equal("自動記録を止めました", tray.Notifications[1].Title);
     }
 
     [Fact]
@@ -937,8 +967,14 @@ public sealed class MonitoringTests
 
     private sealed class FakeTrayIcon : ITrayIconService
     {
-        public event EventHandler? StartRequested { add { } remove { } }
-        public event EventHandler? StopRequested { add { } remove { } }
+        public event EventHandler? StartRequested;
+        public event EventHandler? StopRequested;
+
+        public void RequestMonitoring(bool start)
+        {
+            var requested = start ? StartRequested : StopRequested;
+            requested?.Invoke(this, EventArgs.Empty);
+        }
         public event EventHandler? ShowRequested { add { } remove { } }
         public event EventHandler? ExitRequested { add { } remove { } }
 

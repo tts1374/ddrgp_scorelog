@@ -110,8 +110,7 @@ public sealed class AutoWindowMonitoringTests
         Assert.Equal(0, capture.TargetedRunCount);
         Assert.Equal(0, workflow.CallCount);
         Assert.Equal(MonitoringState.Stopped, viewModel.CurrentMonitoringState);
-        Assert.Contains("2件", viewModel.CaptureStatusMessage, StringComparison.Ordinal);
-        Assert.Contains("推測で選択せず", viewModel.CaptureStatusMessage, StringComparison.Ordinal);
+        Assert.Equal("DDR GRAND PRIXの画面が複数開いています。不要なウィンドウを閉じてください。", viewModel.MonitoringReason);
     }
 
     [Fact]
