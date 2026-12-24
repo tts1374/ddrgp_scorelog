@@ -1700,6 +1700,8 @@ def merge_ddrworld_chart_data(
     original_charts = tuple(charts)
     charts_by_id = {chart.chart_id: chart for chart in original_charts}
     source_key_counts: dict[tuple[str, str], int] = defaultdict(int)
+    song_matches = []
+    availability_matches_by_source = []
     for source in ddrworld.songs:
         source_key_counts[
             (
@@ -1707,6 +1709,42 @@ def merge_ddrworld_chart_data(
                 normalize_availability_key(source.artist),
             )
         ] += 1
+        song_matches.append(
+            _resolve_ddrworld_song(source.title, source.artist, songs, song_aliases)
+        )
+        availability_matches_by_source.append(
+            _resolve_ddrworld_availability(
+                source.title, source.artist, official_availability_entries
+            )
+        )
+
+    paired_song_ids = {
+        song.song_id
+        for song, match_status, _, _ in song_matches
+        if song is not None and match_status in ("title_artist", "alias_title_artist")
+    }
+    paired_availability = {
+        matches[0]
+        for matches, reason in availability_matches_by_source
+        if len(matches) == 1 and reason in (
+            "official_availability_title_artist", "official_availability_alias_title_artist"
+        )
+    }
+    paired_presentations = [
+        (song.title, song.artist) for song in songs if song.song_id in paired_song_ids
+    ]
+    paired_presentations.extend(
+        (alias.alias_title, alias.alias_artist)
+        for alias in song_aliases if alias.song_id in paired_song_ids
+    )
+    for normalize in (normalize_availability_key, normalize_availability_alias_key):
+        paired_keys = {
+            (normalize(title), normalize(artist)) for title, artist in paired_presentations
+        }
+        paired_availability.update(
+            entry for entry in official_availability_entries
+            if (normalize(entry.title), normalize(entry.artist)) in paired_keys
+        )
 
     rows: list[dict[str, Any]] = []
     counts: defaultdict[str, int] = defaultdict(int)
@@ -1722,22 +1760,29 @@ def merge_ddrworld_chart_data(
         counts[key] = 0
     resolved_sources: list[tuple[MasterSong | None, str, str]] = []
     resolved_song_sources: dict[str, list[int]] = defaultdict(list)
-    for source in ddrworld.songs:
+    for source, (song, match_status, reason, candidate_songs), availability in zip(
+        ddrworld.songs, song_matches, availability_matches_by_source, strict=True
+    ):
         source_key = (
             normalize_availability_key(source.title),
             normalize_availability_key(source.artist),
         )
-        song, match_status, reason, candidate_songs = _resolve_ddrworld_song(
-            source.title,
-            source.artist,
-            songs,
-            song_aliases,
-        )
-        availability_matches, availability_reason = _resolve_ddrworld_availability(
-            source.title,
-            source.artist,
-            official_availability_entries,
-        )
+        if (
+            match_status in (
+                "unique_title", "alias_unique_title", "ambiguous_title", "ambiguous_alias_title"
+            )
+            and candidate_songs
+            and all(candidate.song_id in paired_song_ids for candidate in candidate_songs)
+        ):
+            song = None
+            candidate_songs = ()
+        availability_matches, availability_reason = availability
+        if availability_reason in (
+            "official_availability_title", "official_availability_alias_title"
+        ):
+            availability_matches = tuple(
+                entry for entry in availability_matches if entry not in paired_availability
+            )
         gp_candidate = any(
             candidate.grand_prix_play_available for candidate in candidate_songs
         ) or any(entry.grand_prix_play_available for entry in availability_matches)

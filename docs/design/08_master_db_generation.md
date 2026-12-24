@@ -69,6 +69,8 @@ M4のsnapshot parserは、collectorが受理する現行`table.table-ui`とlegac
 
 DDR WORLD公式との曲対応付けは、曲名+アーティストの正規化一致、既存aliasの一意一致、曲名の一意一致の順で行う。公式収録曲一覧でGP対象と確定した曲だけを統合対象とし、DDR WORLDにだけ存在する曲を公式情報だけで `grand_prix_play_available` に昇格させない。公式のみの譜面は追加し、公式にないGP専用譜面はWiki由来情報を維持する。確認済みCHALLENGE補正だけが残る譜面はWikiのみと混同しない。
 
+曲名+アーティストで一意に対応したマスタ曲（`title_artist` / `alias_title_artist`）を全エントリで先に確定する。別エントリの曲名だけの候補がすべて対応済みの場合に限り、その曲名一致を未一致として扱う。候補の一部だけが対応済みの場合は、候補集合を維持して曖昧と判定する。公式収録曲一覧でも曲名+アーティストで対応済みの一意な行と、対応済みマスタ曲の曲名+アーティスト（既存aliasを含む）に正規化一致する行は、別エントリの曲名だけのGP対象根拠から除く。
+
 差分reportの各行は、`official_override`、`official_only`、`wiki_only`、`supplement_only`、`excluded_non_gp`、`world_only_outside_gp`、`unmatchable_gp_candidate`、`ambiguous_gp_candidate`のいずれか1つへ分類する。DDR WORLDに存在しても既存のプレー可否判定元とBEMANIWikiのどちらからもGP対象と確認できない曲・譜面は`world_only_outside_gp`として正常に除外する。既知の曲へ一意対応でき、既存判定でGP対象外のものは`excluded_non_gp`として公式譜面を統合しない。
 
 GP対象候補について対応候補が0件なら`unmatchable_gp_candidate`、複数件なら`ambiguous_gp_candidate`とし、推測で統合しない。この2 statusはStop条件であり、`master.inspect`はどちらかが1件以上なら検証を失敗させる。`level_changed`と`level_unchanged`は`official_override`の集計値として扱い、両者の合計を`official_override`件数と一致させる。status別件数の合計はreport行数と一致させ、除外またはStop対象の各行に理由を残す。
