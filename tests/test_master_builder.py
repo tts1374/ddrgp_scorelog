@@ -885,21 +885,33 @@ def test_ddrworld_snapshot_loader_validates_collector_contract(
 
 @pytest.mark.parametrize("world_only_first", [False, True])
 @pytest.mark.parametrize(
-    ("master_title", "master_artist", "gp_title", "gp_artist", "world_title"),
+    ("master_pair", "gp_pair", "availability_pair", "world_title"),
     [
-        ("PARANOiA", "180", "PARANOiA", "180", "Paranoia"),
-        ("RЁVOLUTIФN", "TЁЯRA", "RËVOLUTIФN", "TËЯRA", "rëvolutiфn"),
+        (("PARANOiA", "180"), ("PARANOiA", "180"), ("PARANOiA", "180"), "Paranoia"),
+        (
+            ("RЁVOLUTIФN", "TЁЯRA"), ("RËVOLUTIФN", "TËЯRA"),
+            ("RЁVOLUTIФN", "TЁЯRA"), "rëvolutiфn",
+        ),
+        (
+            ("RЁVOLUTIФN", "TЁЯRA"), ("RËVOLUTIФN", "TËЯRA"),
+            ("RËVOLUTIФN", "TËЯRA"), "rëvolutiфn",
+        ),
+        (
+            ("RЁVOLUTIФN", "TЁЯRA"), ("RËVOLUTIФN", "TËЯRA"),
+            ("RËVOLUTIФN", "TERRA Project"), "rëvolutiфn",
+        ),
     ],
-    ids=["canonical", "alias"],
+    ids=["canonical", "alias", "same-availability-alias", "other-availability-alias"],
 )
 def test_ddrworld_same_title_with_different_artist_does_not_steal_gp_match(
-    master_title: str,
-    master_artist: str,
-    gp_title: str,
-    gp_artist: str,
+    master_pair: tuple[str, str],
+    gp_pair: tuple[str, str],
+    availability_pair: tuple[str, str],
     world_title: str,
     world_only_first: bool,
 ) -> None:
+    master_title, master_artist = master_pair
+    gp_title, gp_artist = gp_pair
     gp_song = builder.MasterSong(
         song_id=builder.stable_id("song", master_title, master_artist),
         title=master_title,
@@ -913,18 +925,18 @@ def test_ddrworld_same_title_with_different_artist_does_not_steal_gp_match(
         notes="",
         grand_prix_play_available=True,
     )
-    aliases = ()
-    if gp_title != master_title:
-        aliases = (
-            builder.MasterSongAlias(
-                alias_id=builder.stable_id("alias", gp_song.song_id, gp_title, gp_artist),
-                song_id=gp_song.song_id,
-                alias_title=gp_title,
-                alias_artist=gp_artist,
-                alias_type="wiki_source",
-                source="bemaniwiki",
-            ),
+    aliases = tuple(
+        builder.MasterSongAlias(
+            alias_id=builder.stable_id("alias", gp_song.song_id, alias_title, alias_artist),
+            song_id=gp_song.song_id,
+            alias_title=alias_title,
+            alias_artist=alias_artist,
+            alias_type="wiki_source",
+            source="bemaniwiki",
         )
+        for alias_title, alias_artist in dict.fromkeys((gp_pair, availability_pair))
+        if (alias_title, alias_artist) != master_pair
+    )
     gp_row = _ddrworld_row(
         gp_title, gp_artist, (3, None, None, None, None), (4, None, None, None)
     )
@@ -943,7 +955,7 @@ def test_ddrworld_same_title_with_different_artist_does_not_steal_gp_match(
         source,
         song_aliases=aliases,
         official_availability_entries=(
-            builder.OfficialSongAvailability(master_title, master_artist, False, True),
+            builder.OfficialSongAvailability(*availability_pair, False, True),
         ),
     )
 
@@ -961,7 +973,18 @@ def test_ddrworld_same_title_with_different_artist_does_not_steal_gp_match(
     }
 
 
-def test_ddrworld_ambiguous_song_is_reported_without_chart_merge() -> None:
+@pytest.mark.parametrize(
+    ("paired_artists", "expected_status", "expected_reason"),
+    [
+        ((), "ambiguous_gp_candidate", "ambiguous_title"),
+        (("Artist A",), "ambiguous_gp_candidate", "ambiguous_title"),
+        (("Artist A", "Artist B"), "world_only_outside_gp", "song_not_confirmed_for_grand_prix"),
+    ],
+    ids=["unpaired", "partly-paired", "all-paired"],
+)
+def test_ddrworld_ambiguous_title_fallback_requires_all_candidates_to_be_paired(
+    paired_artists: tuple[str, ...], expected_status: str, expected_reason: str
+) -> None:
     songs = tuple(
         builder.MasterSong(
             song_id=builder.stable_id("song", "DUPLICATE TITLE", artist),
@@ -978,6 +1001,10 @@ def test_ddrworld_ambiguous_song_is_reported_without_chart_merge() -> None:
         )
         for artist in ("Artist A", "Artist B")
     )
+    paired_rows = "".join(
+        _ddrworld_row("DUPLICATE TITLE", artist, (3, None, None, None, None), (4, None, None, None))
+        for artist in paired_artists
+    )
     world_html = (
         '<table class="table-ui"><tbody>'
         + _ddrworld_row(
@@ -986,16 +1013,33 @@ def test_ddrworld_ambiguous_song_is_reported_without_chart_merge() -> None:
             (1, None, None, None, None),
             (1, None, None, None),
         )
+        + paired_rows
         + "</tbody></table>"
     )
     source = builder.ddrworld_source_from_html(world_html)
 
-    charts, report = builder.merge_ddrworld_chart_data(songs, (), source)
+    availability = tuple(
+        builder.OfficialSongAvailability(song.title, song.artist, False, True)
+        for song in songs
+    )
+    charts, report = builder.merge_ddrworld_chart_data(
+        songs, (), source, official_availability_entries=availability
+    )
 
-    assert charts == ()
-    assert report["counts"]["ambiguous_gp_candidate"] == 2
-    assert report["counts"]["ambiguous_gp_candidate_song_count"] == 1
-    assert {row["reason"] for row in report["rows"]} == {"ambiguous_title"}
+    assert {(chart.song_id, chart.level) for chart in charts} == {
+        (song.song_id, level)
+        for song in songs if song.artist in paired_artists
+        for level in (3, 4)
+    }
+    counts = report["counts"]
+    assert counts[expected_status] == 2
+    assert counts[f"{expected_status}_song_count"] == 1
+    assert counts["unmatchable_gp_candidate"] == 0
+    assert counts["ambiguous_gp_candidate"] + counts["world_only_outside_gp"] == 2
+    assert {
+        (row["status"], row["reason"], row["song_id"])
+        for row in report["rows"] if row["artist"] == "Other Artist"
+    } == {(expected_status, expected_reason, "")}
 
 
 def test_ddrworld_non_gp_chart_is_excluded_without_level_override() -> None:
@@ -1107,6 +1151,12 @@ def test_ddrworld_gp_candidate_without_master_match_is_blocking() -> None:
             (3, None, None, None, None),
             (4, None, None, None),
         )
+        + _ddrworld_row(
+            "GP CANDIDATE",
+            "Other Artist",
+            (5, None, None, None, None),
+            (6, None, None, None),
+        )
         + "</tbody></table>"
     )
     availability = (
@@ -1128,8 +1178,10 @@ def test_ddrworld_gp_candidate_without_master_match_is_blocking() -> None:
     assert charts == ()
     assert report["counts"]["unmatchable_gp_candidate"] == 2
     assert report["counts"]["unmatchable_gp_candidate_song_count"] == 1
-    assert {row["reason"] for row in report["rows"]} == {
-        "gp_candidate_not_found_in_master"
+    assert report["counts"]["world_only_outside_gp"] == 2
+    assert {(row["artist"], row["status"], row["reason"]) for row in report["rows"]} == {
+        ("Official Artist", "unmatchable_gp_candidate", "gp_candidate_not_found_in_master"),
+        ("Other Artist", "world_only_outside_gp", "song_not_confirmed_for_grand_prix"),
     }
 
 
