@@ -48,16 +48,30 @@ def identity(current: dict[str, Any]) -> dict[str, str]:
 def candidate_pool(
     reference: dict[str, Any], songs: dict[str, dict[str, Any]]
 ) -> dict[str, str]:
-    options = {}
+    candidate_ids: dict[str, None] = {}
     for group in (reference["candidate_evaluation"]["candidates"], reference["candidates"]):
         for song_id in sorted({row["song_id"] for row in group}):
             if song_id in songs and song_id != decisions.NONE_OF_THE_ABOVE:
-                song = songs[song_id]
-                options.setdefault(song_id, f'Title: {song["title"]}\nArtist: {song["artist"]}')
-                if len(options) == 100:
+                candidate_ids.setdefault(song_id, None)
+                if len(candidate_ids) == 100:
                     break
-        if len(options) == 100:
+        if len(candidate_ids) == 100:
             break
+    if not candidate_ids:
+        # Match .NET ordinal order, which is also code-point order for registry song IDs.
+        uncollected_ids = sorted(
+            (
+                song_id for song_id, song in songs.items()
+                if song.get("coverage_status") == "uncollected"
+                and _text(song_id) and song_id != decisions.NONE_OF_THE_ABOVE
+            ),
+            key=lambda song_id: song_id.encode("utf-16-be"),
+        )
+        candidate_ids = dict.fromkeys(uncollected_ids[:100])
+    options = {
+        song_id: f'Title: {songs[song_id]["title"]}\nArtist: {songs[song_id]["artist"]}'
+        for song_id in candidate_ids
+    }
     if options:
         options[decisions.NONE_OF_THE_ABOVE] = "The pictured song is absent from the listed songs."
     return options

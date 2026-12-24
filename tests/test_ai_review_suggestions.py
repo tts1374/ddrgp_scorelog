@@ -29,19 +29,22 @@ def _row(*primary: str, stored: tuple[str, ...] = ()) -> dict:
 
 def _client(
     *, top: float = 0.98, second: float = 0.02, noul: float = 0.80,
-    winner: str = "song-alpha",
+    winner: str = "song-alpha", option_ids: list[str] | None = None,
 ) -> Mock:
+    if option_ids is None:
+        option_ids = ["song-alpha", NONE]
+
     def create(*, model, input, questions, timeout):
         assert model == "gemini-decision-1" and timeout == 30
         assert [item["text"] for item in input[::2]] == ["Song title", "Artist", "Jacket"]
         assert all(base64.b64decode(block["data"]) != b"full screen" for block in input[1::2])
         question = questions["song"]
         if question["type"] == "choice":
-            assert list(question["criteria"]) == ["song-alpha", NONE]
-            loser = NONE if winner == "song-alpha" else "song-alpha"
+            assert list(question["criteria"]) == option_ids
+            loser = "song-alpha" if winner == NONE else NONE
             answer = SimpleNamespace(
                 type="choice", choice=winner, confidence=1,
-                probabilities={winner: top, loser: second},
+                probabilities=dict.fromkeys(option_ids, 0.0) | {winner: top, loser: second},
             )
         else:
             answer = SimpleNamespace(type="noul", confidence=1, noul=noul)
@@ -60,16 +63,47 @@ OBSERVATION = Observation("session", "observation-1", "", b"full screen", (b"a",
 
 def test_pool_prioritizes_v6_sources_and_caps_after_gp_filter():
     songs = {str(n): {"title": f"Title {n}", "artist": "Artist"} for n in range(10, 240)}
-    rows = _row("239", "238", "missing", "239", stored=tuple(reversed(songs)))
+    stored = tuple(reversed(songs))
+    songs["fallback-only"] = {
+        "title": "Fallback", "artist": "Artist", "coverage_status": "uncollected",
+    }
+    rows = _row("239", "238", "missing", "239", stored=stored)
     pool = ai.candidate_pool(rows, songs)
-    expected = ["238", "239"] + sorted(set(songs) - {"238", "239"})[:98] + [NONE]
+    expected = ["238", "239"] + sorted(set(stored) - {"238", "239"})[:98] + [NONE]
     assert list(pool) == expected
     assert pool["238"] == "Title: Title 238\nArtist: Artist"
+    assert list(ai.candidate_pool(_row(stored=("238",)), songs)) == ["238", NONE]
+
+
+@pytest.mark.parametrize("song_count", [2, 105])
+def test_uncollected_fallback_sends_first_100_ordinal_ids_to_api(song_count):
+    ids = [f"fallback-{index:03}" for index in range(song_count)]
+    uncollected = {"title": "Uncollected", "artist": "Artist", "coverage_status": "uncollected"}
+    songs = dict.fromkeys([*reversed(ids), "song-alpha", "!\ue000", "!\U00010000"], uncollected)
+    songs.update(dict.fromkeys(["", " \u2003", "\x1c", NONE], uncollected))
+    songs["!collected"] = uncollected | {"coverage_status": "needs_review"}
+    expected = ["!\U00010000", "!\ue000", *ids, "song-alpha"][:100] + [NONE]
+    row = _row()
+    pool = ai.candidate_pool(row, songs)
+    assert list(pool) == expected
+
+    winner = expected[-2]
+    assert pool[winner] == "Title: Uncollected\nArtist: Artist"
+    client = _client(winner=winner, option_ids=expected)
+    result = ai.evaluate_row(row, pool, OBSERVATION, client)
+    assert result["status"] == "gate_passed"
+    assert result["choice"][0]["option_id"] == winner
+    assert client.decisions.create.call_count == 2
 
 
 def test_empty_pool_and_unverified_input_never_call_api():
     client = Mock()
-    assert ai.evaluate_row(_row(), {}, OBSERVATION, client)["reason"] == "no_candidates"
+    row = _row()
+    songs = {"song-alpha": SONG["song-alpha"] | {"coverage_status": "needs_review"}}
+    pool = ai.candidate_pool(row, songs)
+    assert not pool
+    result = ai.evaluate_row(row, pool, OBSERVATION, client)
+    assert (result["status"], result["reason"]) == ("unavailable", "no_candidates")
     row = _row("song-alpha")
     result = ai.evaluate_row(row, ai.candidate_pool(row, SONG), None, client)
     assert result["reason"] == "input_unverified"
