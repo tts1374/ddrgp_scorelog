@@ -159,6 +159,7 @@ EXPECTED_CONFIRMED_CHALLENGE_LEVELS = {
     "Saturday Night Love": (12, 12),
     "Starlight in the Snow": (16, 16),
     "Step This Way": (17, 17),
+    "STOMP!!": (17, 17),
     "Superior MAXXX": (19, 19),
     "Take A Step Forward": (15, 15),
     "The World Ends Now": (18, 18),
@@ -1549,14 +1550,14 @@ def test_parse_master_html_merges_new_song_levels_and_records_snapshot() -> None
     assert build.new_song_snapshot.source_url == "https://example.test/new-songs"
 
 
-def test_confirmed_challenge_supplement_generates_expected_94_charts(
+def test_confirmed_challenge_supplement_generates_expected_96_charts(
     tmp_path: Path,
 ) -> None:
     build = confirmed_challenge_fixture_build()
     output_path = tmp_path / "ddrgp-master.sqlite"
 
-    assert len(build.confirmed_challenge_supplements) == 94
-    assert len({row.chart_id for row in build.confirmed_challenge_supplements}) == 94
+    assert len(build.confirmed_challenge_supplements) == 96
+    assert len({row.chart_id for row in build.confirmed_challenge_supplements}) == 96
     builder.write_master_database(output_path, build)
 
     with sqlite3.connect(output_path) as connection:
@@ -1594,16 +1595,22 @@ def test_confirmed_challenge_supplement_generates_expected_94_charts(
     assert control_rows == [("SINGLE", "CHALLENGE", 12, "12", "control")]
 
     manifest = json.loads(metadata["confirmed_challenge_supplement_json"])
-    assert metadata["confirmed_challenge_chart_count"] == "94"
-    assert len(manifest) == 94
+    assert metadata["confirmed_challenge_chart_count"] == "96"
+    assert len(manifest) == 96
     assert sum(row["acquired_on"] == "2026-07-25" for row in manifest) == 50
     assert sum(row["acquired_on"] == "2026-08-09" for row in manifest) == 18
     assert sum(row["acquired_on"] == "2026-10-25" for row in manifest) == 6
     assert sum(row["acquired_on"] == "2026-10-29" for row in manifest) == 20
+    assert sum(row["acquired_on"] == "2026-12-24" for row in manifest) == 2
     assert all(
         row["source_url"] == builder.BEMANIWIKI_PACK_SOURCE_URL
         for row in manifest
         if row["acquired_on"] == "2026-10-29"
+    )
+    assert all(
+        row["source_url"] == builder.OFFICIAL_BEMANI_SELECTION_PACK6_SOURCE_URL
+        for row in manifest
+        if row["acquired_on"] == "2026-12-24"
     )
     assert metadata["confirmed_challenge_supplement_hash"] == (
         builder.confirmed_challenge_supplements_hash(
@@ -1612,7 +1619,7 @@ def test_confirmed_challenge_supplement_generates_expected_94_charts(
     )
 
     summary = master_inspect.inspect_master_database(output_path)
-    assert summary["confirmed_challenge_chart_count"] == 94
+    assert summary["confirmed_challenge_chart_count"] == 96
     assert summary["confirmed_challenge_supplement_hash"] == metadata[
         "confirmed_challenge_supplement_hash"
     ]
@@ -2193,6 +2200,69 @@ def test_registered_arcade_only_song_stays_outside_grand_prix(tmp_path: Path) ->
         assert connection.execute(
             "SELECT grand_prix_play_available FROM songs WHERE song_id = ?", (song.song_id,)
         ).fetchone() == (0,)
+
+
+def test_apply_official_availability_does_not_overwrite_same_title_non_gp_song() -> None:
+    from master.identity_registry import SongIdentityRegistry
+
+    registry = SongIdentityRegistry(
+        {
+            ("PARANOiA", "180"): "song_d8d54b9cb84bcca3",
+            ("PARANOiA", "180 (169-183)"): "song_d8d54b9cb84bcca3",
+            ("Paranoia", "DiGiTAL WiNG feat. 花たん"): "song_d242f9db8d21d1ff",
+        }
+    )
+    gp_song = builder.MasterSong(
+        song_id="song_d8d54b9cb84bcca3",
+        title="PARANOiA",
+        artist="180 (169-183)",
+        version="DanceDanceRevolution",
+        source_version="",
+        bpm="180",
+        category="",
+        movie_stage="",
+        availability="",
+        notes="",
+    )
+    non_gp_song = builder.MasterSong(
+        song_id="song_d242f9db8d21d1ff",
+        title="Paranoia",
+        artist="DiGiTAL WiNG feat. 花たん",
+        version="DanceDanceRevolution WORLD",
+        source_version="",
+        bpm="150",
+        category="",
+        movie_stage="",
+        availability="",
+        notes="",
+    )
+    official_entries = (
+        builder.OfficialSongAvailability(
+            title="PARANOiA",
+            artist="180",
+            free_play_available=True,
+            grand_prix_play_available=True,
+        ),
+    )
+
+    updated, aliases = builder.apply_official_availability(
+        (gp_song, non_gp_song),
+        official_entries,
+        identity_registry=registry,
+    )
+    by_id = {song.song_id: song for song in updated}
+
+    assert by_id["song_d8d54b9cb84bcca3"].title == "PARANOiA"
+    assert by_id["song_d8d54b9cb84bcca3"].artist == "180"
+    assert by_id["song_d8d54b9cb84bcca3"].grand_prix_play_available is True
+    assert by_id["song_d8d54b9cb84bcca3"].official_availability_match == "alias_title_artist"
+
+    assert by_id["song_d242f9db8d21d1ff"].title == "Paranoia"
+    assert by_id["song_d242f9db8d21d1ff"].artist == "DiGiTAL WiNG feat. 花たん"
+    assert by_id["song_d242f9db8d21d1ff"].grand_prix_play_available is False
+    assert by_id["song_d242f9db8d21d1ff"].official_availability_match == "not_found"
+    assert len(aliases) == 1
+    assert aliases[0].song_id == "song_d8d54b9cb84bcca3"
 
 
 def test_parse_master_html_rejects_missing_song_list_table() -> None:
