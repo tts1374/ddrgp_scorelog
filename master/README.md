@@ -54,7 +54,7 @@ M4のDDR WORLD parserは、snapshot pageの現行`table.table-ui`とlegacy`table
 
 ### 確認済みCHALLENGE欠落の局所補正
 
-通常の譜面表にCHALLENGEがない場合に、プレー可能と確認済みの47曲についてSP/DP計94譜面を生成時に局所補正します。レベルと確認元は、2026-07-25取得のDDR WORLD楽曲一覧snapshotで確認した25曲50譜面、2026-08-09取得のBEMANIWiki楽曲パック一覧で確認した9曲18譜面、2026-10-25取得の[BEMANIWiki WORLD旧曲リスト](https://bemaniwiki.com/?DanceDanceRevolution+WORLD/%E6%97%A7%E6%9B%B2%E3%83%AA%E3%82%B9%E3%83%88)で確認した3曲6譜面、2026-10-29取得の[BEMANIWiki楽曲パック一覧](https://bemaniwiki.com/?DanceDanceRevolution+GRAND+PRIX/%E6%A5%BD%E6%9B%B2%E3%83%91%E3%83%83%E3%82%AF)で確認したグランプリ譜面パック vol.8の10曲20譜面です。WORLD旧曲リストから補正する3曲は「華爛漫 -Flowers-」SP/DP 14、「BE LOVIN」SP/DP 15、「PARANOIA EVOLUTION」SP/DP 18です。
+通常の譜面表にCHALLENGEがない場合に、プレー可能と確認済みの48曲についてSP/DP計96譜面を生成時に局所補正します。レベルと確認元は、2026-07-25取得のDDR WORLD楽曲一覧snapshotで確認した25曲50譜面、2026-08-09取得のBEMANIWiki楽曲パック一覧で確認した9曲18譜面、2026-10-25取得の[BEMANIWiki WORLD旧曲リスト](https://bemaniwiki.com/?DanceDanceRevolution+WORLD/%E6%97%A7%E6%9B%B2%E3%83%AA%E3%82%B9%E3%83%88)で確認した3曲6譜面、2026-10-29取得の[BEMANIWiki楽曲パック一覧](https://bemaniwiki.com/?DanceDanceRevolution+GRAND+PRIX/%E6%A5%BD%E6%9B%B2%E3%83%91%E3%83%83%E3%82%AF)で確認したグランプリ譜面パック vol.8の10曲20譜面、2026-12-24に[公式GP収録曲一覧](https://p.eagate.573.jp/game/eacddr/konaddr/info/mlist.html#mpack76)と実機で確認したBEMANI SELECTION楽曲パック vol.6特典の「STOMP!!」SP/DP 17/17（1曲2譜面）です。WORLD旧曲リストから補正する3曲は「華爛漫 -Flowers-」SP/DP 14、「BE LOVIN」SP/DP 15、「PARANOIA EVOLUTION」SP/DP 18です。
 
 vol.8の確認値は「Bloody Tears(IIDX EDITION)」16/16、「CaptivAte～誓い～」15/15、「DROP THE BOMB」14/14、「FIRE」16/16、「GENOM SCREAMS」15/16、「La Bamba」13/13、「rainbow flyer」16/16、「Saturday Night Love」12/12、「THE SHINING POLARIS」12/12、「Votum stellarum -forest #25 DDR RMX-」17/17（SP/DP）です。対象曲は[公式GP収録曲一覧](https://p.eagate.573.jp/game/eacddr/konaddr/info/mlist.html#chart_pack)と照合しています。
 

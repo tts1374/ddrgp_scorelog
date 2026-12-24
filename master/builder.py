@@ -193,6 +193,7 @@ BEMANIWIKI_WORLD_OLD_SONGS_SOURCE_URL = (
     "https://bemaniwiki.com/?"
     "DanceDanceRevolution+WORLD/%E6%97%A7%E6%9B%B2%E3%83%AA%E3%82%B9%E3%83%88"
 )
+OFFICIAL_BEMANI_SELECTION_PACK6_SOURCE_URL = f"{OFFICIAL_MUSIC_LIST_URL}#mpack76"
 
 
 def _confirmed_challenge_source(
@@ -393,6 +394,13 @@ CONFIRMED_CHALLENGE_SOURCES = (
         17,
         source_url=BEMANIWIKI_PACK_SOURCE_URL,
         acquired_on="2026-10-29",
+    ),
+    _confirmed_challenge_source(
+        "STOMP!!",
+        17,
+        17,
+        source_url=OFFICIAL_BEMANI_SELECTION_PACK6_SOURCE_URL,
+        acquired_on="2026-12-24",
     ),
 )
 
@@ -1393,6 +1401,7 @@ def add_official_only_songs(
 def apply_official_availability(
     songs: tuple[MasterSong, ...],
     availability_entries: tuple[OfficialSongAvailability, ...],
+    identity_registry: SongIdentityRegistry | None = None,
 ) -> tuple[tuple[MasterSong, ...], tuple[MasterSongAlias, ...]]:
     by_title_artist = {
         (
@@ -1402,6 +1411,7 @@ def apply_official_availability(
         for entry in availability_entries
     }
     alias_by_title_artist: dict[tuple[str, str], list[OfficialSongAvailability]] = {}
+    by_registry_song_id: dict[str, list[OfficialSongAvailability]] = {}
     for entry in availability_entries:
         alias_by_title_artist.setdefault(
             (
@@ -1410,6 +1420,12 @@ def apply_official_availability(
             ),
             [],
         ).append(entry)
+        if identity_registry is not None:
+            resolved_song_id = identity_registry.identities.get(
+                (entry.title, entry.artist)
+            )
+            if resolved_song_id is not None:
+                by_registry_song_id.setdefault(resolved_song_id, []).append(entry)
     by_title: dict[str, list[OfficialSongAvailability]] = {}
     alias_by_title: dict[str, list[OfficialSongAvailability]] = {}
     for entry in availability_entries:
@@ -1419,15 +1435,18 @@ def apply_official_availability(
             [],
         ).append(entry)
 
-    updated_songs: list[MasterSong] = []
-    aliases: list[MasterSongAlias] = []
+    # Pass 1: resolve exact, alias, and registered same-song-ID presentations first.
+    pass1_results: list[tuple[OfficialSongAvailability | None, str | None]] = []
+    paired_entries: set[OfficialSongAvailability] = set()
+    unpaired_title_counts: dict[str, int] = defaultdict(int)
+    unpaired_alias_title_counts: dict[str, int] = defaultdict(int)
     for song in songs:
         title_key = normalize_availability_key(song.title)
         artist_key = normalize_availability_key(song.artist)
         title_alias_key = normalize_availability_alias_key(song.title)
         artist_alias_key = normalize_availability_alias_key(song.artist)
         entry = by_title_artist.get((title_key, artist_key))
-        match_status = "title_artist"
+        match_status: str | None = "title_artist" if entry is not None else None
         if entry is None:
             alias_title_artist_matches = alias_by_title_artist.get(
                 (title_alias_key, artist_alias_key),
@@ -1438,22 +1457,61 @@ def apply_official_availability(
                 match_status = "alias_title_artist"
             elif alias_title_artist_matches:
                 match_status = "ambiguous_alias_title_artist"
+            elif identity_registry is not None:
+                song_registry_id = identity_registry.identities.get(
+                    (song.title, song.artist)
+                )
+                registry_matches = (
+                    by_registry_song_id.get(song_registry_id, [])
+                    if song_registry_id is not None
+                    else []
+                )
+                if len(registry_matches) == 1:
+                    entry = registry_matches[0]
+                    match_status = "alias_title_artist"
+                elif registry_matches:
+                    match_status = "ambiguous_alias_title_artist"
+        if entry is not None:
+            paired_entries.add(entry)
+        elif match_status is None:
+            unpaired_title_counts[title_key] += 1
+            unpaired_alias_title_counts[title_alias_key] += 1
+        pass1_results.append((entry, match_status))
+
+    # Pass 2: resolve unique-title fallbacks only among unpaired songs and entries.
+    updated_songs: list[MasterSong] = []
+    aliases: list[MasterSongAlias] = []
+    for song, (entry, match_status) in zip(songs, pass1_results, strict=True):
+        if entry is None and match_status is None:
+            title_key = normalize_availability_key(song.title)
+            title_alias_key = normalize_availability_alias_key(song.title)
+            title_matches = [
+                candidate
+                for candidate in by_title.get(title_key, [])
+                if candidate not in paired_entries
+            ]
+            if len(title_matches) == 1 and unpaired_title_counts[title_key] == 1:
+                entry = title_matches[0]
+                match_status = "unique_title"
+            elif title_matches:
+                match_status = "ambiguous_title"
             else:
-                title_matches = by_title.get(title_key, [])
-                if len(title_matches) == 1:
-                    entry = title_matches[0]
-                    match_status = "unique_title"
-                elif title_matches:
-                    match_status = "ambiguous_title"
+                alias_title_matches = [
+                    candidate
+                    for candidate in alias_by_title.get(title_alias_key, [])
+                    if candidate not in paired_entries
+                ]
+                if (
+                    len(alias_title_matches) == 1
+                    and unpaired_alias_title_counts[title_alias_key] == 1
+                ):
+                    entry = alias_title_matches[0]
+                    match_status = "alias_unique_title"
+                elif alias_title_matches:
+                    match_status = "ambiguous_alias_title"
                 else:
-                    alias_title_matches = alias_by_title.get(title_alias_key, [])
-                    if len(alias_title_matches) == 1:
-                        entry = alias_title_matches[0]
-                        match_status = "alias_unique_title"
-                    elif alias_title_matches:
-                        match_status = "ambiguous_alias_title"
-                    else:
-                        match_status = "not_found"
+                    match_status = "not_found"
+        assert match_status is not None
         title = song.title if entry is None else entry.title
         # An empty official artist is intentional for some licensed songs.  Do
         # not fall back to the Wiki/copyright artist in that case.
@@ -2178,6 +2236,7 @@ def parse_master_html(
         songs, song_aliases = apply_official_availability(
             songs,
             official_entries,
+            identity_registry=identity_registry,
         )
         songs = add_official_only_songs(
             songs,
@@ -2752,7 +2811,11 @@ def collect_unregistered_report(
                 entry["gp"] |= gp_index >= 0 and len(row) > gp_index and "〇" in row[gp_index]
         # Include official-only GP presentations, matching the builder's existing policy.
         entries = parse_official_music_list_html(official_html)
-        canonical, _ = apply_official_availability(tuple(source_songs.values()), entries)
+        canonical, _ = apply_official_availability(
+            tuple(source_songs.values()),
+            entries,
+            identity_registry=registry,
+        )
         for song in add_official_only_songs(canonical, entries):
             if song.official_availability_match == "official_only":
                 source_songs.setdefault((song.title, song.artist), song)
