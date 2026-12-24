@@ -1,11 +1,13 @@
 using System.IO;
 using System.Runtime.InteropServices;
+using DDRGpScoreViewer.Diagnostics;
 
 namespace DDRGpScoreViewer.Capture;
 
 public sealed class ContinuousCaptureService(
     IContinuousGraphicsCaptureAdapter captureAdapter,
-    ICaptureSessionOutputWriter outputWriter) :
+    ICaptureSessionOutputWriter outputWriter,
+    ReleaseLog? releaseLog = null) :
     IMonitoringContinuousCaptureService,
     ITargetedMonitoringContinuousCaptureService
 {
@@ -51,7 +53,7 @@ public sealed class ContinuousCaptureService(
         {
             return Task.FromResult(Result(
                 CaptureOperationStatus.Unsupported,
-                "自動特定した対象windowへ接続できるcapture serviceが構成されていません。"));
+                "自動記録を始められませんでした。アプリを再起動してお試しください。"));
         }
 
         return RunCoreAsync(
@@ -75,7 +77,7 @@ public sealed class ContinuousCaptureService(
             {
                 return Result(
                     CaptureOperationStatus.AlreadyRunning,
-                    "連続キャプチャは既に開始済みです。");
+                    "すでに自動記録中です。");
             }
             starting = true;
             stopRequested = false;
@@ -89,7 +91,7 @@ public sealed class ContinuousCaptureService(
             {
                 return Result(
                     CaptureOperationStatus.Unsupported,
-                    "このWindows環境では画面キャプチャを利用できません。");
+                    "このWindowsではゲーム画面を取得できません。Windowsの更新を確認してください。");
             }
 
             CancellationToken startupToken;
@@ -109,7 +111,7 @@ public sealed class ContinuousCaptureService(
                 return Result(
                     CaptureOperationStatus.Cancelled,
                     targetWindowHandle is not null
-                        ? "自動特定した対象windowを取得できなかったため、監視を開始しませんでした。"
+                        ? "自動記録を始められませんでした。アプリを再起動してお試しください。"
                         : "対象windowの選択をキャンセルしました。");
             }
 
@@ -131,7 +133,7 @@ public sealed class ContinuousCaptureService(
                 await source.StopAsync();
                 return Result(
                     CaptureOperationStatus.Cancelled,
-                    "開始処理中に停止しました。session outputは作成していません。");
+                    "自動記録を止めました。");
             }
 
             var startedAtUtc = DateTimeOffset.UtcNow;
@@ -167,7 +169,7 @@ public sealed class ContinuousCaptureService(
                 {
                     return Result(
                         CaptureOperationStatus.Cancelled,
-                        "フレーム取得前に停止しました。session outputは作成していません。");
+                        "自動記録を止めました。");
                 }
 
                 var output = await CompleteOutputAsync(transaction, cancellationToken);
@@ -185,53 +187,60 @@ public sealed class ContinuousCaptureService(
         {
             return Result(
                 CaptureOperationStatus.Cancelled,
-                "連続キャプチャをキャンセルしました。session outputは作成していません。");
+                "自動記録を止めました。");
         }
-        catch (CaptureTargetClosedException)
+        catch (CaptureTargetClosedException exception)
         {
+            releaseLog?.Error("continuous_capture", exception);
             return EndReasonResult(CaptureSessionEndReason.TargetClosed);
         }
-        catch (CaptureInvalidSizeException)
+        catch (CaptureInvalidSizeException exception)
         {
+            releaseLog?.Error("continuous_capture", exception);
             return Result(
                 CaptureOperationStatus.InvalidSize,
-                "対象windowのサイズが0x0のため、sessionを開始しませんでした。");
+                "ゲーム画面を表示して、サイズが1280×720になっていることを確認してください。");
         }
-        catch (CaptureResizedException)
+        catch (CaptureResizedException exception)
         {
+            releaseLog?.Error("continuous_capture", exception);
             return EndReasonResult(CaptureSessionEndReason.Resized);
         }
-        catch (CaptureDeviceLostException)
+        catch (CaptureDeviceLostException exception)
         {
+            releaseLog?.Error("continuous_capture", exception);
             return EndReasonResult(CaptureSessionEndReason.DeviceLost);
         }
         catch (IOException exception)
         {
+            releaseLog?.Error("continuous_capture_write_failed", exception);
             return Result(
                 CaptureOperationStatus.WriteFailed,
-                $"session outputを書き込めませんでした。部分出力は破棄しました。{exception.Message}");
+                "ゲーム画面を保存できませんでした。空き容量を確認してください。");
         }
         catch (COMException exception) when (exception.HResult == AccessDeniedHResult)
         {
+            releaseLog?.Error("continuous_capture", exception);
             return Result(
                 CaptureOperationStatus.AccessDenied,
-                "画面キャプチャへのアクセスが拒否されました。Windowsの設定を確認してください。");
+                "ゲーム画面の取得が許可されていません。Windowsの設定を確認してください。");
         }
         catch (COMException exception) when (IsDeviceLost(exception.HResult))
         {
+            releaseLog?.Error("continuous_capture", exception);
             return EndReasonResult(CaptureSessionEndReason.DeviceLost);
         }
-        catch (UnauthorizedAccessException)
+        catch (UnauthorizedAccessException exception)
         {
+            releaseLog?.Error("continuous_capture", exception);
             return Result(
                 CaptureOperationStatus.AccessDenied,
-                "画面キャプチャへのアクセスが拒否されました。Windowsの設定を確認してください。");
+                "ゲーム画面の取得が許可されていません。Windowsの設定を確認してください。");
         }
         catch (Exception exception)
         {
-            return Result(
-                CaptureOperationStatus.Failed,
-                $"連続キャプチャに失敗しました。session outputは作成していません。{exception.Message}");
+            releaseLog?.Error("continuous_capture_failed", exception);
+            return Result(CaptureOperationStatus.Failed, "ゲーム画面を取得できなくなったため、自動記録を止めました。タスクトレイから「自動記録を始める」をお試しください。");
         }
         finally
         {
@@ -270,23 +279,26 @@ public sealed class ContinuousCaptureService(
         }
     }
 
-    private static CaptureSessionOperationResult EndReasonResult(CaptureSessionEndReason reason) =>
-        reason switch
+    private CaptureSessionOperationResult EndReasonResult(CaptureSessionEndReason reason)
+    {
+        releaseLog?.Information("continuous_capture_ended", $"reason={reason}");
+        return reason switch
         {
             CaptureSessionEndReason.TargetClosed => Result(
                 CaptureOperationStatus.TargetClosed,
-                "対象windowが終了したため、session outputは破棄しました。"),
+                "ゲーム画面が閉じたため、自動記録を止めました。"),
             CaptureSessionEndReason.Resized => Result(
                 CaptureOperationStatus.Resized,
-                "対象windowのサイズが変わったためsessionを停止し、部分出力を破棄しました。再選択してください。"),
+                "ゲーム画面のサイズが変わったため、自動記録を止めました。1280×720に戻して再開してください。"),
             CaptureSessionEndReason.DeviceLost => Result(
                 CaptureOperationStatus.DeviceLost,
-                "GPU deviceが失われたためsessionを停止し、部分出力を破棄しました。"),
+                "ゲーム画面を取得できなくなったため、自動記録を止めました。タスクトレイから「自動記録を始める」をお試しください。"),
             CaptureSessionEndReason.Failed => Result(
                 CaptureOperationStatus.Failed,
-                "capture sessionで予期しない失敗が発生したため、部分出力を破棄しました。"),
+                "ゲーム画面を取得できなくなったため、自動記録を止めました。タスクトレイから「自動記録を始める」をお試しください。"),
             _ => throw new ArgumentOutOfRangeException(nameof(reason)),
         };
+    }
 
     private static bool IsDeviceLost(int hresult) =>
         hresult is DxgiDeviceRemovedHResult or DxgiDeviceHungHResult or DxgiDeviceResetHResult;

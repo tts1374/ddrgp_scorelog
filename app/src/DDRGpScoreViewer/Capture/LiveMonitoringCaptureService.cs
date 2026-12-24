@@ -1,12 +1,13 @@
-using System.IO;
 using System.Runtime.InteropServices;
 using System.Threading.Channels;
+using DDRGpScoreViewer.Diagnostics;
 
 namespace DDRGpScoreViewer.Capture;
 
 public sealed class LiveMonitoringCaptureService(
     IContinuousGraphicsCaptureAdapter captureAdapter,
-    ILiveResultAnalyzer resultAnalyzer) : ILiveMonitoringCaptureService
+    ILiveResultAnalyzer resultAnalyzer,
+    ReleaseLog? releaseLog = null) : ILiveMonitoringCaptureService
 {
     private const int AccessDeniedHResult = unchecked((int)0x80070005);
     private const int DxgiDeviceRemovedHResult = unchecked((int)0x887A0005);
@@ -47,7 +48,7 @@ public sealed class LiveMonitoringCaptureService(
             {
                 return Result(
                     CaptureOperationStatus.AlreadyRunning,
-                    "連続キャプチャは既に開始済みです。");
+                    "すでに自動記録中です。");
             }
 
             starting = true;
@@ -78,15 +79,17 @@ public sealed class LiveMonitoringCaptureService(
         {
             if (!captureAdapter.IsSupported)
             {
+                releaseLog?.Information("live_capture_unavailable", "Windows Graphics Capture is unsupported.");
                 return Result(
                     CaptureOperationStatus.Unsupported,
-                    "このWindows環境では画面キャプチャを利用できません。");
+                    "このWindowsではゲーム画面を取得できません。Windowsの更新を確認してください。");
             }
             if (captureAdapter is not ITargetedContinuousGraphicsCaptureAdapter targetedAdapter)
             {
+                releaseLog?.Information("live_capture_unavailable", "Targeted capture adapter is missing.");
                 return Result(
                     CaptureOperationStatus.Unsupported,
-                    "自動特定した対象windowへ接続できるcapture adapterが構成されていません。");
+                    "自動記録を始められませんでした。アプリを再起動してお試しください。");
             }
 
             CancellationToken startupToken;
@@ -100,9 +103,10 @@ public sealed class LiveMonitoringCaptureService(
                 startupToken);
             if (source is null)
             {
+                releaseLog?.Information("live_capture_unavailable", "The detected target did not produce a capture source.");
                 return Result(
                     CaptureOperationStatus.Cancelled,
-                    "自動特定した対象windowを取得できなかったため、監視を開始しませんでした。");
+                    "自動記録を始められませんでした。アプリを再起動してお試しください。");
             }
 
             lock (stateLock)
@@ -123,10 +127,10 @@ public sealed class LiveMonitoringCaptureService(
                 await source.StopAsync();
                 return Result(
                     CaptureOperationStatus.Cancelled,
-                    "開始処理中に停止しました。解析・正式保存は開始していません。");
+                    "自動記録を止めました。");
             }
 
-            progress.Report(state.ToProgress("RESULT画面を検出しています。"));
+            progress.Report(state.ToProgress("次のリザルト画面を待っています。"));
             CaptureSessionEndReason? endReason = null;
             try
             {
@@ -160,7 +164,8 @@ public sealed class LiveMonitoringCaptureService(
                     }
                     catch (Exception exception)
                     {
-                        state.DiscardFrame($"live解析に失敗しました。{exception.Message}");
+                        releaseLog?.Error("live_result_analysis_failed", exception);
+                        state.DiscardFrame("このリザルトは読み取れませんでした。");
                         progress.Report(state.ToProgress(state.StatusMessage));
                         continue;
                     }
@@ -191,9 +196,7 @@ public sealed class LiveMonitoringCaptureService(
                 }
                 return Result(
                     CaptureOperationStatus.Cancelled,
-                    state.FrameCount == 0
-                        ? "フレーム取得前に停止しました。解析・正式保存は開始していません。"
-                        : "監視を停止しました。RESULT候補の処理を完了しました。");
+                    "自動記録を止めました。");
             }
             catch
             {
@@ -208,53 +211,53 @@ public sealed class LiveMonitoringCaptureService(
         {
             return Result(
                 CaptureOperationStatus.Cancelled,
-                "監視をキャンセルしました。新しい解析・正式保存は開始していません。");
+                "自動記録を止めました。");
         }
-        catch (CaptureTargetClosedException)
+        catch (CaptureTargetClosedException exception)
         {
+            releaseLog?.Error("live_capture", exception);
             return EndReasonResult(CaptureSessionEndReason.TargetClosed);
         }
-        catch (CaptureInvalidSizeException)
+        catch (CaptureInvalidSizeException exception)
         {
+            releaseLog?.Error("live_capture", exception);
             return Result(
                 CaptureOperationStatus.InvalidSize,
-                "対象windowのサイズが0x0のため、監視を開始しませんでした。");
+                "ゲーム画面を表示して、サイズが1280×720になっていることを確認してください。");
         }
-        catch (CaptureResizedException)
+        catch (CaptureResizedException exception)
         {
+            releaseLog?.Error("live_capture", exception);
             return EndReasonResult(CaptureSessionEndReason.Resized);
         }
-        catch (CaptureDeviceLostException)
+        catch (CaptureDeviceLostException exception)
         {
+            releaseLog?.Error("live_capture", exception);
             return EndReasonResult(CaptureSessionEndReason.DeviceLost);
         }
         catch (COMException exception) when (exception.HResult == AccessDeniedHResult)
         {
+            releaseLog?.Error("live_capture", exception);
             return Result(
                 CaptureOperationStatus.AccessDenied,
-                "画面キャプチャへのアクセスが拒否されました。Windowsの設定を確認してください。");
+                "ゲーム画面の取得が許可されていません。Windowsの設定を確認してください。");
         }
         catch (COMException exception) when (IsDeviceLost(exception.HResult))
         {
+            releaseLog?.Error("live_capture", exception);
             return EndReasonResult(CaptureSessionEndReason.DeviceLost);
         }
-        catch (UnauthorizedAccessException)
+        catch (UnauthorizedAccessException exception)
         {
+            releaseLog?.Error("live_capture", exception);
             return Result(
                 CaptureOperationStatus.AccessDenied,
-                "画面キャプチャへのアクセスが拒否されました。Windowsの設定を確認してください。");
-        }
-        catch (IOException exception)
-        {
-            return Result(
-                CaptureOperationStatus.Failed,
-                $"live監視に失敗しました。{exception.Message}");
+                "ゲーム画面の取得が許可されていません。Windowsの設定を確認してください。");
         }
         catch (Exception exception)
         {
-            return Result(
-                CaptureOperationStatus.Failed,
-                $"live監視に失敗しました。{exception.Message}");
+            releaseLog?.Error("live_capture_failed", exception);
+            return Result(CaptureOperationStatus.Failed, "ゲーム画面を取得できなくなったため、自動記録を止めました。タスクトレイから「自動記録を始める」をお試しください。");
         }
         finally
         {
@@ -307,7 +310,7 @@ public sealed class LiveMonitoringCaptureService(
         }
     }
 
-    private static void ProcessObservation(
+    private void ProcessObservation(
         CapturedFrame frame,
         LiveResultObservation observation,
         ChannelWriter<LiveCandidate> candidateWriter,
@@ -330,7 +333,8 @@ public sealed class LiveMonitoringCaptureService(
             ((observation.FormalEvidence is not null || observation.DigitRecognitions is not null) &&
                 AppOwnedResultEventFingerprint.TryCreate(observation, requireIdentity: false) is null))
         {
-            state.ObserveInvalidResult($"RESULTの必須数値・状態が未解決のため、このframeを破棄しました。{observation.Reason}");
+            releaseLog?.Information("live_result_discarded", observation.Reason);
+            state.ObserveInvalidResult("このリザルトは読み取れませんでした。");
             progress.Report(state.ToProgress(state.StatusMessage));
             return;
         }
@@ -358,8 +362,8 @@ public sealed class LiveMonitoringCaptureService(
             state.IncrementPendingCandidateCount();
             state.SetStatus(
                 candidate.FinalizeUnresolved
-                    ? "RESULT同定根拠が未解決のままRESULTSが消失したため、保存せず未解決として記録します。"
-                    : $"RESULTを確定しました。SCORE={DisplayScore(candidate.Observation)}、RESULT同定根拠を確認します。");
+                    ? "このリザルトは読み取れませんでした。"
+                    : "リザルトを確認しています...");
         }
         else
         {
@@ -367,14 +371,9 @@ public sealed class LiveMonitoringCaptureService(
             state.IncrementDiscardedFrameCount();
             state.IncrementCandidateQueueDropCount();
             state.SetStatus(
-                "RESULT候補の解析中です。待機枠が埋まっているため、この候補は破棄しました。");
+                "このリザルトは読み取れませんでした。");
         }
     }
-
-    private static string DisplayScore(LiveResultObservation observation) =>
-        string.IsNullOrWhiteSpace(observation.Score)
-            ? "未認識"
-            : observation.Score;
 
     private async Task ProcessCandidatesAsync(
         ChannelReader<LiveCandidate> candidateReader,
@@ -396,14 +395,14 @@ public sealed class LiveMonitoringCaptureService(
                     {
                         state.FailCandidate(candidate);
                         state.IncrementDiscardedFrameCount();
-                        state.SetStatus("明示停止後の未処理RESULT候補を破棄しました。");
+                        state.SetStatus("自動記録を止めました。");
                         progress.Report(state.ToProgress(state.StatusMessage));
                         return;
                     }
                     state.SetActiveCandidate(true);
                     state.SetStatus(candidate.FinalizeUnresolved
-                        ? "未解決のRESULT候補を保存せず記録しています。"
-                        : $"RESULT同定根拠を確認しています。SCORE={DisplayScore(candidate.Observation)}");
+                        ? "このリザルトは読み取れませんでした。"
+                        : "リザルトを読み取っています...");
                     progress.Report(state.ToProgress(state.StatusMessage));
                     try
                     {
@@ -424,7 +423,8 @@ public sealed class LiveMonitoringCaptureService(
                         {
                             state.FailCandidate(candidate);
                         }
-                        state.SetStatus($"RESULT候補の処理に失敗しました。{exception.Message}");
+                        releaseLog?.Error("live_result_processing_failed", exception);
+                        state.SetStatus("このリザルトは読み取れませんでした。");
                         candidate = null;
                     }
                     finally
@@ -441,23 +441,26 @@ public sealed class LiveMonitoringCaptureService(
         }
     }
 
-    private static CaptureSessionOperationResult EndReasonResult(CaptureSessionEndReason reason) =>
-        reason switch
+    private CaptureSessionOperationResult EndReasonResult(CaptureSessionEndReason reason)
+    {
+        releaseLog?.Information("live_capture_ended", $"reason={reason}");
+        return reason switch
         {
             CaptureSessionEndReason.TargetClosed => Result(
                 CaptureOperationStatus.TargetClosed,
-                "対象windowが終了したため、live監視を停止しました。未処理の候補は破棄しました。"),
+                "ゲーム画面が閉じたため、自動記録を止めました。"),
             CaptureSessionEndReason.Resized => Result(
                 CaptureOperationStatus.Resized,
-                "対象windowのサイズが変わったためlive監視を停止しました。未処理の候補は破棄しました。"),
+                "ゲーム画面のサイズが変わったため、自動記録を止めました。1280×720に戻して再開してください。"),
             CaptureSessionEndReason.DeviceLost => Result(
                 CaptureOperationStatus.DeviceLost,
-                "GPU deviceが失われたためlive監視を停止しました。未処理の候補は破棄しました。"),
+                "ゲーム画面を取得できなくなったため、自動記録を止めました。タスクトレイから「自動記録を始める」をお試しください。"),
             CaptureSessionEndReason.Failed => Result(
                 CaptureOperationStatus.Failed,
-                "capture sessionで予期しない失敗が発生したためlive監視を停止しました。"),
+                "ゲーム画面を取得できなくなったため、自動記録を止めました。タスクトレイから「自動記録を始める」をお試しください。"),
             _ => throw new ArgumentOutOfRangeException(nameof(reason)),
         };
+    }
 
     private static bool IsDeviceLost(int hresult) =>
         hresult is DxgiDeviceRemovedHResult or DxgiDeviceHungHResult or DxgiDeviceResetHResult;
@@ -478,7 +481,7 @@ public sealed class LiveMonitoringCaptureService(
     {
         private readonly object gate = new();
         private CaptureTargetInfo target = target;
-        private string statusMessage = "RESULT画面を検出しています。";
+        private string statusMessage = "次のリザルト画面を待っています。";
         private long? lastSampleTimestampMs;
         private string? candidateScore;
         private string? candidateEventId;
@@ -506,7 +509,6 @@ public sealed class LiveMonitoringCaptureService(
         private int activeCandidate;
 
         public DateTimeOffset StartedAtUtc { get; } = startedAtUtc;
-        public int FrameCount => Volatile.Read(ref frameCount);
         public string StatusMessage
         {
             get
@@ -593,7 +595,7 @@ public sealed class LiveMonitoringCaptureService(
                     resultMissing = true;
                     resultEventGeneration++;
                     resultSceneFeature = null;
-                    statusMessage = "RESULT以外への画面遷移を2回確認したため、次のRESULTを新規候補として待機しています。";
+                    statusMessage = "次のリザルト画面を待っています。";
                     if (inFlightResultKey is null && pendingRetryResultKey is not null)
                     {
                         return CreateFinalUnresolvedCandidate();
@@ -601,7 +603,7 @@ public sealed class LiveMonitoringCaptureService(
                 }
                 else
                 {
-                    statusMessage = "RESULT未検出ですが画面離脱は未確認です。同じRESULTの抑制を維持します。";
+                    statusMessage = "次のリザルト画面を待っています。";
                 }
             }
             Interlocked.Increment(ref discardedFrameCount);
@@ -638,7 +640,7 @@ public sealed class LiveMonitoringCaptureService(
                     candidateScore = null;
                     candidateStreak = 0;
                     statusMessage =
-                        $"同じRESULTを検出したためduplicate候補として破棄しました。SCORE={observation.Score}";
+                        "次のリザルト画面を待っています。";
                     Interlocked.Increment(ref discardedFrameCount);
                     return null;
                 }
@@ -647,7 +649,7 @@ public sealed class LiveMonitoringCaptureService(
                     pendingRetryFrame = LatestFrame;
                     pendingRetryObservation = observation;
                     statusMessage =
-                        $"同じRESULTのRESULT同定根拠を確認中です。SCORE={observation.Score}";
+                        "リザルトを確認しています...";
                     Interlocked.Increment(ref discardedFrameCount);
                     return null;
                 }
@@ -684,7 +686,7 @@ public sealed class LiveMonitoringCaptureService(
                 if (candidateStreak < 2)
                 {
                     statusMessage =
-                        $"RESULTを検出しました。SCORE={observation.Score}の安定を確認しています。";
+                        "リザルトを確認しています...";
                     return null;
                 }
 
@@ -734,7 +736,7 @@ public sealed class LiveMonitoringCaptureService(
                     pendingRetryObservation ??= candidate.Observation;
                     pendingRetryAttempt = candidate.Attempt;
                     statusMessage =
-                        $"RESULT同定根拠が未解決です。同じcapture eventで後続frameを再評価します。SCORE={candidate.Observation.Score}";
+                        "リザルトをもう一度確認しています...";
                     return resultMissing ? CreateFinalUnresolvedCandidate() : null;
                 }
 

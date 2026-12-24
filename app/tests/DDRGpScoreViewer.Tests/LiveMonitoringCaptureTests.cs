@@ -3,6 +3,7 @@ using System.Threading.Channels;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using DDRGpScoreViewer.Capture;
+using DDRGpScoreViewer.Diagnostics;
 using Xunit;
 
 namespace DDRGpScoreViewer.Tests;
@@ -32,7 +33,7 @@ public sealed class LiveMonitoringCaptureTests
         await service.RunAsync(123, source.Target,
             new CallbackProgress<CaptureSessionProgress>(value =>
             {
-                if (value.StatusMessage.StartsWith("RESULT同定根拠を確認しています。", StringComparison.Ordinal) &&
+                if (value.StatusMessage.StartsWith("リザルトを読み取っています...", StringComparison.Ordinal) &&
                     Interlocked.Increment(ref reports) is 2 or 4)
                     completed[reports / 2 - 1].TrySetResult();
             }),
@@ -101,21 +102,29 @@ public sealed class LiveMonitoringCaptureTests
     [Fact]
     public async Task Initially_incomplete_app_owned_result_never_enters_workflow()
     {
+        using var fixture = new DatabaseFixture();
+        using var log = new ReleaseLog(fixture.DirectoryPath);
+        const string detail = "fixture unresolved MaxCombo";
         var incomplete = FormalResult("100", "incomplete") with
         {
+            Reason = detail,
             FormalEvidence = FormalResult("100", "incomplete").FormalEvidence! with { MaxCombo = null },
         };
         var source = new StubFrameSource(Frames(0, 1000, 2000));
         var service = new LiveMonitoringCaptureService(new StubTargetedAdapter(source),
-            new StubResultAnalyzer(new Queue<LiveResultObservation>([incomplete, incomplete, incomplete])));
+            new StubResultAnalyzer(new Queue<LiveResultObservation>([incomplete, incomplete, incomplete])), log);
         var calls = 0;
-        await service.RunAsync(123, source.Target, new CallbackProgress<CaptureSessionProgress>(_ => { }),
+        var progress = new List<CaptureSessionProgress>();
+        await service.RunAsync(123, source.Target, new CallbackProgress<CaptureSessionProgress>(progress.Add),
             (_, _, _, _) =>
             {
                 calls++;
                 return Task.FromResult(LiveCandidateProcessingResult.Completed);
             });
         Assert.Equal(0, calls);
+        Assert.Contains(progress, value => value.StatusMessage == "このリザルトは読み取れませんでした。");
+        Assert.DoesNotContain(progress, value => value.StatusMessage.Contains(detail, StringComparison.Ordinal));
+        Assert.Contains(detail, File.ReadAllText(Path.Combine(fixture.DirectoryPath, "gp-score-log.log")), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -133,7 +142,7 @@ public sealed class LiveMonitoringCaptureTests
         await service.RunAsync(123, source.Target,
             new CallbackProgress<CaptureSessionProgress>(value =>
             {
-                if (value.StatusMessage.Contains("後続frameを再評価", StringComparison.Ordinal)) retryReady.TrySetResult();
+                if (value.StatusMessage.Contains("リザルトをもう一度確認しています...", StringComparison.Ordinal)) retryReady.TrySetResult();
             }),
             (_, observation, context, _) =>
             {
@@ -182,7 +191,7 @@ public sealed class LiveMonitoringCaptureTests
             var run = service.RunAsync(123, source.Target,
                 new CallbackProgress<CaptureSessionProgress>(value =>
                 {
-                    if (value.StatusMessage.StartsWith("RESULT同定根拠を確認しています。", StringComparison.Ordinal) &&
+                    if (value.StatusMessage.StartsWith("リザルトを読み取っています...", StringComparison.Ordinal) &&
                         Interlocked.Increment(ref processingReports) % 2 == 0)
                         completions.Writer.TryWrite(events.Count);
                 }),
@@ -264,7 +273,7 @@ public sealed class LiveMonitoringCaptureTests
         await service.RunAsync(123, source.Target,
             new CallbackProgress<CaptureSessionProgress>(value =>
             {
-                if (value.StatusMessage.StartsWith("RESULT同定根拠を確認しています。", StringComparison.Ordinal) &&
+                if (value.StatusMessage.StartsWith("リザルトを読み取っています...", StringComparison.Ordinal) &&
                     Interlocked.Increment(ref processingReports) == 2) firstCompleted.TrySetResult();
             }),
             (_, observation, _, _) =>
@@ -358,7 +367,7 @@ public sealed class LiveMonitoringCaptureTests
                     progress.Add(item);
                 }
                 if (item.StatusMessage.StartsWith(
-                        "RESULT同定根拠を確認しています。",
+                        "リザルトを読み取っています...",
                         StringComparison.Ordinal) &&
                     Interlocked.Increment(ref processingStatusReports) % 2 == 0)
                 {
@@ -428,7 +437,7 @@ public sealed class LiveMonitoringCaptureTests
         Assert.True(finalProgress.DiscardedFrameCount >= 6);
         Assert.Contains(
             progress,
-            item => item.StatusMessage.Contains("次のRESULT", StringComparison.Ordinal));
+            item => item.StatusMessage.Contains("次のリザルト画面を待っています。", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -552,7 +561,7 @@ public sealed class LiveMonitoringCaptureTests
             new CaptureTargetInfo("DDR GRAND PRIX", 1280, 720),
             new CallbackProgress<CaptureSessionProgress>(progress =>
             {
-                if (progress.StatusMessage.Contains("後続frameを再評価", StringComparison.Ordinal))
+                if (progress.StatusMessage.Contains("リザルトをもう一度確認しています...", StringComparison.Ordinal))
                 {
                     retryReady.TrySetResult();
                 }
@@ -658,7 +667,7 @@ public sealed class LiveMonitoringCaptureTests
             {
                 progress.Add(value);
                 if (value.StatusMessage.Contains(
-                        "後続frameを再評価",
+                        "リザルトをもう一度確認しています...",
                         StringComparison.Ordinal) &&
                     retryIndex < retryReady.Length)
                 {

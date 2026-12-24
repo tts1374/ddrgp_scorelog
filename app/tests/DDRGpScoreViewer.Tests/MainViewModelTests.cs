@@ -1,5 +1,6 @@
 using System.Collections.Specialized;
 using DDRGpScoreViewer.Data;
+using DDRGpScoreViewer.Diagnostics;
 using DDRGpScoreViewer.Models;
 using DDRGpScoreViewer.ViewModels;
 using Xunit;
@@ -587,7 +588,8 @@ public sealed class MainViewModelTests
         Assert.Equal(MasterDatabaseStatus.Incompatible, restarted.MasterDatabaseStatus);
         Assert.False(restarted.HasData);
         Assert.Equal(MonitoringResultSummary.Empty, restarted.MonitoringResults);
-        Assert.Contains("既定path", restarted.StatusMessage, StringComparison.Ordinal);
+        Assert.Equal("データを読み込めませんでした", restarted.StatusTitle);
+        Assert.Equal("アプリを再起動してください。解決しない場合は再インストールをお試しください。", restarted.StatusMessage);
     }
 
     [Fact]
@@ -664,6 +666,7 @@ public sealed class MainViewModelTests
             JacketCatalogDatabasePath = Path.Combine(fixture.DirectoryPath, "missing-catalog.sqlite"),
             ScoreDatabasePath = Path.Combine(fixture.DirectoryPath, "not-created-score.sqlite"),
         };
+        using var log = new ReleaseLog(paths.LogsDirectory);
         var initializer = new StubScoreDatabaseInitializer(
             _ => throw new InvalidOperationException("score initialization must not start"));
         var viewModel = new MainViewModel(
@@ -671,7 +674,8 @@ public sealed class MainViewModelTests
             new StubWorkflowRunner((_, _) => Result("excluded")),
             pathStore: new MemoryViewerPathStore(null),
             defaultDatabasePaths: paths,
-            scoreDatabaseInitializer: initializer);
+            scoreDatabaseInitializer: initializer,
+            releaseLog: log);
 
         viewModel.RestoreSavedPaths();
 
@@ -679,7 +683,43 @@ public sealed class MainViewModelTests
         Assert.False(File.Exists(paths.ScoreDatabasePath));
         Assert.Equal(MasterDatabaseStatus.Compatible, viewModel.MasterDatabaseStatus);
         Assert.Equal(MasterDatabaseStatus.Missing, viewModel.CatalogDatabaseStatus);
-        Assert.Contains("初期化、解析、正式保存を開始しません", viewModel.SaveStatusMessage, StringComparison.Ordinal);
+        Assert.Equal("データを読み込めませんでした", viewModel.StatusTitle);
+        Assert.Equal("アプリを再起動してください。解決しない場合は再インストールをお試しください。", viewModel.StatusMessage);
+        var diagnostic = File.ReadAllText(Path.Combine(paths.LogsDirectory, "gp-score-log.log"));
+        Assert.Contains("jacket参照catalog: Missing", diagnostic, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Startup_score_initializer_failure_updates_the_state_panel_and_logs_details(bool throws)
+    {
+        using var fixture = new DatabaseFixture();
+        var paths = ConfiguredPaths(fixture);
+        using var log = new ReleaseLog(paths.LogsDirectory);
+        const string technicalDetail = "fixture score DB diagnostic";
+        var initializer = new StubScoreDatabaseInitializer(
+            _ => throws
+                ? throw new InvalidOperationException(technicalDetail)
+                : new ScoreDatabaseInitializationResult(false, false, technicalDetail));
+        var viewModel = new MainViewModel(
+            new ScoreViewerRepository(),
+            defaultDatabasePaths: paths,
+            scoreDatabaseInitializer: initializer,
+            releaseLog: log);
+
+        Assert.Equal("記録を読み込んでいます", viewModel.StatusTitle);
+        await viewModel.RestoreSavedPathsAsync();
+
+        Assert.Equal(System.Windows.Visibility.Visible, viewModel.StatusVisibility);
+        Assert.Equal("データを読み込めませんでした", viewModel.StatusTitle);
+        Assert.Equal("アプリを再起動してください。解決しない場合は再インストールをお試しください。", viewModel.StatusMessage);
+        var diagnostic = File.ReadAllText(Path.Combine(paths.LogsDirectory, "gp-score-log.log"));
+        Assert.Contains(technicalDetail, diagnostic, StringComparison.Ordinal);
+        if (throws)
+        {
+            Assert.Contains(nameof(InvalidOperationException), diagnostic, StringComparison.Ordinal);
+        }
     }
 
     [Fact]

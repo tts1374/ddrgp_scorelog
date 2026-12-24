@@ -13,6 +13,7 @@ using System.Windows.Shapes;
 using System.Windows.Threading;
 using DDRGpScoreViewer.Capture;
 using DDRGpScoreViewer.Data;
+using DDRGpScoreViewer.Diagnostics;
 using DDRGpScoreViewer.Models;
 using DDRGpScoreViewer.Runtime;
 using DDRGpScoreViewer.Tray;
@@ -64,7 +65,10 @@ public partial class MainWindow : System.Windows.Window
     {
     }
 
-    internal MainWindow(ViewerDatabasePaths databasePaths, HttpMessageHandler? webApiHandler = null)
+    internal MainWindow(
+        ViewerDatabasePaths databasePaths,
+        HttpMessageHandler? webApiHandler = null,
+        ReleaseLog? releaseLog = null)
     {
         InitializeComponent();
         ThemeManager.ThemeChanged += ThemeManager_ThemeChanged;
@@ -95,16 +99,19 @@ public partial class MainWindow : System.Windows.Window
 #endif
             continuousCaptureService: new ContinuousCaptureService(
                 new ContinuousWindowsGraphicsCaptureAdapter(),
-                new ApplicationCaptureSessionOutputWriter()),
+                new ApplicationCaptureSessionOutputWriter(),
+                releaseLog),
             captureSaveWorkflowRunner: new AppOwnedCaptureSaveWorkflowRunner(),
             pathStore: new LocalViewerPathStore(databasePaths.SettingsPath),
             defaultDatabasePaths: databasePaths,
             liveMonitoringService: new LiveMonitoringCaptureService(
                 new ContinuousWindowsGraphicsCaptureAdapter(),
-                new AppOwnedLiveResultAnalyzer()),
+                new AppOwnedLiveResultAnalyzer(),
+                releaseLog),
             applicationUpdateService: databasePaths.Environment == ViewerDatabaseEnvironment.Production
                 ? new ApplicationUpdateService()
-                : null);
+                : null,
+            releaseLog: releaseLog);
         WebBestSyncCoordinator? webBestSyncCoordinator = null;
         WebBestSyncSnapshot? initialWebBestSyncState = null;
         try
@@ -1039,7 +1046,7 @@ public partial class MainWindow : System.Windows.Window
         catch (Exception exception)
         {
             languageChangeRestartRequested = false;
-            viewModel.SetLanguageChangeRestartFailureStatus(exception.Message);
+            viewModel.SetLanguageChangeRestartFailureStatus(exception);
         }
     }
 

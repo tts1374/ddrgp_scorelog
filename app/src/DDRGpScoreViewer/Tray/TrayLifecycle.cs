@@ -1,3 +1,4 @@
+using DDRGpScoreViewer.Diagnostics;
 using DDRGpScoreViewer.Models;
 using DDRGpScoreViewer;
 using Drawing = System.Drawing;
@@ -128,6 +129,7 @@ public sealed class ApplicationLifecycleCoordinator : IDisposable
     private readonly Action showWindow;
     private readonly Action shutdown;
     private readonly Action beginExit;
+    private readonly ReleaseLog? releaseLog;
     private readonly object exitLock = new();
     private readonly HashSet<string> notifiedUnresolvedCaptureEvents =
         new(StringComparer.Ordinal);
@@ -143,7 +145,8 @@ public sealed class ApplicationLifecycleCoordinator : IDisposable
         Func<Task> stopMonitoring,
         Action showWindow,
         Action shutdown,
-        Action? beginExit = null)
+        Action? beginExit = null,
+        ReleaseLog? releaseLog = null)
     {
         this.trayIcon = trayIcon;
         this.startMonitoring = startMonitoring;
@@ -151,6 +154,7 @@ public sealed class ApplicationLifecycleCoordinator : IDisposable
         this.showWindow = showWindow;
         this.shutdown = shutdown;
         this.beginExit = beginExit ?? (static () => { });
+        this.releaseLog = releaseLog;
         trayIcon.StartRequested += TrayStartRequested;
         trayIcon.StopRequested += TrayStopRequested;
         trayIcon.ShowRequested += TrayShowRequested;
@@ -322,11 +326,10 @@ public sealed class ApplicationLifecycleCoordinator : IDisposable
         }
         catch (Exception exception)
         {
+            releaseLog?.Error("monitoring_exit_failed", exception);
             trayIcon.ShowNotification(
                 Localization.Get("監視停止に失敗しました"),
-                Localization.Format(
-                    "resource解放を完了できませんでした。processを終了します。{0}",
-                    exception.Message),
+                Localization.Get("自動記録の停止を完了できませんでした。アプリを終了します。"),
                 TrayNotificationKind.Error);
         }
         finally
@@ -337,15 +340,15 @@ public sealed class ApplicationLifecycleCoordinator : IDisposable
     }
 
     private async void TrayStartRequested(object? sender, EventArgs e) =>
-        await RunTrayOperationAsync(StartAsync, "監視開始に失敗しました");
+        await RunTrayOperationAsync(StartAsync, "監視開始に失敗しました", "tray_monitoring_start_failed");
 
     private async void TrayStopRequested(object? sender, EventArgs e) =>
-        await RunTrayOperationAsync(StopAsync, "監視停止に失敗しました");
+        await RunTrayOperationAsync(StopAsync, "監視停止に失敗しました", "tray_monitoring_stop_failed");
 
     private void TrayShowRequested(object? sender, EventArgs e) => Show();
     private async void TrayExitRequested(object? sender, EventArgs e) => await ExitAsync();
 
-    private async Task RunTrayOperationAsync(Func<Task> operation, string failureTitle)
+    private async Task RunTrayOperationAsync(Func<Task> operation, string failureTitle, string logEvent)
     {
         try
         {
@@ -353,9 +356,10 @@ public sealed class ApplicationLifecycleCoordinator : IDisposable
         }
         catch (Exception exception)
         {
+            releaseLog?.Error(logEvent, exception);
             trayIcon.ShowNotification(
                 Localization.Get(failureTitle),
-                Localization.Get(exception.Message),
+                Localization.Get("アプリ画面を開いて状態を確認してください。"),
                 TrayNotificationKind.Error);
         }
     }

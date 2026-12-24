@@ -41,7 +41,7 @@ internal static class ApplicationRestartCoordinator
         var processPath = Environment.ProcessPath;
         if (string.IsNullOrWhiteSpace(processPath))
         {
-            throw new InvalidOperationException("現在のアプリケーションpathを取得できません。");
+            throw new InvalidOperationException("The current application executable path is unavailable.");
         }
 
         using var restartProcess = Process.Start(
@@ -52,7 +52,7 @@ internal static class ApplicationRestartCoordinator
                 AppContext.BaseDirectory));
         if (restartProcess is null)
         {
-            throw new InvalidOperationException("再起動用processを起動できません。");
+            throw new InvalidOperationException("Process.Start did not return a process for the application restart.");
         }
     }
 

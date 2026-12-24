@@ -81,7 +81,7 @@ public partial class App : System.Windows.Application
             releaseLog?.Error("startup_preparation_failed", exception);
         }
 
-        mainWindow = new MainWindow(paths);
+        mainWindow = new MainWindow(paths, releaseLog: releaseLog);
         var trayIcon = new WindowsTrayIconService();
         lifecycle = new ApplicationLifecycleCoordinator(
             trayIcon,
@@ -89,7 +89,8 @@ public partial class App : System.Windows.Application
             () => mainWindow.StopMonitoringAsync(),
             ShowMainWindow,
             ShutdownApplication,
-            () => mainWindow.RequestApplicationExit());
+            () => mainWindow.RequestApplicationExit(),
+            releaseLog);
         mainWindow.SetLanguageChangeRestartHandler(RestartAfterLanguageChangeAsync);
         mainWindow.SetApplicationUpdateExitHandlers(
             lifecycle.PrepareForApplicationUpdateAsync,

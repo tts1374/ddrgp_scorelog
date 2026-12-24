@@ -96,7 +96,7 @@ public sealed class AutomaticMonitoringTests
 
         Assert.Equal(1, capture.StopCount);
         Assert.Equal(MonitoringState.ManuallyStopped, viewModel.CurrentMonitoringState);
-        Assert.Equal("自動記録を停止中", viewModel.MonitoringStateDisplay);
+        Assert.Equal("自動記録を一時停止中", viewModel.MonitoringStateDisplay);
         Assert.True(viewModel.CanStartMonitoring);
         Assert.False(viewModel.CanStopMonitoring);
         Assert.Equal(
@@ -212,7 +212,7 @@ public sealed class AutomaticMonitoringTests
         await WaitForStateAsync(viewModel, MonitoringState.Blocked);
 
         Assert.Equal(0, capture.TargetedRunCount);
-        Assert.Contains("自動監視を開始しません", viewModel.MonitoringReason, StringComparison.Ordinal);
+        Assert.Equal("曲・譜面の情報を読み込めないため、自動記録を始められません。アプリを再起動してください。解決しない場合は再インストールをお試しください。", viewModel.MonitoringReason);
         Assert.Equal("自動記録を始められません", viewModel.MonitoringStateDisplay);
         Assert.True(viewModel.CanStartMonitoring);
         Assert.False(viewModel.CanStopMonitoring);

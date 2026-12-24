@@ -1823,7 +1823,7 @@ public sealed class LocalizationViewTests(LocalizationApplicationFixture applica
                 window.ViewModel.StopContinuousCaptureAsync().GetAwaiter().GetResult();
                 DrainDispatcher(window.Dispatcher);
 
-                Assert.Equal("自動記録を停止中", window.MonitoringStateText.Text);
+                Assert.Equal("自動記録を一時停止中", window.MonitoringStateText.Text);
                 Assert.Equal(Visibility.Visible, window.StartMonitoringButton.Visibility);
                 Assert.Equal("自動記録を再開", window.StartMonitoringButton.Content);
                 Assert.True(window.StartMonitoringButton.IsEnabled);
@@ -1873,7 +1873,7 @@ public sealed class LocalizationViewTests(LocalizationApplicationFixture applica
                 window.ViewModel.RequestApplicationExit();
                 DrainDispatcher(window.Dispatcher);
 
-                Assert.Equal("終了処理中", window.MonitoringStateText.Text);
+                Assert.Equal("アプリを終了しています", window.MonitoringStateText.Text);
                 Assert.Same(window.FindResource("SurfacePrimaryBrush"), window.MonitoringStatusCard.Background);
                 Assert.Same(window.FindResource("BorderDefaultBrush"), window.MonitoringStatusCard.BorderBrush);
                 Assert.Contains("アプリを終了", window.MonitoringReasonText.Text, StringComparison.Ordinal);
