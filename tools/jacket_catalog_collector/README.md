@@ -227,6 +227,8 @@ python -m tools.vision_poc.jacket_catalog_review_projection `
 
 `AI 候補を取得` を押すと、検証済みの未レビュー観測から、song-select の曲名・アーティスト ROI とジャケット crop、候補の ID・正式曲名・アーティストを Gemini Decisions API に送信します。AI 評価には Python の `decisions` extra と、起動プロセスの `GEMINI_API_KEY` が必要です。環境変数が空の場合も、手動レビューと XLSX を使えます。
 
+既存候補が 0 件の場合だけ、現行の未収集曲を `song_id` の Ordinal 昇順で最大 100 曲まで候補にします。候補があれば末尾に `NONE_OF_THE_ABOVE` を追加して評価します。未収集曲もない場合は API を呼ばず、レーン B で手動レビューできます。
+
 `GEMINI_API_KEY` を設定済みの PowerShell から、AI 評価用の依存を含めて起動します。
 
 ```powershell

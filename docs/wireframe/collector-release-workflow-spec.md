@@ -119,7 +119,7 @@ v7 はこの 5 フィールドの順序以外の構造・型・null 許容・意
 
 1. 開発者の `AI 候補を取得` 押下時にだけ `gemini-decision-1` を呼ぶ。起動プロセスの `GEMINI_API_KEY` を子プロセスの環境から参照し、空白のみも未設定とする。未設定時は取得ボタンを無効にし、環境変数設定案内を表示する。手動検索・XLSX・レビュー反映は利用できる。秘密値の UI 入力欄、アプリ設定、ファイル保存、コマンド引数、ログ出力を設けない。
 2. 現行の未レビュー行を対象とし、既存の artifact 検証で current identity、observation、画像 hash を確認できた行だけについて、曲名／アーティストの song-select ROI、jacket crop、候補の ID／canonical title／artist を送る。送信操作の近くに、送信内容と Gemini Decisions API の宛先を明示する。フル画面、正解ラベル、下書き、確定履歴を送信しない。
-3. 候補は current GP 対象曲から、v6 `candidate_evaluation.candidates` と `review_references.candidates` の順にマージし、各集合を ID 昇順、重複を先着優先で除いて先頭 100 曲まで。空なら API を呼ばず手動検索に渡す。候補があれば `NONE_OF_THE_ABOVE` を最後に追加する。候補の根拠や見落としを表示できるよう、v6 の既存候補は人工的に補完しない。
+3. 候補は current GP 対象曲から、`candidate_evaluation.candidates` と `review_references.candidates` の順にマージし、各集合を ID 昇順、重複を先着優先で除いて先頭 100 曲まで。マージ結果が空の場合だけ、current projection の `songs` から `coverage_status == "uncollected"` の曲を補完する。空文字列・空白のみの ID と重複を除き、`song_id` の Ordinal 昇順（Song Identity Registry の ID ではコードポイント昇順と同じ）で先頭 100 曲まで採用する。補完後も空なら API を呼ばず、`unavailable` / `no_candidates` としてレーン B に表示する。候補があれば `NONE_OF_THE_ABOVE` を最後に追加する。
 4. PoC の `choice`／`noul` の応答検証を再利用する。`choice` は候補曲の Top-1 確率、`margin` は Top-1 − Top-2（`NONE_OF_THE_ABOVE` も含む）、`noul` は候補曲に対する Yes の確率。曲候補が勝ったときだけ同じ画像で `noul` を問い合わせる。丸める前の値で比較し、すべてを満たす行だけレーン A に置く。その他の行はレーン B に置き、拡大 ROI、上位候補、手動検索、却下を提供する。欠落、不正な応答、API 失敗をゲート通過に変換しない。診断は安全な失敗分類と取得できた HTTP status までにする。
 
 ### ローカル補助 JSON

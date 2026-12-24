@@ -280,11 +280,67 @@ public sealed class MainViewModelTests
         Assert.Equal("song-2", workflow.Mutations[0].SongId);
     }
 
+    [Theory]
+    [InlineData(2)]
+    [InlineData(105)]
+    public async Task AiFileLoadsGatePassedRowFromUncollectedFallback(int songCount)
+    {
+        using var database = new TestDatabase();
+        var projection = ProjectionWithVisibilityStates();
+        var reference = projection.ReviewReferences[0];
+        projection.ReviewReferences.RemoveAll(item => item != reference);
+        projection.Songs.RemoveAll(song => song.CoverageStatus == "uncollected");
+        var ids = Enumerable.Range(0, songCount).Select(index => $"fallback-{index:000}").ToArray();
+        var uncollectedIds = ids.Reverse().Concat(
+            ["song-alpha", "!\ue000", "!\U00010000", "", " \u2003", "\u001c", AiReviewSuggestion.None]);
+        projection.Songs.AddRange(uncollectedIds.Select(id => new ProjectionSong
+        {
+            SongId = id, Title = "Uncollected", Artist = "Artist", MasterVersion = "master-v1",
+            CoverageStatus = "uncollected", ReferenceCount = "0", Reason = "", Aliases = [],
+        }));
+        string[] expected = ["!\U00010000", "!\ue000", .. ids, "song-alpha"];
+        var songs = projection.Songs.ToDictionary(song => song.SongId, StringComparer.Ordinal);
+        Assert.Equal(expected.Take(100), AiReviewSuggestions.CandidateIds(reference, songs));
+
+        var winner = expected[Math.Min(expected.Length, 100) - 1];
+        var row = AiGateResults()[0] with { Choice = [new(winner, 0.98), new(AiReviewSuggestion.None, 0.02)] };
+        File.WriteAllText(Path.Combine(database.Root, "ai-review-suggestions.v1.json"), AiDocument(projection, [row]));
+        var vm = AiViewModel(database, projection, new StubManualReviewDraftStore(),
+            new StubReviewWorkflowService(), new AiProcessRunner(), null);
+        await vm.LoadProjectionAsync();
+
+        var gate = Assert.Single(vm.AiGateRows);
+        Assert.Equal(row.ObservationId, gate.Draft.ObservationId);
+        Assert.Equal(winner, gate.Song.SongId);
+        Assert.Empty(vm.AiTriageRows);
+    }
+
+    [Fact]
+    public async Task AiFileLoadsNoCandidatesRowIntoTriage()
+    {
+        using var database = new TestDatabase();
+        var projection = ProjectionWithVisibilityStates();
+        projection.Songs.RemoveAll(song => song.CoverageStatus == "uncollected");
+        var row = new AiReviewSuggestion("observation-unreviewed", "visible-unreviewed", 0,
+            "unavailable", "no_candidates", [], null, null);
+        File.WriteAllText(Path.Combine(database.Root, "ai-review-suggestions.v1.json"), AiDocument(projection, [row]));
+        var vm = AiViewModel(database, projection, new StubManualReviewDraftStore(),
+            new StubReviewWorkflowService(), new AiProcessRunner(), null);
+        await vm.LoadProjectionAsync();
+
+        Assert.Empty(vm.AiGateRows);
+        var triage = Assert.Single(vm.AiTriageRows, draft => draft.ObservationId == row.ObservationId);
+        Assert.Equal("照合候補なし", triage.AiTriageStatus);
+        Assert.Empty(triage.AiCandidates);
+    }
+
     [Fact]
     public async Task AiFileRejectsMalformedDocumentAndExcludesStaleRevisionAndOutsidePool()
     {
         using var database = new TestDatabase();
         var projection = AiProjection();
+        var songs = projection.Songs.ToDictionary(song => song.SongId, StringComparer.Ordinal);
+        Assert.Equal(["song-1"], AiReviewSuggestions.CandidateIds(projection.ReviewReferences[0], songs));
         var file = Path.Combine(database.Root, "ai-review-suggestions.v1.json");
         var store = new StubManualReviewDraftStore();
         var vm = AiViewModel(database, projection, store, new StubReviewWorkflowService(), new AiProcessRunner(), null);

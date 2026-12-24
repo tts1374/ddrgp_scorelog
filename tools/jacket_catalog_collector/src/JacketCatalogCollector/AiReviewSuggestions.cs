@@ -113,12 +113,29 @@ public sealed class AiReviewSuggestions(string artifactRoot, string repositoryRo
     private static bool Probability(double value) => double.IsFinite(value) && value is >= 0 and <= 1;
 
     internal static IEnumerable<string> CandidateIds(
-        ReviewReference reference, IReadOnlyDictionary<string, ProjectionSong> songs) =>
-        reference.CandidateEvaluation.Candidates.Select(item => item.SongId).Order(StringComparer.Ordinal)
+        ReviewReference reference, IReadOnlyDictionary<string, ProjectionSong> songs)
+    {
+        var candidates = reference.CandidateEvaluation.Candidates
+            .Select(item => item.SongId).Order(StringComparer.Ordinal)
             .Concat(reference.Candidates.Select(item => item.SongId).Order(StringComparer.Ordinal))
             .Where(id => id != AiReviewSuggestion.None && songs.ContainsKey(id))
             .Distinct(StringComparer.Ordinal)
+            .Take(100)
+            .ToArray();
+        if (candidates.Length > 0)
+        {
+            return candidates;
+        }
+
+        // Python also treats U+001C through U+001F as whitespace when stripping song IDs.
+        return songs.Where(item => item.Value.CoverageStatus == "uncollected"
+                && item.Key != AiReviewSuggestion.None
+                && !item.Key.All(character => char.IsWhiteSpace(character)
+                    || character is >= '\u001c' and <= '\u001f'))
+            .Select(item => item.Key)
+            .Order(StringComparer.Ordinal)
             .Take(100);
+    }
 
     internal AiReviewDocument? Load(ReviewProjection projection)
     {
