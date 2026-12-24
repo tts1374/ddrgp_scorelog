@@ -76,7 +76,7 @@ vol.8の確認値は「Bloody Tears(IIDX EDITION)」16/16、「CaptivAte～誓�
 
 譜面の一意キーは `song_id + play_style + difficulty` です。まず公式収録曲一覧の `grand_prix_play_available=true` でGP対象曲の境界を確定し、その境界内でDDR WORLD公式のSP/DP・難易度・レベルを統合します。Wikiに同じ譜面があれば公式レベルへ置き換え、公式にだけある譜面はGP対象曲に限って追加します。DDR WORLDにだけ存在する曲は、公式楽曲一覧だけを根拠にGP対象曲へ昇格しません。
 
-対応付けは、曲名+アーティストの一意一致、既存aliasの一意一致、曲名の一意一致の順で行います。reportの各行は、`official_override`、`official_only`、`wiki_only`、`supplement_only`、`excluded_non_gp`、`world_only_outside_gp`、`unmatchable_gp_candidate`、`ambiguous_gp_candidate`のいずれか1つへ分類します。
+対応付けでは、まず全エントリについて曲名+アーティストの一意一致（既存aliasを含む）を確定します。対応済みの曲は、別エントリの曲名だけの補完（既存aliasを含む）や、その補完に対する公式収録曲一覧のGP対象根拠から除きます。reportの各行は、`official_override`、`official_only`、`wiki_only`、`supplement_only`、`excluded_non_gp`、`world_only_outside_gp`、`unmatchable_gp_candidate`、`ambiguous_gp_candidate`のいずれか1つへ分類します。
 
 DDR WORLDに存在しても既存のプレー可否判定元とBEMANIWikiのどちらからもGP対象と確認できない譜面は、`world_only_outside_gp`としてmasterへ追加しません。既知の曲へ一意対応でき、既存判定でGP対象外の譜面は`excluded_non_gp`として公式値を統合しません。どちらも理由付きの正常な除外です。
 

@@ -1700,6 +1700,7 @@ def merge_ddrworld_chart_data(
     original_charts = tuple(charts)
     charts_by_id = {chart.chart_id: chart for chart in original_charts}
     source_key_counts: dict[tuple[str, str], int] = defaultdict(int)
+    song_matches = []
     for source in ddrworld.songs:
         source_key_counts[
             (
@@ -1707,6 +1708,15 @@ def merge_ddrworld_chart_data(
                 normalize_availability_key(source.artist),
             )
         ] += 1
+        song_matches.append(
+            _resolve_ddrworld_song(source.title, source.artist, songs, song_aliases)
+        )
+
+    paired_song_ids = {
+        song.song_id
+        for song, match_status, _, _ in song_matches
+        if song is not None and match_status in ("title_artist", "alias_title_artist")
+    }
 
     rows: list[dict[str, Any]] = []
     counts: defaultdict[str, int] = defaultdict(int)
@@ -1722,22 +1732,40 @@ def merge_ddrworld_chart_data(
         counts[key] = 0
     resolved_sources: list[tuple[MasterSong | None, str, str]] = []
     resolved_song_sources: dict[str, list[int]] = defaultdict(list)
-    for source in ddrworld.songs:
+    for source, (song, match_status, reason, candidate_songs) in zip(
+        ddrworld.songs, song_matches, strict=True
+    ):
         source_key = (
             normalize_availability_key(source.title),
             normalize_availability_key(source.artist),
-        )
-        song, match_status, reason, candidate_songs = _resolve_ddrworld_song(
-            source.title,
-            source.artist,
-            songs,
-            song_aliases,
         )
         availability_matches, availability_reason = _resolve_ddrworld_availability(
             source.title,
             source.artist,
             official_availability_entries,
         )
+        if (
+            song is not None
+            and song.song_id in paired_song_ids
+            and match_status in ("unique_title", "alias_unique_title")
+        ):
+            # The same title-only match must not count as independent GP evidence.
+            if availability_reason in (
+                "official_availability_title", "official_availability_alias_title"
+            ):
+                paired_key = (
+                    normalize_availability_key(song.title),
+                    normalize_availability_key(song.artist),
+                )
+                availability_matches = tuple(
+                    entry for entry in availability_matches
+                    if (
+                        normalize_availability_key(entry.title),
+                        normalize_availability_key(entry.artist),
+                    ) != paired_key
+                )
+            song = None
+            candidate_songs = ()
         gp_candidate = any(
             candidate.grand_prix_play_available for candidate in candidate_songs
         ) or any(entry.grand_prix_play_available for entry in availability_matches)

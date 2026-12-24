@@ -883,6 +883,84 @@ def test_ddrworld_snapshot_loader_validates_collector_contract(
     assert loaded.snapshot.source_url == builder.DDRWORLD_MUSIC_SOURCE_URL
 
 
+@pytest.mark.parametrize("world_only_first", [False, True])
+@pytest.mark.parametrize(
+    ("master_title", "master_artist", "gp_title", "gp_artist", "world_title"),
+    [
+        ("PARANOiA", "180", "PARANOiA", "180", "Paranoia"),
+        ("RЁVOLUTIФN", "TЁЯRA", "RËVOLUTIФN", "TËЯRA", "rëvolutiфn"),
+    ],
+    ids=["canonical", "alias"],
+)
+def test_ddrworld_same_title_with_different_artist_does_not_steal_gp_match(
+    master_title: str,
+    master_artist: str,
+    gp_title: str,
+    gp_artist: str,
+    world_title: str,
+    world_only_first: bool,
+) -> None:
+    gp_song = builder.MasterSong(
+        song_id=builder.stable_id("song", master_title, master_artist),
+        title=master_title,
+        artist=master_artist,
+        version="fixture",
+        source_version="fixture",
+        bpm="100",
+        category="fixture",
+        movie_stage="",
+        availability="",
+        notes="",
+        grand_prix_play_available=True,
+    )
+    aliases = ()
+    if gp_title != master_title:
+        aliases = (
+            builder.MasterSongAlias(
+                alias_id=builder.stable_id("alias", gp_song.song_id, gp_title, gp_artist),
+                song_id=gp_song.song_id,
+                alias_title=gp_title,
+                alias_artist=gp_artist,
+                alias_type="wiki_source",
+                source="bemaniwiki",
+            ),
+        )
+    gp_row = _ddrworld_row(
+        gp_title, gp_artist, (3, None, None, None, None), (4, None, None, None)
+    )
+    world_artist = "DiGiTAL WiNG feat. 花たん"
+    world_row = _ddrworld_row(
+        world_title, world_artist, (8, None, None, None, None), (9, None, None, None)
+    )
+    rows = world_row + gp_row if world_only_first else gp_row + world_row
+    source = builder.ddrworld_source_from_html(
+        f'<table class="table-ui"><tbody>{rows}</tbody></table>'
+    )
+
+    charts, report = builder.merge_ddrworld_chart_data(
+        (gp_song,),
+        (),
+        source,
+        song_aliases=aliases,
+        official_availability_entries=(
+            builder.OfficialSongAvailability(master_title, master_artist, False, True),
+        ),
+    )
+
+    assert {(chart.song_id, chart.play_style, chart.level) for chart in charts} == {
+        (gp_song.song_id, "SINGLE", 3),
+        (gp_song.song_id, "DOUBLE", 4),
+    }
+    assert report["counts"]["official_only"] == 2
+    assert report["counts"]["world_only_outside_gp"] == 2
+    assert report["counts"]["ambiguous_gp_candidate"] == 0
+    assert report["counts"]["unmatchable_gp_candidate"] == 0
+    assert {(row["artist"], row["status"], row["song_id"]) for row in report["rows"]} == {
+        (gp_artist, "official_only", gp_song.song_id),
+        (world_artist, "world_only_outside_gp", ""),
+    }
+
+
 def test_ddrworld_ambiguous_song_is_reported_without_chart_merge() -> None:
     songs = tuple(
         builder.MasterSong(
