@@ -15,5 +15,5 @@ $repositoryRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot "..\.."))
 $projectPath = Join-Path $PSScriptRoot "src\JacketCatalogCollector\JacketCatalogCollector.csproj"
 
 Set-Location -LiteralPath $repositoryRoot
-dotnet run --project $projectPath
+uv run --extra vision --extra decisions dotnet run --project $projectPath
 exit $LASTEXITCODE
