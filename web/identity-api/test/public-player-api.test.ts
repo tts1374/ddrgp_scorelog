@@ -400,6 +400,22 @@ describe("Public Player page", () => {
     expect(html).toContain('<meta name="robots" content="noindex,follow">');
   });
 
+  it("preserves JavaScript replacement patterns ($', $`, $$) in display_name when rendering HTML", async () => {
+    const specialName = "A$'B$`C$$D";
+    await env.DB.prepare("UPDATE players SET display_name = ?1 WHERE id = ?2")
+      .bind(specialName, playerId).run();
+    const response = await get(`/player/${publicPlayerId}`);
+    expect(response.status).toBe(200);
+    const html = await response.text();
+    expect(html).toContain("<title>A$&#39;B$`C$$D - GP Score Log</title>");
+    const bootstrapMatch = html.match(
+      /<script id="player-bootstrap" type="application\/json" nonce="[^"]+">([\s\S]*?)<\/script>/,
+    );
+    expect(bootstrapMatch).not.toBeNull();
+    const bootstrap = JSON.parse(bootstrapMatch![1]) as { display_name: string };
+    expect(bootstrap.display_name).toBe(specialName);
+  });
+
   it("returns a real HTTP 404 instead of the SPA shell", async () => {
     const response = await get("/player/p_zzzzzzzzzzzzzzzzzzzzzz");
     expect(response.status).toBe(404);

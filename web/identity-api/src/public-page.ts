@@ -100,8 +100,8 @@ export function registerPublicPageRoute(app: Hono<AppEnvironment>): void {
       `<link rel="canonical" href="${escapeHtml(canonical)}">`,
     ].join("");
     const bootstrap = `<script id="player-bootstrap" type="application/json" nonce="${nonce}">${serializeBootstrap(player)}</script>`;
-    const html = shell.replaceAll("__PLAYER_CSP_NONCE__", nonce)
-      .replace(headMarker, head).replace(bootstrapMarker, bootstrap);
+    const html = shell.replaceAll("__PLAYER_CSP_NONCE__", () => nonce)
+      .replace(headMarker, () => head).replace(bootstrapMarker, () => bootstrap);
     return new Response(html, { status: 200, headers: securityHeaders(nonce) });
   });
 }
