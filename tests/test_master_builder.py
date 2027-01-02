@@ -11,7 +11,7 @@ import pytest
 
 from master import builder
 from master import inspect as master_inspect
-from master.identity_registry import SongIdentityRegistry
+from master.identity_registry import SongIdentityRegistry, stable_identity_id_v1
 
 
 def test_unregistered_report_collects_all_slots_and_similar_candidates() -> None:
@@ -2200,6 +2200,74 @@ def test_registered_arcade_only_song_stays_outside_grand_prix(tmp_path: Path) ->
         assert connection.execute(
             "SELECT grand_prix_play_available FROM songs WHERE song_id = ?", (song.song_id,)
         ).fetchone() == (0,)
+
+
+def test_aquarion_keeps_only_official_id_charts_active(tmp_path: Path) -> None:
+    wiki_song_id = "song_9a2fd399aa09627f"
+    gp_song_id = "song_a6e09308f6d45eea"
+    wiki_html = FIXTURE_HTML.replace(
+        '<td colspan="15">DDR 1st</td>', '<td colspan="15">DDR GRAND PRIX</td>'
+    ).replace(
+        "<td>MAKE IT BETTER</td><td>mitsu-O!</td>",
+        "<td>創世のアクエリオン</td><td>(AKINO)</td>",
+    ).replace(
+        "<td>3</td><td>7</td><td>9</td><td>11</td><td>14</td>\n"
+        "    <td>7</td><td>9</td><td>11</td><td>14</td>",
+        "<td>1</td><td>4</td><td>7</td><td>11</td><td>-</td>\n"
+        "    <td>4</td><td>7</td><td>11</td><td>-</td>",
+    )
+    official_html = OFFICIAL_FIXTURE_HTML.replace(
+        "<td>MAKE IT BETTER</td><td>mitsu-O!</td>", "<td>創聖のアクエリオン</td><td></td>"
+    )
+    registry = SongIdentityRegistry.load()
+    assert registry.resolve("創世のアクエリオン", "(AKINO)") == wiki_song_id
+    assert registry.resolve("創聖のアクエリオン", "") == gp_song_id
+
+    wiki_build = builder.parse_master_html(wiki_html, identity_registry=registry)
+    build = builder.parse_master_html(
+        wiki_html, official_html=official_html, identity_registry=registry
+    )
+    by_id = {song.song_id: song for song in build.songs}
+    gp_song = by_id[gp_song_id]
+    assert (gp_song.title, gp_song.artist) == ("創聖のアクエリオン", "")
+    assert gp_song.grand_prix_play_available
+    wiki_song = by_id[wiki_song_id]
+    assert not wiki_song.grand_prix_play_available
+    assert gp_song.version == wiki_song.version == "DDR GRAND PRIX"
+    assert (gp_song.source_version, gp_song.bpm, gp_song.category) == (
+        wiki_song.source_version, wiki_song.bpm, wiki_song.category,
+    )
+    wiki_charts = tuple(chart for chart in wiki_build.charts if chart.song_id == wiki_song_id)
+    assert len(wiki_charts) == 7
+    assert tuple(chart for chart in build.charts if chart.song_id == wiki_song_id) == tuple(
+        replace(chart, is_removed=True) for chart in wiki_charts
+    )
+    assert tuple(chart for chart in build.charts if chart.song_id == gp_song_id) == tuple(
+        replace(
+            chart, song_id=gp_song_id,
+            chart_id=stable_identity_id_v1("chart", gp_song_id, chart.play_style, chart.difficulty),
+        )
+        for chart in wiki_charts
+    )
+
+    output = tmp_path / "master.sqlite"
+    builder.write_master_database(output, build)
+    with sqlite3.connect(output) as connection:
+        assert connection.execute(
+            "SELECT COUNT(*) FROM charts WHERE song_id IN (?, ?) AND is_removed=0",
+            (gp_song_id, wiki_song_id),
+        ).fetchone() == (7,)
+        assert connection.execute(
+            "SELECT status FROM song_ac_history WHERE song_id=?", (gp_song_id,)
+        ).fetchone() == ("confirmed_no_ac",)
+        candidates = connection.execute(
+            "SELECT song_id, chart_id FROM charts JOIN songs USING (song_id) "
+            "WHERE play_style='SINGLE' AND difficulty='BEGINNER' AND level=1 "
+            "AND grand_prix_play_available=1"
+        ).fetchall()
+    assert candidates == [
+        (gp_song_id, stable_identity_id_v1("chart", gp_song_id, "SINGLE", "BEGINNER"))
+    ]
 
 
 def test_apply_official_availability_does_not_overwrite_same_title_non_gp_song() -> None:

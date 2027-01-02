@@ -61,7 +61,7 @@ M4のsnapshot parserは、collectorが受理する現行`table.table-ui`とlegac
 
 公式収録曲一覧の `タイトル` / `アーティスト` は曲情報の正本として `songs.title` / `songs.artist` に保存する。公式アーティストが空の場合も空を保持し、Wiki側の版権元名へフォールバックしない。全曲リストと新曲リストは曲名・アーティストの正規化一致で統合し、新曲リストだけに存在する曲も `songs` / `charts` へ追加する。新曲リストのHTMLは `source_snapshots` と `new_song_source_url` / `new_song_source_hash` で追跡する。
 
-公式の `グランプリプレー` 列に `〇` がある行がWiki譜面マスタに存在しない場合も、公式の曲名・アーティスト・プレー可否だけで `songs` に追加する。この公式のみの行は `official_availability_match=official_only` とし、Wiki由来の分類・BPM・譜面レベルがないため、それらの補助項目は空、`charts` は未作成とする。
+公式の `グランプリプレー` 列に `〇` がある行がWiki譜面マスタに存在しない場合も、公式の曲名・アーティスト・プレー可否だけで `songs` に追加する。この公式のみの行は `official_availability_match=official_only` とし、Wiki由来の分類・BPMは空とする。譜面情報が揃う前もジャケット収集を先行できる。リリース時は `validate-bind-inputs` と `release-pair` が `grand_prix_play_available = 1` かつ `charts` が0件の曲を拒否し、件数・`song_id`・曲名を報告する。
 
 公式リストとWiki譜面マスタの突合は、まず曲名+artistの正規化一致で行い、artistが空または表記差がある場合は曲名が公式リスト内で一意な場合だけ曲名一致で補完する。省略記号などの表記差も正規化して照合する。`Ё` / `Ë` のような装飾記号差や一部のキリル/ラテン混在差はalias正規化でも照合し、`alias_title_artist` / `alias_unique_title` として区別する。公式に突合できた曲は `songs.title` / `songs.artist` を公式表記へ寄せ、Wiki由来表記差は `song_aliases` に `wiki_source` として保存する。Wiki側にないGP対象曲は `official_only` として残す。突合結果は `official_availability_match` に残す。公式リストにない曲や曖昧な曲は `grand_prix_play_available=false` のままにし、M5の通常候補から除外する。
 
@@ -129,7 +129,7 @@ M4 master DBはローカルの `python -X utf8 -m master` またはJacket Catalo
 - `level`: 1から19の整数。
 - `raw_level`: 注記を含む元レベル表記。
 - `shock_arrow`: 元レベル表記にショックアローらしい記号があるか。
-- `is_removed`: `分類` 列から削除候補として読めるか。
+- `is_removed`: 収録終了などで現役一覧・進捗の対象外とする譜面。既存記録は同じ `chart_id` で参照する。
 - `is_limited`: `分類` 列が空でないか。
 - `notes`: 初期実装では `分類` 列の内容。
 
@@ -138,6 +138,8 @@ DDR WORLD公式で上書き・追加したchartは、`notes` に公式source URL
 同じ曲名・同じアーティストは同じ `song_id` として扱う。同一 `chart_id` の譜面行が複数回出て、保持値が食い違う場合は、HTML構造または入力解釈の変化として生成を失敗させる。
 
 `master/song_identity_registry.json`は既存配布masterの`songs`と`song_aliases`からbootstrapしたreview済みidentity正本である。canonical表記を修正しても、登録済みpresentationが解決する既存`song_id`を維持する。新曲または新しいsource表記は自動採番せず、候補をreviewしてregistryへ追加してから生成する。registry bootstrapは既存配布masterからの初期作成・監査用で、通常build時にregistryを上書きしない。
+
+公式 `創聖のアクエリオン`（`song_a6e09308f6d45eea`、artist空）とWikiの `創世のアクエリオン`（`song_9a2fd399aa09627f`、`(AKINO)`）は既に別IDで登録されている。公式側が `official_only` でWiki側がGP対象外の場合、公式側に有効なWiki譜面と `version`・`source_version`・`bpm`・`category` を引き継ぐ。公式側の確定ジャケット参照と `confirmed_no_ac` は維持する。Wiki側の譜面は既存 `chart_id` のまま `is_removed=1` とし、D1にも反映する。DesktopとWebは公式側の譜面だけを現役譜面として数え、Wiki側に記録がある場合は旧IDで閲覧できる。補完の適用は `master_version` の算出にも反映する。
 
 `python -X utf8 -m master --unregistered-report <path>` は Wiki 全曲・新曲と公式 GP の補完対象を全件検査し、未登録時は DDR WORLD 全ページ取得前に JSON を書いて非 0 終了する。既存出力 DB は変更しない。レポートは `schema_version: 1`、`songs`、alias 選択用の `existing_songs` を持つ。各未登録行は `title` / `artist` / `candidate_song_id`、Wiki の `version` / `source_version` / `bpm` / `availability`、`official_slots`（GP 表・アーケード表・EXTRA STAGE 表・FINAL STAGE 表・未掲載）、`official_exact_match`、`grand_prix_play_available`、`similar_existing_songs`（`song_id` / `presentations` / `reason`）、`recommended_mode` / `recommendation_hint` を持つ。公式枠の完全一致は曲名・アーティストの組で判定し、アーケード・EXTRA・FINAL 掲載だけで GP 対象へ昇格しない。類似候補は曲名の正規化一致、または4文字以上の曲名の類似度（同アーティスト0.82以上、異アーティスト0.92以上）で示し、正式な同定には使わない。
 

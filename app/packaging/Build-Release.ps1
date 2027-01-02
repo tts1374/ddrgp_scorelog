@@ -50,7 +50,7 @@ if (-not $outputPath.StartsWith($releaseRoot + [System.IO.Path]::DirectorySepara
     throw "OutputDirectory must remain under $releaseRoot"
 }
 
-$preflightJson = uv run --directory $repositoryRoot python -m tools.vision_poc.jacket_reference_catalog validate-bind-inputs `
+$preflightJson = uv run --directory $repositoryRoot python -X utf8 -m tools.vision_poc.jacket_reference_catalog validate-bind-inputs `
     --master-db $masterPath `
     --source-catalog $catalogSourcePath
 if ($LASTEXITCODE -ne 0)
@@ -101,7 +101,7 @@ dotnet publish `
 if ($LASTEXITCODE -ne 0) { throw 'Release publish failed.' }
 
 Copy-Item -LiteralPath $masterPath -Destination (Join-Path $referenceDirectory 'ddrgp-master.sqlite')
-$bindJson = uv run --directory $repositoryRoot python -m tools.vision_poc.jacket_reference_catalog bind-release-catalog `
+$bindJson = uv run --directory $repositoryRoot python -X utf8 -m tools.vision_poc.jacket_reference_catalog bind-release-catalog `
     --source-catalog $catalogSourcePath `
     --output-catalog $boundCatalogPath `
     --master-db $masterPath
@@ -110,7 +110,7 @@ if ($LASTEXITCODE -ne 0)
     throw 'Release reference catalog binding failed.'
 }
 $bind = $bindJson | ConvertFrom-Json
-$pairJson = uv run --directory $repositoryRoot python -m tools.vision_poc.jacket_reference_catalog release-pair `
+$pairJson = uv run --directory $repositoryRoot python -X utf8 -m tools.vision_poc.jacket_reference_catalog release-pair `
     --master-db $masterPath `
     --catalog $boundCatalogPath
 if ($LASTEXITCODE -ne 0)

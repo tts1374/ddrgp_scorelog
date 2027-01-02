@@ -1412,7 +1412,8 @@ public sealed class ScoreViewerRepository
                 reader.GetString(7),
                 reader.IsDBNull(8) ? null : reader.GetString(8),
                 reader.IsDBNull(9) ? "" : reader.GetString(9),
-                reader.IsDBNull(10) ? "" : reader.GetString(10)));
+                reader.IsDBNull(10) ? "" : reader.GetString(10),
+                IsRemoved: found && chart!.IsRemoved));
         }
         return result;
     }
@@ -1790,6 +1791,7 @@ public sealed class ScoreViewerRepository
     private static IReadOnlyList<ChartBestItem> ReadChartCatalog(
         IReadOnlyDictionary<string, MasterChart> masterCharts) =>
         masterCharts.Values
+            .Where(chart => !chart.IsRemoved)
             .Select(chart => new ChartBestItem(
                 chart.SongId,
                 chart.ChartId,

@@ -268,6 +268,7 @@ dotnet run --project app\src\DDRGpScoreViewer\DDRGpScoreViewer.csproj --configur
 VeloPack 1.2.0をrepository-local .NET toolとして固定しています。packageはunsignedのWindows x64 self-contained buildで、`packId=com.tts1374.ddrgp_scorelog`、表示名`GP Score Log`、作者／会社`2ten.`、Start Menu shortcutのみを持つper-user installerです。添付原稿を元にした`Assets\GPScoreLog.ico`を実行ファイル、WPF window、task tray、Start Menu shortcutへ共通使用します。管理者権限、Desktop shortcut、code signing、任意version選択、複数channel、background service、telemetryは使用しません。通常のinstaller完了時はアプリが起動します。
 
 1. ローカルCLIまたはJacket Catalog Collectorで生成・検査したM4 master DBを `databases/ddrgp-master.sqlite` に用意し、未bindingを許容するcollector source `databases/jacket-catalog.sqlite` と揃える。[マスタDB生成・検査手順](../master/README.md#usage)を参照。`-ValidateInputsOnly`は両入力をread-only検証し、既存DBやrelease出力を変更しない。本buildはcollector sourceを変更せず、`data/release-build/<version>/publish/ReferenceData/jacket-catalog.sqlite`へcurrent master binding済みcatalogを新規生成してから、master versionとschemaを再検証する。
+   GP対象曲に譜面が0件の曲があれば、入力検証のみと通常ビルドのどちらも出力前に停止する。エラーに表示される件数・`song_id`・曲名を確認し、譜面情報を揃えてM4 master DBを再生成する。
 2. repository rootで次を実行する。
 
    ```powershell

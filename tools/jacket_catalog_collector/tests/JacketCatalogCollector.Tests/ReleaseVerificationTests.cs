@@ -90,6 +90,27 @@ public sealed class ReleaseVerificationTests
     }
 
     [Fact]
+    public async Task ChartlessGpSongFailsPreflightAndKeepsTheReason()
+    {
+        using var fixture = new ReleaseFixture();
+        const string reason = "M4 master DB contains 1 GP-playable song(s) with zero charts: song-x '曲名'";
+        fixture.Reply = (_, _) => new ProcessResult(1, "", $"Traceback\nValueError: {reason}\n");
+        var model = fixture.CreateModel(Projection(fixture.Paths));
+        await model.LoadProjectionAsync();
+        var candidate = Path.Combine(fixture.Root, model.ReleaseCandidatePath);
+        await model.VerifyReleaseAsync();
+
+        Assert.Equal(ReleaseVerificationState.Failed, model.ReleaseState);
+        Assert.Equal(Commands[0], Command(Assert.Single(fixture.Requests)));
+        Assert.Equal(ReleaseVerificationState.Failed, model.ReleaseStages[0].State);
+        Assert.Equal(1, model.ReleaseStages[0].ExitCode);
+        Assert.Equal($"ValueError: {reason}", model.ReleaseStages[0].Detail);
+        Assert.Contains(reason, model.ReleaseNotice);
+        Assert.Null(model.ReleaseMasterVersion);
+        Assert.False(File.Exists(candidate));
+    }
+
+    [Fact]
     public async Task PairFailureKeepsCandidateAndRetrySelectsTheFirstGap()
     {
         using var fixture = new ReleaseFixture();
@@ -215,8 +236,10 @@ public sealed class ReleaseVerificationTests
         Assert.True(model.CanVerifyRelease);
     }
 
-    [Fact]
-    public async Task RealPythonPipelineLeavesSourceAndExistingCandidateUnchanged()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task RealPythonPipelineChecksChartCoverageAndPreservesInputs(bool chartlessGpSong)
     {
         using var fixture = new ReleaseFixture();
         var repository = CollectorDatabasePaths.Resolve().RepositoryRoot;
@@ -241,20 +264,27 @@ public sealed class ReleaseVerificationTests
             master = Path("databases/ddrgp-master.sqlite")
             source = Path("databases/jacket-catalog.sqlite")
             fixture = runpy.run_path(sys.argv[1])
-            fixture["write_master"](master)
+            fixture["write_master"](master, [("song-1", "譜面のない曲", ""), ("song-2", "Beta", "Artist B")])
             with closing(sqlite3.connect(master)) as connection, connection:
-                connection.execute("UPDATE songs SET grand_prix_play_available = 0")
+                if sys.argv[2] == "chartless":
+                    connection.execute("DELETE FROM charts WHERE song_id = 'song-1'")
+                    connection.execute("UPDATE master_metadata SET value = '1' WHERE key = 'chart_count'")
+                else:
+                    connection.execute("UPDATE songs SET grand_prix_play_available = 0")
             catalog.create_catalog(source, master)
             with closing(sqlite3.connect(source)) as connection, connection:
                 connection.execute("UPDATE catalog_metadata SET value = 'old' WHERE key = 'master_version'")
-            """, Path.Combine(repository, "tests", "test_jacket_reference_catalog.py")], fixture.Root), default);
+            """, Path.Combine(repository, "tests", "test_jacket_reference_catalog.py"),
+            chartlessGpSong ? "chartless" : "complete"], fixture.Root), default);
         Assert.True(setup.ExitCode == 0, setup.StandardError);
         var sourceBytes = File.ReadAllBytes(fixture.Paths.CatalogPath);
         var masterBytes = File.ReadAllBytes(fixture.Paths.MasterPath);
         var service = new ReleaseVerificationService(runner, fixture.Paths);
         var existing = service.SelectCandidatePath();
         File.Copy(fixture.Paths.CatalogPath, existing);
-        var projection = new ProjectionService(runner, new ProjectionJsonLoader(), fixture.Root);
+        IProjectionService projection = chartlessGpSong
+            ? new TrackingProjection { Source = _ => Projection(fixture.Paths) }
+            : new ProjectionService(runner, new ProjectionJsonLoader(), fixture.Root);
         var model = new MainViewModel(new ReleaseMaster(), projection, databasePaths: fixture.Paths,
             officialJacketSnapshotService: new NoSnapshot(), releaseVerificationService: service);
 
@@ -262,14 +292,26 @@ public sealed class ReleaseVerificationTests
         Assert.True(model.CanVerifyRelease, model.StatusMessage);
         await model.VerifyReleaseAsync();
 
-        Assert.True(model.ReleaseState == ReleaseVerificationState.Passed, model.ReleaseNotice);
-        Assert.All(model.ReleaseStages, stage => Assert.Equal(0, stage.ExitCode));
         Assert.EndsWith("next-2.sqlite", model.ReleaseCandidatePath);
-        Assert.Equal(MasterVersion, model.ReleaseMasterVersion);
+        var candidate = Path.Combine(fixture.Root, model.ReleaseCandidatePath);
+        if (chartlessGpSong)
+        {
+            Assert.Equal(ReleaseVerificationState.Failed, model.ReleaseState);
+            Assert.Equal(1, model.ReleaseStages[0].ExitCode);
+            Assert.Contains("1 GP-playable song(s) with zero charts: song-1 '譜面のない曲'", model.ReleaseNotice);
+            Assert.Null(model.ReleaseMasterVersion);
+            Assert.False(File.Exists(candidate));
+        }
+        else
+        {
+            Assert.True(model.ReleaseState == ReleaseVerificationState.Passed, model.ReleaseNotice);
+            Assert.All(model.ReleaseStages, stage => Assert.Equal(0, stage.ExitCode));
+            Assert.Equal(MasterVersion, model.ReleaseMasterVersion);
+            Assert.NotEqual(sourceBytes, File.ReadAllBytes(candidate));
+        }
         Assert.Equal(sourceBytes, File.ReadAllBytes(fixture.Paths.CatalogPath));
         Assert.Equal(sourceBytes, File.ReadAllBytes(existing));
         Assert.Equal(masterBytes, File.ReadAllBytes(fixture.Paths.MasterPath));
-        Assert.NotEqual(sourceBytes, File.ReadAllBytes(Path.Combine(fixture.Root, model.ReleaseCandidatePath)));
     }
 
     internal static ReviewProjection Projection(CollectorDatabasePaths paths, Action<JsonObject>? edit = null)

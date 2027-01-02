@@ -253,6 +253,8 @@ uv run --extra vision --extra decisions dotnet run --project tools/jacket_catalo
 
 `validate-bind-inputs`、`bind-master`、`release-pair` の結果を順に表示します。候補は `databases/jacket-catalog-release.next.sqlite` に生成します。同名ファイルがあるときは、`next-2.sqlite` から順に空いている名前を使います。3 段階と入力の再確認が成功すると、検証済み候補のパスと M4 master DB 版が表示されます。候補生成後に後続の検証が失敗した場合は、候補を未検証として保持します。入力更新後やアプリ再起動後は再検証が必要です。
 
+GP対象曲に譜面が0件の曲がある場合は、入力検証で停止して該当件数・`song_id`・曲名を表示し、検証済み候補を確定しません。譜面情報を揃えてM4 master DBを再生成し、再検証してください。譜面情報が揃うまでの間も、Step 2「ジャケット収集」は先行できます。
+
 ### Library の登録ジャケット詳細と削除
 
 Library で曲を選ぶと、その曲へ現在割り当てられている登録referenceの画像、状態、登録経路、登録日時を確認できます。登録内容画像のサムネイルをクリックすると、元画像を拡大表示して確認できます。対象曲と登録を確認して `登録ジャケットを削除` を確定すると、revision、保存状態、song IDをpreconditionとしてcurrent catalogのreference・候補・review historyを1 transactionで削除します。競合や古い表示からの削除は拒否します。

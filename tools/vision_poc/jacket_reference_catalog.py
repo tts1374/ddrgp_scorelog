@@ -1155,7 +1155,7 @@ def bind_catalog_to_master(
         raise ValueError("source and output catalog paths must differ")
     if output_path.exists():
         raise ValueError(f"output catalog already exists: {output_path}")
-    master = load_master_identity(master_db)
+    master = load_master_identity(master_db, for_release=True)
     output_created = False
     preserved_result_text_feature_count = 0
     try:
@@ -1208,7 +1208,7 @@ def validate_catalog_bind_inputs(
     source_path: Path, master_db: Path
 ) -> dict[str, str | int]:
     """Read-only validate inputs that will produce one bound runtime catalog."""
-    master = load_master_identity(master_db)
+    master = load_master_identity(master_db, for_release=True)
     with closing(_connect_read_only(source_path)) as source_connection:
         schema_version = _validate_catalog(
             source_connection,
@@ -1387,8 +1387,8 @@ def sync_empty_master_artist_snapshots(
 def validate_release_reference_pair(
     catalog_path: Path, master_db: Path
 ) -> dict[str, str | int]:
-    """Validate the release master/catalog pair from both databases' metadata."""
-    master = load_master_identity(master_db)
+    """Validate release chart coverage and both databases' metadata."""
+    master = load_master_identity(master_db, for_release=True)
     with closing(_connect_read_only(catalog_path)) as connection:
         schema_version = _validate_catalog(connection)
         metadata = dict(connection.execute("SELECT key, value FROM catalog_metadata"))
@@ -2067,13 +2067,36 @@ def _validate_master_content(connection: sqlite3.Connection) -> dict[str, str]:
     return metadata
 
 
-def load_master_identity(path: Path) -> MasterIdentity:
+def _validate_release_chart_coverage(connection: sqlite3.Connection) -> None:
+    missing_charts = connection.execute(
+        """
+        SELECT s.song_id, s.title, s.artist
+        FROM songs s
+        WHERE s.grand_prix_play_available = 1
+          AND NOT EXISTS (SELECT 1 FROM charts c WHERE c.song_id = s.song_id)
+        ORDER BY s.song_id
+        """
+    ).fetchall()
+    if missing_charts:
+        songs = "; ".join(
+            f"{song_id} {title!r}" + (f" / {artist!r}" if artist else "")
+            for song_id, title, artist in missing_charts
+        )
+        raise ValueError(
+            f"M4 master DB contains {len(missing_charts)} GP-playable song(s) with zero charts: "
+            f"{songs}"
+        )
+
+
+def load_master_identity(path: Path, *, for_release: bool = False) -> MasterIdentity:
     if not path.is_file():
         raise ValueError(f"master DB is not a file: {path}")
     try:
         read_only = sqlite3.connect(f"file:{path.resolve().as_posix()}?mode=ro", uri=True)
         with closing(read_only) as connection:
             _validate_master_tables(connection)
+            if for_release:
+                _validate_release_chart_coverage(connection)
             metadata = _validate_master_content(connection)
             version = metadata["master_version"]
             songs = tuple(
