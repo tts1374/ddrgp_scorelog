@@ -29,8 +29,9 @@ def test_release_package_defaults_to_collector_source_catalog() -> None:
     assert "jacket-catalog-release.sqlite" not in script_text
 
 
-def test_release_package_input_validation_accepts_unbound_catalog_without_writing(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+@pytest.mark.parametrize("chartless_gp_song", [False, True])
+def test_release_package_input_validation_checks_chart_coverage_without_writing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, chartless_gp_song: bool
 ) -> None:
     pwsh = shutil.which("pwsh")
     if pwsh is None:
@@ -40,12 +41,16 @@ def test_release_package_input_validation_accepts_unbound_catalog_without_writin
     databases.mkdir()
     master_db = databases / "ddrgp-master.sqlite"
     catalog_db = databases / "jacket-catalog.sqlite"
-    write_master(master_db)
+    write_master(master_db, [("song-1", "Alpha", "Artist A"), ("song-2", "ベータ", "")])
     catalog.create_catalog(catalog_db, master_db)
     with sqlite3.connect(catalog_db) as connection, connection:
         connection.execute(
             "DELETE FROM catalog_metadata WHERE key = 'master_version'"
         )
+    if chartless_gp_song:
+        with sqlite3.connect(master_db) as connection, connection:
+            connection.execute("DELETE FROM charts WHERE song_id='song-2'")
+            connection.execute("UPDATE master_metadata SET value='1' WHERE key='chart_count'")
     master_hash = hashlib.sha256(master_db.read_bytes()).hexdigest()
     catalog_hash = hashlib.sha256(catalog_db.read_bytes()).hexdigest()
     script = (
@@ -57,8 +62,13 @@ def test_release_package_input_validation_accepts_unbound_catalog_without_writin
 
     result = _validate_inputs(pwsh, script, master_db, catalog_db)
 
-    assert result.returncode == 0, result.stderr
-    assert "master_version=master-v1" in result.stdout
+    if chartless_gp_song:
+        assert result.returncode != 0
+        assert "Release reference DB bind input validation failed" in result.stderr
+        assert "1 GP-playable song(s) with zero charts: song-2 'ベータ'" in result.stderr
+    else:
+        assert result.returncode == 0, result.stderr
+        assert "master_version=master-v1" in result.stdout
     assert hashlib.sha256(master_db.read_bytes()).hexdigest() == master_hash
     assert hashlib.sha256(catalog_db.read_bytes()).hexdigest() == catalog_hash
 

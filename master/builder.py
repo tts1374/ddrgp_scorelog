@@ -9,7 +9,7 @@ import sys
 import unicodedata
 from collections import defaultdict
 from contextlib import closing
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from difflib import SequenceMatcher
 from pathlib import Path
@@ -194,6 +194,9 @@ BEMANIWIKI_WORLD_OLD_SONGS_SOURCE_URL = (
     "DanceDanceRevolution+WORLD/%E6%97%A7%E6%9B%B2%E3%83%AA%E3%82%B9%E3%83%88"
 )
 OFFICIAL_BEMANI_SELECTION_PACK6_SOURCE_URL = f"{OFFICIAL_MUSIC_LIST_URL}#mpack76"
+_AQUARION_GP_SONG_ID = "song_a6e09308f6d45eea"
+_AQUARION_WIKI_SONG_ID = "song_9a2fd399aa09627f"
+_AQUARION_WIKI_CHART_NOTE = f"Wiki chart data from {_AQUARION_WIKI_SONG_ID}"
 
 
 def _confirmed_challenge_source(
@@ -1398,6 +1401,43 @@ def add_official_only_songs(
     return tuple(result)
 
 
+def _add_aquarion_wiki_charts(
+    songs: tuple[MasterSong, ...], charts: tuple[MasterChart, ...]
+) -> tuple[tuple[MasterSong, ...], tuple[MasterChart, ...]]:
+    # Both presentations are already registered. The GP ID owns the confirmed jacket,
+    # and the Wiki ID owns the previously generated chart IDs.
+    by_id = {song.song_id: song for song in songs}
+    gp_song = by_id.get(_AQUARION_GP_SONG_ID)
+    wiki_song = by_id.get(_AQUARION_WIKI_SONG_ID)
+    if (
+        gp_song is None
+        or gp_song.official_availability_match != "official_only"
+        or wiki_song is None
+        or wiki_song.grand_prix_play_available
+    ):
+        return songs, charts
+    gp_charts = tuple(
+        replace(
+            chart,
+            song_id=gp_song.song_id,
+            chart_id=stable_identity_id_v1(
+                "chart", gp_song.song_id, chart.play_style, chart.difficulty
+            ),
+        )
+        for chart in charts
+        if chart.song_id == wiki_song.song_id
+    )
+    if not gp_charts:
+        return songs, charts
+    return (
+        tuple(
+            replace(song, notes=_AQUARION_WIKI_CHART_NOTE) if song == gp_song else song
+            for song in songs
+        ),
+        charts + gp_charts,
+    )
+
+
 def apply_official_availability(
     songs: tuple[MasterSong, ...],
     availability_entries: tuple[OfficialSongAvailability, ...],
@@ -2243,10 +2283,8 @@ def parse_master_html(
             official_entries,
             identity_registry,
         )
-    charts, confirmed_challenge_supplements = apply_confirmed_challenge_supplements(
-        songs,
-        tuple(charts_by_id.values()),
-    )
+    songs, charts = _add_aquarion_wiki_charts(songs, tuple(charts_by_id.values()))
+    charts, confirmed_challenge_supplements = apply_confirmed_challenge_supplements(songs, charts)
     ddrworld_merge_report = None
     if ddrworld_source is not None:
         charts, ddrworld_merge_report = merge_ddrworld_chart_data(
@@ -2411,6 +2449,11 @@ def write_master_database(
         ]
         version_parts.append(f"confirmed-challenge\0{supplement_hash}")
         version_parts.append(f"ac-history\0{history_version_hash}")
+        if any(
+            song.song_id == _AQUARION_GP_SONG_ID and song.notes == _AQUARION_WIKI_CHART_NOTE
+            for song in build.songs
+        ):
+            version_parts.append(f"aquarion-wiki-charts\0{_AQUARION_WIKI_SONG_ID}")
         version_material = "\0".join(version_parts)
         master_version = hashlib.sha256(version_material.encode("ascii")).hexdigest()[:12]
     output_path.parent.mkdir(parents=True, exist_ok=True)

@@ -11,7 +11,7 @@ import pytest
 
 from master import builder
 from master import inspect as master_inspect
-from master.identity_registry import SongIdentityRegistry
+from master.identity_registry import SongIdentityRegistry, stable_identity_id_v1
 
 
 def test_unregistered_report_collects_all_slots_and_similar_candidates() -> None:
@@ -2200,6 +2200,58 @@ def test_registered_arcade_only_song_stays_outside_grand_prix(tmp_path: Path) ->
         assert connection.execute(
             "SELECT grand_prix_play_available FROM songs WHERE song_id = ?", (song.song_id,)
         ).fetchone() == (0,)
+
+
+def test_aquarion_wiki_charts_resolve_under_the_existing_gp_id(tmp_path: Path) -> None:
+    wiki_song_id = "song_9a2fd399aa09627f"
+    gp_song_id = "song_a6e09308f6d45eea"
+    wiki_html = FIXTURE_HTML.replace(
+        "<td>MAKE IT BETTER</td><td>mitsu-O!</td>",
+        "<td>創世のアクエリオン</td><td>(AKINO)</td>",
+    ).replace(
+        "<td>3</td><td>7</td><td>9</td><td>11</td><td>14</td>\n"
+        "    <td>7</td><td>9</td><td>11</td><td>14</td>",
+        "<td>1</td><td>4</td><td>7</td><td>11</td><td>-</td>\n"
+        "    <td>4</td><td>7</td><td>11</td><td>-</td>",
+    )
+    official_html = OFFICIAL_FIXTURE_HTML.replace(
+        "<td>MAKE IT BETTER</td><td>mitsu-O!</td>", "<td>創聖のアクエリオン</td><td></td>"
+    )
+    registry = SongIdentityRegistry.load()
+    assert registry.resolve("創世のアクエリオン", "(AKINO)") == wiki_song_id
+    assert registry.resolve("創聖のアクエリオン", "") == gp_song_id
+
+    wiki_build = builder.parse_master_html(wiki_html, identity_registry=registry)
+    build = builder.parse_master_html(
+        wiki_html, official_html=official_html, identity_registry=registry
+    )
+    by_id = {song.song_id: song for song in build.songs}
+    gp_song = by_id[gp_song_id]
+    assert (gp_song.title, gp_song.artist) == ("創聖のアクエリオン", "")
+    assert gp_song.grand_prix_play_available
+    assert not by_id[wiki_song_id].grand_prix_play_available
+    wiki_charts = tuple(chart for chart in wiki_build.charts if chart.song_id == wiki_song_id)
+    assert tuple(chart for chart in build.charts if chart.song_id == wiki_song_id) == wiki_charts
+    assert len(wiki_charts) == 7
+    assert tuple(chart for chart in build.charts if chart.song_id == gp_song_id) == tuple(
+        replace(
+            chart, song_id=gp_song_id,
+            chart_id=stable_identity_id_v1("chart", gp_song_id, chart.play_style, chart.difficulty),
+        )
+        for chart in wiki_charts
+    )
+
+    output = tmp_path / "master.sqlite"
+    builder.write_master_database(output, build)
+    with sqlite3.connect(output) as connection:
+        candidates = connection.execute(
+            "SELECT song_id, chart_id FROM charts JOIN songs USING (song_id) "
+            "WHERE play_style='SINGLE' AND difficulty='BEGINNER' AND level=1 "
+            "AND grand_prix_play_available=1"
+        ).fetchall()
+    assert candidates == [
+        (gp_song_id, stable_identity_id_v1("chart", gp_song_id, "SINGLE", "BEGINNER"))
+    ]
 
 
 def test_apply_official_availability_does_not_overwrite_same_title_non_gp_song() -> None:

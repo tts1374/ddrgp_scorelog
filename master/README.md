@@ -68,9 +68,11 @@ vol.8の確認値は「Bloody Tears(IIDX EDITION)」16/16、「CaptivAte～誓�
 
 公式収録曲一覧の `グランプリプレー` 列に `〇` がある曲だけを、通常のM5候補として扱います。マスタDBには対象外曲も保持しますが、`songs.grand_prix_play_available` で候補から除外できます。公式リストとWiki譜面表の突合状態は `official_availability_match` に残します。
 
-公式の `グランプリプレー` 列に `〇` がある行がWiki側に存在しない場合も、公式の曲名・アーティスト・プレー可否だけで `songs` に追加します。この場合は `official_availability_match=official_only` とし、Wikiから取得できる譜面行がないため `charts` は作成しません。
+公式の `グランプリプレー` 列に `〇` がある行がWiki側に存在しない場合も、公式の曲名・アーティスト・プレー可否だけで `songs` に追加し、`official_availability_match=official_only` とします。譜面が未収録でもM4 master DBを生成してジャケット収集を先行できます。リリース時は `validate-bind-inputs` と `release-pair` が譜面0件のGP対象曲を検出すると、件数・`song_id`・曲名を表示して停止します。
 
 公式リストへ突合できた曲は、曲名/アーティスト名を公式表記へ寄せます。Wiki側に `RËVOLUTIФN` / `TËЯRA`、公式側に `RЁVOLUTIФN` / `TЁЯRA` のような表記差がある場合は、alias正規化で `alias_title_artist` として突合し、公式表記を `songs.title` / `songs.artist` に保存します。差分のあるWiki表記は `song_aliases` に `wiki_source` として保存し、ローカルmetadataや旧表記からの解決補助に使えます。
+
+`創聖のアクエリオン` は、公式表記とWikiの `創世のアクエリオン` / `(AKINO)` が別々のIDで登録済みです。公式側が `official_only` の場合はGP対象外のWiki側から譜面を補完し、確定ジャケットが参照する公式側のIDでプレーを記録できるようにします。Wiki側も既存の曲・譜面IDで解決できます。
 
 ### DDR WORLD公式譜面の統合
 
@@ -181,7 +183,7 @@ uv run python -X utf8 -m master.web_input --pin .github/web-master.json --output
 - `master_metadata`: `master_version`、Wiki全曲リスト／新曲リスト／公式リスト／DDR WORLD公式楽曲一覧のsource URL・hash、DDR WORLD snapshot ID・取得ページ数・曲数・譜面数・差分report、確認済みCHALLENGE補正manifest・hash・件数、`generated_at`、`generator_version`、件数を保持する。
 - `source_snapshots`: 取得元URL、取得時刻、HTMLまたはDDR WORLD全ページ連結本文のhash、parser version、本文を保持する。
 
-自動生成時の `master_version` は、存在する入力snapshotのhashを `primary` → `new-song` → `official` → `ddrworld` の固定順序と種別ラベルで並べ、確認済みCHALLENGE補正manifestのhashと、各行の `checked_on` を除いたAC収録歴manifestのhashを続けて計算する。取得日・確認日だけの変更ではversionを変更しない。検査用の `ac_history_json` / `ac_history_hash` は確認日も含む完全なmanifestを保持する。CLIで `--master-version` を指定した場合は、その明示値を使用する。
+自動生成時の `master_version` は、存在する入力snapshotのhashを `primary` → `new-song` → `official` → `ddrworld` の固定順序と種別ラベルで並べ、確認済みCHALLENGE補正manifestのhashと、各行の `checked_on` を除いたAC収録歴manifestのhashを続けて計算する。`創聖のアクエリオン` の譜面を補完した場合は、補完元のWiki側の曲IDも含める。取得日・確認日だけの変更ではversionを変更しない。検査用の `ac_history_json` / `ac_history_hash` は確認日も含む完全なmanifestを保持する。CLIで `--master-version` を指定した場合は、その明示値を使用する。
 
 ## Current Boundaries
 

@@ -90,6 +90,27 @@ public sealed class ReleaseVerificationTests
     }
 
     [Fact]
+    public async Task ChartlessGpSongFailsPreflightAndKeepsTheReason()
+    {
+        using var fixture = new ReleaseFixture();
+        const string reason = "M4 master DB contains 1 GP-playable song(s) with zero charts: song-x '曲名'";
+        fixture.Reply = (_, _) => new ProcessResult(1, "", $"Traceback\nValueError: {reason}\n");
+        var model = fixture.CreateModel(Projection(fixture.Paths));
+        await model.LoadProjectionAsync();
+        var candidate = Path.Combine(fixture.Root, model.ReleaseCandidatePath);
+        await model.VerifyReleaseAsync();
+
+        Assert.Equal(ReleaseVerificationState.Failed, model.ReleaseState);
+        Assert.Equal(Commands[0], Command(Assert.Single(fixture.Requests)));
+        Assert.Equal(ReleaseVerificationState.Failed, model.ReleaseStages[0].State);
+        Assert.Equal(1, model.ReleaseStages[0].ExitCode);
+        Assert.Equal($"ValueError: {reason}", model.ReleaseStages[0].Detail);
+        Assert.Contains(reason, model.ReleaseNotice);
+        Assert.Null(model.ReleaseMasterVersion);
+        Assert.False(File.Exists(candidate));
+    }
+
+    [Fact]
     public async Task PairFailureKeepsCandidateAndRetrySelectsTheFirstGap()
     {
         using var fixture = new ReleaseFixture();

@@ -3,6 +3,8 @@ from __future__ import annotations
 import hashlib
 import json
 import sqlite3
+import subprocess
+import sys
 from contextlib import closing
 from pathlib import Path
 
@@ -89,6 +91,56 @@ def test_master_identity_accepts_current_and_previous_schema_only(tmp_path: Path
         connection.execute("CREATE TABLE unexpected(name TEXT)")
     with pytest.raises(ValueError, match="schema mismatch"):
         catalog.load_master_identity(database)
+
+
+@pytest.mark.parametrize(
+    ("gp_songs_without_charts", "non_gp_without_charts"), [(2, False), (0, True), (0, False)]
+)
+def test_release_cli_requires_charts_for_every_gp_song(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    gp_songs_without_charts: int,
+    non_gp_without_charts: bool,
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    master_db = tmp_path / "master.sqlite"
+    catalog_db = tmp_path / "databases" / "catalog.sqlite"
+    write_master(
+        master_db,
+        [("song-1", "Alpha", "Artist A"), ("song-2", "ベータ", ""), ("song-3", "Gamma", "")],
+    )
+    with closing(sqlite3.connect(master_db)) as connection, connection:
+        if non_gp_without_charts:
+            connection.execute(
+                "UPDATE songs SET grand_prix_play_available=0 WHERE song_id='song-2'"
+            )
+            connection.execute("DELETE FROM charts WHERE song_id='song-2'")
+        if gp_songs_without_charts:
+            connection.execute("DELETE FROM charts WHERE song_id IN ('song-2', 'song-3')")
+        connection.execute(
+            "UPDATE master_metadata SET value=(SELECT COUNT(*) FROM charts) WHERE key='chart_count'"
+        )
+    catalog.create_catalog(catalog_db, master_db)
+    commands = (("validate-bind-inputs", "--source-catalog"), ("release-pair", "--catalog"))
+    for command, option in commands:
+        result = subprocess.run(
+            [sys.executable, "-X", "utf8", "-m", catalog.__name__, command,
+             "--master-db", str(master_db), option, str(catalog_db)],
+            cwd=Path(__file__).resolve().parents[1],
+            capture_output=True, encoding="utf-8", check=False,
+        )
+        if gp_songs_without_charts:
+            assert result.returncode != 0
+            assert not result.stdout
+            assert "2 GP-playable song(s) with zero charts" in result.stderr
+            assert "song-2 'ベータ'" in result.stderr
+            assert "song-3 'Gamma'" in result.stderr
+        else:
+            assert result.returncode == 0, result.stderr
+            version_key = (
+                "target_master_version" if command == "validate-bind-inputs" else "master_version"
+            )
+            assert json.loads(result.stdout)[version_key] == "master-v1"
 
 
 def add_ddrworld_source_metadata(path: Path, *, content_hash: str = "ddrworld-hash") -> None:
