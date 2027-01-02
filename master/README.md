@@ -72,7 +72,7 @@ vol.8の確認値は「Bloody Tears(IIDX EDITION)」16/16、「CaptivAte～誓�
 
 公式リストへ突合できた曲は、曲名/アーティスト名を公式表記へ寄せます。Wiki側に `RËVOLUTIФN` / `TËЯRA`、公式側に `RЁVOLUTIФN` / `TЁЯRA` のような表記差がある場合は、alias正規化で `alias_title_artist` として突合し、公式表記を `songs.title` / `songs.artist` に保存します。差分のあるWiki表記は `song_aliases` に `wiki_source` として保存し、ローカルmetadataや旧表記からの解決補助に使えます。
 
-`創聖のアクエリオン` は、公式表記とWikiの `創世のアクエリオン` / `(AKINO)` が別々のIDで登録済みです。公式側が `official_only` の場合はGP対象外のWiki側から譜面を補完し、確定ジャケットが参照する公式側のIDでプレーを記録できるようにします。Wiki側も既存の曲・譜面IDで解決できます。
+`創聖のアクエリオン` は、公式表記とWikiの `創世のアクエリオン` / `(AKINO)` が別々のIDで登録済みです。公式側が `official_only` の場合はGP対象外のWiki側から有効な譜面とバージョンなどを引き継ぎ、確定ジャケットが参照する公式側のIDでプレーを記録できるようにします。Wiki側の譜面は、既存記録を参照できるように旧IDのまま `is_removed=1` としてD1にも反映し、現役譜面の一覧・進捗では公式側だけを数えます。
 
 ### DDR WORLD公式譜面の統合
 

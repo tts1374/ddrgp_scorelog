@@ -1404,8 +1404,7 @@ def add_official_only_songs(
 def _add_aquarion_wiki_charts(
     songs: tuple[MasterSong, ...], charts: tuple[MasterChart, ...]
 ) -> tuple[tuple[MasterSong, ...], tuple[MasterChart, ...]]:
-    # Both presentations are already registered. The GP ID owns the confirmed jacket,
-    # and the Wiki ID owns the previously generated chart IDs.
+    # Keep the confirmed jacket on the GP ID and the retired chart IDs for saved bests.
     by_id = {song.song_id: song for song in songs}
     gp_song = by_id.get(_AQUARION_GP_SONG_ID)
     wiki_song = by_id.get(_AQUARION_WIKI_SONG_ID)
@@ -1425,16 +1424,24 @@ def _add_aquarion_wiki_charts(
             ),
         )
         for chart in charts
-        if chart.song_id == wiki_song.song_id
+        if chart.song_id == wiki_song.song_id and not chart.is_removed
     )
     if not gp_charts:
         return songs, charts
+    gp_song_with_wiki_metadata = replace(
+        gp_song,
+        version=wiki_song.version,
+        source_version=wiki_song.source_version,
+        bpm=wiki_song.bpm,
+        category=wiki_song.category,
+        notes=_AQUARION_WIKI_CHART_NOTE,
+    )
     return (
+        tuple(gp_song_with_wiki_metadata if song == gp_song else song for song in songs),
         tuple(
-            replace(song, notes=_AQUARION_WIKI_CHART_NOTE) if song == gp_song else song
-            for song in songs
-        ),
-        charts + gp_charts,
+            replace(chart, is_removed=True) if chart.song_id == wiki_song.song_id else chart
+            for chart in charts
+        ) + gp_charts,
     )
 
 
@@ -2453,7 +2460,7 @@ def write_master_database(
             song.song_id == _AQUARION_GP_SONG_ID and song.notes == _AQUARION_WIKI_CHART_NOTE
             for song in build.songs
         ):
-            version_parts.append(f"aquarion-wiki-charts\0{_AQUARION_WIKI_SONG_ID}")
+            version_parts.append(f"aquarion-wiki-charts-v2\0{_AQUARION_WIKI_SONG_ID}")
         version_material = "\0".join(version_parts)
         master_version = hashlib.sha256(version_material.encode("ascii")).hexdigest()[:12]
     output_path.parent.mkdir(parents=True, exist_ok=True)

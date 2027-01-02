@@ -5652,6 +5652,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         }
 
         return allChartBests.Where(item =>
+            !item.IsRemoved &&
             item.PlayStyle == BestPlayStyleFilter &&
             (BestBrowseMode == UserSettings.VersionBrowseMode
                 ? string.Equals(

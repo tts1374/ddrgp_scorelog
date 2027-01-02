@@ -1155,7 +1155,7 @@ def bind_catalog_to_master(
         raise ValueError("source and output catalog paths must differ")
     if output_path.exists():
         raise ValueError(f"output catalog already exists: {output_path}")
-    master = load_master_identity(master_db)
+    master = load_master_identity(master_db, for_release=True)
     output_created = False
     preserved_result_text_feature_count = 0
     try:

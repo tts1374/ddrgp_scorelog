@@ -107,7 +107,11 @@ def test_release_cli_requires_charts_for_every_gp_song(
     catalog_db = tmp_path / "databases" / "catalog.sqlite"
     write_master(
         master_db,
-        [("song-1", "Alpha", "Artist A"), ("song-2", "ベータ", ""), ("song-3", "Gamma", "")],
+        [
+            ("song-1", "Alpha", "Artist A"),
+            ("song-2", "ベータ", ""),
+            ("song-3", "Gamma", "Artist C"),
+        ],
     )
     with closing(sqlite3.connect(master_db)) as connection, connection:
         if non_gp_without_charts:
@@ -134,13 +138,20 @@ def test_release_cli_requires_charts_for_every_gp_song(
             assert not result.stdout
             assert "2 GP-playable song(s) with zero charts" in result.stderr
             assert "song-2 'ベータ'" in result.stderr
-            assert "song-3 'Gamma'" in result.stderr
+            assert "song-3 'Gamma' / 'Artist C'" in result.stderr
         else:
             assert result.returncode == 0, result.stderr
             version_key = (
                 "target_master_version" if command == "validate-bind-inputs" else "master_version"
             )
             assert json.loads(result.stdout)[version_key] == "master-v1"
+
+    if gp_songs_without_charts:
+        missing_source = catalog_db.with_name("missing.sqlite")
+        candidate = catalog_db.with_name("candidate.sqlite")
+        with pytest.raises(ValueError, match="2 GP-playable song"):
+            catalog.bind_catalog_to_master(missing_source, candidate, master_db)
+        assert not candidate.exists()
 
 
 def add_ddrworld_source_metadata(path: Path, *, content_hash: str = "ddrworld-hash") -> None:

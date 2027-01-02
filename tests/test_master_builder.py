@@ -2202,10 +2202,12 @@ def test_registered_arcade_only_song_stays_outside_grand_prix(tmp_path: Path) ->
         ).fetchone() == (0,)
 
 
-def test_aquarion_wiki_charts_resolve_under_the_existing_gp_id(tmp_path: Path) -> None:
+def test_aquarion_keeps_only_official_id_charts_active(tmp_path: Path) -> None:
     wiki_song_id = "song_9a2fd399aa09627f"
     gp_song_id = "song_a6e09308f6d45eea"
     wiki_html = FIXTURE_HTML.replace(
+        '<td colspan="15">DDR 1st</td>', '<td colspan="15">DDR GRAND PRIX</td>'
+    ).replace(
         "<td>MAKE IT BETTER</td><td>mitsu-O!</td>",
         "<td>創世のアクエリオン</td><td>(AKINO)</td>",
     ).replace(
@@ -2229,10 +2231,17 @@ def test_aquarion_wiki_charts_resolve_under_the_existing_gp_id(tmp_path: Path) -
     gp_song = by_id[gp_song_id]
     assert (gp_song.title, gp_song.artist) == ("創聖のアクエリオン", "")
     assert gp_song.grand_prix_play_available
-    assert not by_id[wiki_song_id].grand_prix_play_available
+    wiki_song = by_id[wiki_song_id]
+    assert not wiki_song.grand_prix_play_available
+    assert gp_song.version == wiki_song.version == "DDR GRAND PRIX"
+    assert (gp_song.source_version, gp_song.bpm, gp_song.category) == (
+        wiki_song.source_version, wiki_song.bpm, wiki_song.category,
+    )
     wiki_charts = tuple(chart for chart in wiki_build.charts if chart.song_id == wiki_song_id)
-    assert tuple(chart for chart in build.charts if chart.song_id == wiki_song_id) == wiki_charts
     assert len(wiki_charts) == 7
+    assert tuple(chart for chart in build.charts if chart.song_id == wiki_song_id) == tuple(
+        replace(chart, is_removed=True) for chart in wiki_charts
+    )
     assert tuple(chart for chart in build.charts if chart.song_id == gp_song_id) == tuple(
         replace(
             chart, song_id=gp_song_id,
@@ -2244,6 +2253,13 @@ def test_aquarion_wiki_charts_resolve_under_the_existing_gp_id(tmp_path: Path) -
     output = tmp_path / "master.sqlite"
     builder.write_master_database(output, build)
     with sqlite3.connect(output) as connection:
+        assert connection.execute(
+            "SELECT COUNT(*) FROM charts WHERE song_id IN (?, ?) AND is_removed=0",
+            (gp_song_id, wiki_song_id),
+        ).fetchone() == (7,)
+        assert connection.execute(
+            "SELECT status FROM song_ac_history WHERE song_id=?", (gp_song_id,)
+        ).fetchone() == ("confirmed_no_ac",)
         candidates = connection.execute(
             "SELECT song_id, chart_id FROM charts JOIN songs USING (song_id) "
             "WHERE play_style='SINGLE' AND difficulty='BEGINNER' AND level=1 "

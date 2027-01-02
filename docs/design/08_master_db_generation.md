@@ -129,7 +129,7 @@ M4 master DBはローカルの `python -X utf8 -m master` またはJacket Catalo
 - `level`: 1から19の整数。
 - `raw_level`: 注記を含む元レベル表記。
 - `shock_arrow`: 元レベル表記にショックアローらしい記号があるか。
-- `is_removed`: `分類` 列から削除候補として読めるか。
+- `is_removed`: 収録終了などで現役一覧・進捗の対象外とする譜面。既存記録は同じ `chart_id` で参照する。
 - `is_limited`: `分類` 列が空でないか。
 - `notes`: 初期実装では `分類` 列の内容。
 
@@ -139,7 +139,7 @@ DDR WORLD公式で上書き・追加したchartは、`notes` に公式source URL
 
 `master/song_identity_registry.json`は既存配布masterの`songs`と`song_aliases`からbootstrapしたreview済みidentity正本である。canonical表記を修正しても、登録済みpresentationが解決する既存`song_id`を維持する。新曲または新しいsource表記は自動採番せず、候補をreviewしてregistryへ追加してから生成する。registry bootstrapは既存配布masterからの初期作成・監査用で、通常build時にregistryを上書きしない。
 
-公式 `創聖のアクエリオン`（`song_a6e09308f6d45eea`、artist空）とWikiの `創世のアクエリオン`（`song_9a2fd399aa09627f`、`(AKINO)`）は既に別IDで登録されている。公式側が `official_only` でWiki側がGP対象外の場合、Wiki譜面から公式側に譜面行を作り、公式側のIDで `chart_id` を生成する。公式側の確定ジャケット参照とWiki側の既存曲・譜面IDは引き続き解決できる。補完を適用した場合は `master_version` の算出にも反映する。
+公式 `創聖のアクエリオン`（`song_a6e09308f6d45eea`、artist空）とWikiの `創世のアクエリオン`（`song_9a2fd399aa09627f`、`(AKINO)`）は既に別IDで登録されている。公式側が `official_only` でWiki側がGP対象外の場合、公式側に有効なWiki譜面と `version`・`source_version`・`bpm`・`category` を引き継ぐ。公式側の確定ジャケット参照と `confirmed_no_ac` は維持する。Wiki側の譜面は既存 `chart_id` のまま `is_removed=1` とし、D1にも反映する。DesktopとWebは公式側の譜面だけを現役譜面として数え、Wiki側に記録がある場合は旧IDで閲覧できる。補完の適用は `master_version` の算出にも反映する。
 
 `python -X utf8 -m master --unregistered-report <path>` は Wiki 全曲・新曲と公式 GP の補完対象を全件検査し、未登録時は DDR WORLD 全ページ取得前に JSON を書いて非 0 終了する。既存出力 DB は変更しない。レポートは `schema_version: 1`、`songs`、alias 選択用の `existing_songs` を持つ。各未登録行は `title` / `artist` / `candidate_song_id`、Wiki の `version` / `source_version` / `bpm` / `availability`、`official_slots`（GP 表・アーケード表・EXTRA STAGE 表・FINAL STAGE 表・未掲載）、`official_exact_match`、`grand_prix_play_available`、`similar_existing_songs`（`song_id` / `presentations` / `reason`）、`recommended_mode` / `recommendation_hint` を持つ。公式枠の完全一致は曲名・アーティストの組で判定し、アーケード・EXTRA・FINAL 掲載だけで GP 対象へ昇格しない。類似候補は曲名の正規化一致、または4文字以上の曲名の類似度（同アーティスト0.82以上、異アーティスト0.92以上）で示し、正式な同定には使わない。
 

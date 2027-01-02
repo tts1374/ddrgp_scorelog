@@ -925,6 +925,48 @@ public sealed class MainViewModelTests
     }
 
     [Fact]
+    public void Retired_charts_do_not_count_toward_progress_and_restored_plays_still_resolve()
+    {
+        using var fixture = new DatabaseFixture();
+        fixture.AddMasterSongAndChart("active", "Active", "", "chart-active");
+        fixture.AddMasterSongAndChart("retired-played", "Retired played", "", "chart-retired-played");
+        fixture.AddMasterSongAndChart("retired-unplayed", "Retired unplayed", "", "chart-retired-unplayed");
+        fixture.AddPlay("played-before-retirement", "2026-08-01T10:00:00+00:00", 990_000, 1_100,
+            "retired-played", "chart-retired-played");
+        var backup = new PersonalScoreDataBackupService();
+        var backupPath = Path.Combine(fixture.DirectoryPath, "before-retirement.json");
+        Assert.True(backup.CreateBackup(fixture.ScorePath, backupPath).Succeeded);
+
+        fixture.ExecuteMasterSql("UPDATE charts SET is_removed = 1 WHERE chart_id LIKE 'chart-retired-%';");
+        Assert.True(backup.RestoreBackup(fixture.ScorePath, backupPath).Succeeded);
+
+        var repository = new ScoreViewerRepository();
+        var data = repository.Load(fixture.ScorePath, fixture.MasterPath);
+        Assert.Equal(2, data.ChartCatalog.Count);
+        Assert.Equal("Retired played", Assert.Single(data.Plays).SongTitle);
+        var best = Assert.Single(data.ChartBests);
+        Assert.Equal("chart-retired-played", best.ChartId);
+        Assert.True(best.IsRemoved);
+        var history = repository.LoadChartDetail(
+            fixture.ScorePath, fixture.MasterPath, best.SongId, best.ChartId, 0, 10);
+        Assert.Equal("played-before-retirement", Assert.Single(history.History).Play.PlayId);
+
+        var viewModel = new MainViewModel(repository, userSettingsStore: new MemoryUserSettingsStore(null));
+        viewModel.Load(fixture.ScorePath, fixture.MasterPath, persist: false);
+        viewModel.BestBrowseMode = UserSettings.LevelBrowseMode;
+        viewModel.BestLevelFilter = "level_17";
+        Assert.Equal(2, viewModel.BestProgressTargetCount);
+        Assert.Equal(0, viewModel.BestProgressRecordedCount);
+        Assert.Contains(viewModel.ChartBests, chart => chart.ChartId == best.ChartId && chart.IsPlayed);
+        Assert.DoesNotContain(viewModel.ChartBests, chart => chart.ChartId == "chart-retired-unplayed");
+
+        viewModel.BestBrowseMode = UserSettings.VersionBrowseMode;
+        viewModel.BestVersionFilter = UserSettings.DefaultBestVersion;
+        Assert.Equal(2, viewModel.BestProgressTargetCount);
+        Assert.Equal(0, viewModel.BestProgressRecordedCount);
+    }
+
+    [Fact]
     public void Best_detail_filters_narrow_each_browse_axis_without_changing_attainment_or_goals()
     {
         using var fixture = new DatabaseFixture();
